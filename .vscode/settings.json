@@ -1,0 +1,5 @@
+﻿{
+  "terminal.integrated.env.windows": {
+    "PATH": "D:\\Shubhajit-all-project-work\\Git\\cmd;D:\\Shubhajit-all-project-work\\Git\\bin;${env:PATH}"
+  }
+}

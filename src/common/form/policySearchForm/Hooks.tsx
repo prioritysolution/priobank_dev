@@ -1,0 +1,267 @@
+"use client";
+
+import getCookieData from "@/src/utils/getCookieData";
+import { yupResolver } from "@hookform/resolvers/yup";
+import { useCallback, useEffect, useState, useMemo } from "react";
+import { useForm } from "react-hook-form";
+import toast from "react-hot-toast";
+import { useDispatch } from "react-redux";
+import * as yup from "yup";
+import {
+  getActivePolListApi,
+  getInstallmentDataApi,
+  getOperateBranchApi,
+  getPolicyTypeApi,
+  policyPlanApi,
+} from "./PolicySearchFormApi";
+import {
+  setActivePolList,
+  setOperateBranch,
+  setPagination,
+  setPolicyPlan,
+  setPolicyType,
+} from "./PolicySearchFormReducer";
+
+export const usePolicySearchForm = () => {
+  const dispatch = useDispatch();
+  const [orgBranchId, setOrgBranchId] = useState<number | null>(null);
+  const [isDialogSelection, setIsDialogSelection] = useState(false);
+  const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const cookieBranchId = getCookieData<number | null>("PrioBankBranchId");
+
+      // Convert to string and provide fallback
+      setOrgBranchId(cookieBranchId);
+    }
+  }, []);
+
+  const formSchema = yup.object({
+    dipoliType: yup.string(),
+    diPlan: yup.string(),
+    diBranch: yup.string(),
+    disearch: yup.string(),
+    fromDate: yup.string(),
+    toDate: yup.string(),
+  });
+
+  const form = useForm({
+    resolver: yupResolver(formSchema),
+    defaultValues: {
+      dipoliType: "",
+      diPlan: "",
+      diBranch: "",
+      disearch: "",
+      fromDate: "",
+      toDate: "",
+    },
+  });
+
+  const getPolicyTypeApiCall = useCallback(async () => {
+    try {
+      const res = await getPolicyTypeApi();
+      if (res.status === 200) {
+        dispatch(setPolicyType(res.data.details));
+      }
+    } catch (error) {
+      dispatch(setPolicyType([]));
+    }
+  }, [dispatch]);
+
+  const getOperateBranchApiCall = useCallback(
+    async (branch_id: string) => {
+      try {
+        const res = await getOperateBranchApi(branch_id);
+        if (res.status === 200) {
+          dispatch(setOperateBranch(res.data.details));
+        }
+      } catch (error) {
+        dispatch(setOperateBranch([]));
+      }
+    },
+    [dispatch],
+  );
+
+  const policyPlanApiCall = useCallback(
+    async (poltype: string) => {
+      try {
+        const res = await policyPlanApi(poltype);
+        if (res.status === 200) {
+          dispatch(setPolicyPlan(res.data.details));
+        }
+      } catch (error) {
+        dispatch(setPolicyPlan([]));
+      }
+    },
+    [dispatch],
+  );
+
+  const getActivePolListApiCall = useCallback(
+    async (
+      branch_id: string,
+      search: string,
+      from_date: string,
+      to_date: string,
+      type: string,
+      plan: string,
+      page_no: string,
+    ) => {
+      setLoading(true);
+      try {
+        const res = await getActivePolListApi(
+          branch_id,
+          search,
+          from_date,
+          to_date,
+          type,
+          plan,
+          page_no,
+        );
+
+        if (res.status === 200) {
+          dispatch(setActivePolList(res.data.data));
+          // Fix: Ensure pagination reflects the requested page, not what API returns
+          const requestedPage = parseInt(page_no);
+
+          if (
+            res.data.pagination &&
+            res.data.pagination.page !== requestedPage
+          ) {
+            const correctedPagination = {
+              ...res.data.pagination,
+              page: requestedPage,
+            };
+            console.log("Correcting pagination to:", correctedPagination);
+            dispatch(setPagination(correctedPagination));
+          } else {
+            console.log("Using API pagination as-is");
+            dispatch(setPagination(res.data.pagination));
+          }
+        }
+      } catch (error) {
+        dispatch(setActivePolList([]));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [dispatch],
+  );
+
+  const onSubmitgetActivePolListApiCall = useCallback(
+    (data: any, currentPage: string = "1") => {
+      // console.log("onSubmitgetActivePolListApiCall=", data);
+
+      try {
+        getActivePolListApiCall(
+          (data.diBranch || orgBranchId?.toString() || "").toString(),
+          data.disearch || "",
+          data.fromDate || "",
+          data.toDate || "",
+          data.dipoliType || "",
+          data.diPlan || "",
+          currentPage || "1",
+        );
+      } catch (error) {
+        console.error("Error in onSubmitgetActivePolListApiCall:", error);
+      }
+    },
+    [getActivePolListApiCall, orgBranchId],
+  );
+
+  // const getInstallmentDataApiCall = useCallback(
+  //   async (policy: string, fromDialog = false) => {
+  //     console.log("getInstallmentDataApiCall", policy, fromDialog);
+
+  //     // Set flag if this is from dialog selection
+  //     if (fromDialog) {
+  //       setIsDialogSelection(true);
+  //     }
+
+  //     try {
+  //       const res = await getInstallmentDataApi(policy);
+  //       if (res.data.message === "Success") {
+  //         const data = res.data.details[0];
+  //       } else {
+  //         toast.error(res.data.details);
+  //       }
+  //     } catch (error) {
+  //       console.error("Error in getInstallmentDataApiCall:", error);
+  //     }
+  //   },
+  //   [],
+  // );
+
+  // // ✅ Memoized API call to prevent unnecessary re-renders
+  // const memoizedGetInstallmentDataApiCall = useCallback(
+  //   (policy: string) => {
+  //     console.log(
+  //       "memoizedGetInstallmentDataApiCall called with policy:",
+  //       policy,
+  //     );
+  //     getInstallmentDataApiCall(policy);
+  //   },
+  //   [getInstallmentDataApiCall],
+  // );
+
+  // // ✅ Debounced function
+  // const debouncedGetInstallmentData = useMemo(
+  //   () =>
+  //     debounce((policy: string) => {
+  //       console.log(
+  //         "debouncedGetInstallmentData triggered with policy:",
+  //         policy,
+  //       );
+  //       memoizedGetInstallmentDataApiCall(policy);
+  //     }, 500),
+  //   [memoizedGetInstallmentDataApiCall],
+  // );
+
+  // // ✅ Watch form value for policy number
+  // useEffect(() => {
+  //   const subscription = form.watch((value, { name }) => {
+  //     // POLICY SEARCH - trigger when poliNo field changes and not from dialog selection
+  //     if ((name === "disearch" || name === undefined) && !isDialogSelection) {
+  //       const currentPolicy = value.disearch || "";
+  //       console.log("Condition met, currentPolicy:", currentPolicy);
+
+  //       if (currentPolicy) {
+  //         console.log(
+  //           "Calling debouncedGetInstallmentData.fn with:",
+  //           currentPolicy,
+  //         );
+  //         debouncedGetInstallmentData.fn(currentPolicy);
+  //         console.log(
+  //           "debouncedGetInstallmentData.fn called, waiting 500ms...",
+  //         );
+  //       } else {
+  //         console.log("currentPolicy is empty, not calling API");
+  //       }
+  //     } else {
+  //       console.log("Condition not met:", { name, isDialogSelection });
+  //     }
+  //     // Reset the flag after handling
+  //     if (name === "disearch" && isDialogSelection) {
+  //       setIsDialogSelection(false);
+  //     }
+  //   });
+
+  //   return () => {
+  //     subscription.unsubscribe();
+  //     debouncedGetInstallmentData.cancel();
+  //   };
+  // }, [form, isDialogSelection]);
+
+  return {
+    form,
+    orgBranchId,
+    loading,
+    getPolicyTypeApiCall,
+    getOperateBranchApiCall,
+    policyPlanApiCall,
+    getActivePolListApiCall,
+    onSubmitgetActivePolListApiCall,
+    // getInstallmentDataApiCall,
+    // memoizedGetInstallmentDataApiCall,
+    // debouncedGetInstallmentData,
+  };
+};

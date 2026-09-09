@@ -1,0 +1,487 @@
+const baseApiUrl = process.env.NEXT_PUBLIC_BASE_API_URL?.replace(/\/$/, "");
+
+if (!baseApiUrl && typeof window !== "undefined") {
+  console.error(
+    "NEXT_PUBLIC_BASE_API_URL is missing. Add it to .env.local and restart the dev server.",
+  );
+}
+
+const createApi = `${baseApiUrl ?? ""}/api/`;
+
+export const endPoints = {
+  getLoginFinYear: `${createApi}Org/GetLoginFinYear`,
+  ProcessLogOut: `${createApi}Org/User/ProcessLogOut`,
+  getPassword: (password: string) =>
+    `${createApi}Org/User/GetPassword?password=${password}`,
+  activeBranch: `${createApi}Org/get/ActiveBranch`,
+  login: `${createApi}user/login`,
+  getUserDashboard: `${createApi}Org/GetUserDashboard`,
+  getDashboardItem: (branchid: string, date: string) =>
+    `${createApi}Org/GetDashboardItem?branch_id=${branchid}&date=${date}`,
+  //TODO: Master Setup
+  getOperateBranch: (branchid: string) =>
+    `${createApi}Org/MasterSetup/GetOperateBranch?branch_id=${branchid}`,
+  getAgentName: (agentcode: string, branchid: string) =>
+    `${createApi}Org/Membership/GetAgentName?agent_code=${agentcode}&branch_id=${branchid}`,
+  getStateList: `${createApi}Org/MasterSetup/GetStateList`,
+  getDistList: (stateid: string) =>
+    `${createApi}Org/MasterSetup/GetDistList?state_id=${stateid}`,
+  getnomRelation: `${createApi}Org/Membership/nomRelation`,
+  getBankDetails: (ifsc: string) =>
+    `${createApi}Org/Membership/GetBankDetails?ifsc=${ifsc}`,
+  getChargeDetails: (typeid: string) =>
+    `${createApi}Org/Membership/GetChargeDetails?type_id=${typeid}`,
+
+  addProfile: `${createApi}Org/MemberShip/AddProfile`,
+  getRank: `${createApi}Org/MasterSetup/GetRank`,
+  addCollector: `${createApi}Org/MemberShip/AddCollector`,
+  memberToCollector: `${createApi}Org/MemberShip/MemberToCollector`,
+
+  // TODO: Members pending list
+  getMembersPendingList: (
+    pageno: string,
+    branchid: string,
+    search: string,
+    fromdate: string,
+    todate: string,
+  ) =>
+    `${createApi}Org/MemberShip/PendingList?page_no=${pageno}&branch_id=${branchid}&search=${search}&from_date=${fromdate}&to_date=${todate}`,
+  updateMemberProfile: `${createApi}Org/MemberShip/UpdateMemberProfile`,
+
+  approveReject: `${createApi}Org/MemberShip/ApproveReject`,
+
+  // Policy specific endpoints
+  approveRejectPolicy: (
+    policyId: string,
+    operationMode: string,
+    remarks?: string,
+  ) => {
+    return `/policy/approve-reject/${policyId}`;
+  },
+
+  updatePolicy: `${createApi}Org/ProcessDeposit/UpdatePolicy`,
+  getMemberRefInfo: (memno: string, branchid: string) =>
+    `${createApi}Org/MemberShip/GetMemberRefInfo?mem_no=${memno}&branch_id=${branchid}`,
+  changeReferance: `${createApi}Org/MemberShip/ChangeReferance`,
+  getApprvMemList: (
+    pageno: string,
+    branchid: string,
+    search: string,
+    fromdate: string,
+    todate: string,
+  ) =>
+    `${createApi}Org/MemberShip/GetApprvMemList?page_no=${pageno}&branch_id=${branchid}&search=${search}&from_date=${fromdate}&to_date=${todate}`,
+
+  genCollectReceipt: (memid: string) =>
+    `${createApi}Org/MemberShip/GenCollectReceipt?mem_id=${memid}`,
+
+  getSelfBusiness: (agent_code: string, from_date: string, to_date: string) =>
+    `${createApi}Org/MemberShip/GetSelfBusiness?agent_code=${agent_code}&frm_date=${from_date}&to_date=${to_date}`,
+
+  teamBusiness: (
+    agentCode: string,
+    fromDate: string,
+    toDate: string
+  ) =>
+    `${createApi}Org/FinancialReporting/TeamBusiness?agent_code=${encodeURIComponent(
+      agentCode
+    )}&from_date=${encodeURIComponent(
+      fromDate
+    )}&to_date=${encodeURIComponent(
+      toDate
+    )}`,
+
+  
+
+
+  achievementDetails: (
+  agentCode: string,
+  fromDate: string,
+  toDate: string,
+) => {
+  const params = new URLSearchParams();
+
+  if (agentCode?.trim()) {
+    params.append("agent_code", agentCode.trim().toUpperCase());
+  }
+
+  params.append("from_date", fromDate);
+  params.append("to_date", toDate);
+
+  return `${createApi}Org/FinancialReporting/AchievementDetails?${params.toString()}`;
+},
+
+  // TODO: collector pending list
+  getCollectorPendingList: (
+    pageno: string,
+    branchid: string,
+    search: string,
+    fromdate: string,
+    todate: string,
+  ) =>
+    `${createApi}Org/MemberShip/GetPendingCollectorList?page_no=${pageno}&branch_id=${branchid}&search=${search}&from_date=${fromdate}&to_date=${todate}`,
+  updateCollectorProfile: `${createApi}Org/MemberShip/UpdateCollector`,
+  getCollectorData: (collno: string, branchid: string) =>
+    `${createApi}Org/MemberShip/GetCollectorData?coll_no=${collno}&branch_id=${branchid}`,
+  changeCollRank: `${createApi}Org/MemberShip/ChangeCollRank`,
+  getCollectorApprovedList: (
+    pageno: string,
+    branchid: string,
+    search: string,
+    fromdate: string,
+    todate: string,
+  ) =>
+    `${createApi}Org/MemberShip/GetApprvCollList?page_no=${pageno}&branch_id=${branchid}&search=${search}&from_date=${fromdate}&to_date=${todate}`,
+
+  getCollectorChain: (agent_code: string) =>
+    `${createApi}Org/MemberShip/GetCollectorChain?agent_code=${agent_code}`,
+
+  getCollwiseRank: (agent_id: string) =>
+    `${createApi}Org/Membership/GetCollwiseRank?agent_id=${agent_id}`,
+
+  // TODO: policies
+  getActivepolType: `${createApi}Org/MasterSetup/GetActivepolType`,
+  getActivePolList: (
+    branchid: string,
+    search: string,
+    fromdate: string,
+    todate: string,
+    type: string,
+    plan: string,
+    pageno: string,
+  ) =>
+    `${createApi}Org/ProcessDeposit/GetActivePolList?branch_id=${branchid}&search=${search}&from_date=${fromdate}&to_date=${todate}&type=${type}&plan=${plan}&page_no=${pageno}`,
+
+  // newPolicy
+  getMemberInfo: (memno: string) =>
+    `${createApi}Org/ProcessDeposit/GetMemberInfo?mem_no=${memno}`,
+  getPolicyType: `${createApi}Org/ProcessDeposit/GetPolicyType`,
+  policyPlan: (poltype: string) =>
+    `${createApi}Org/ProcessDeposit/PolicyPlan?pol_type=${poltype}`,
+  calMaturity: (
+    poltype: string,
+    amount: string,
+    roi: string,
+    duration: string,
+  ) =>
+    `${createApi}Org/ProcessDeposit/CalMaturity?pol_type=${poltype}&amount=${amount}&roi=${roi}&duration=${duration}`,
+
+  addNewPolicy: () => `${createApi}Org/ProcessDeposit/AddNewPolicy`,
+
+  genPolicyReceipt: (recid: string) =>
+    `${createApi}Org/ProcessDeposit/GenPolicyReceipt?rec_id=${recid}`,
+  checkAmount: (plan_id: string, amount: string) =>
+    `${createApi}Org/ProcessDeposit/CheckAmount?plan_id=${plan_id}&amount=${amount}`,
+
+  // pendingList
+  getPendingList: (
+    branchid: string,
+    search: string,
+    fromdate: string,
+    todate: string,
+    type: string,
+    plan: string,
+    pageno: string,
+  ) =>
+    `${createApi}Org/ProcessDeposit/GetPendingList?branch_id=${branchid}&search=${search}&from_date=${fromdate}&to_date=${todate}&type=${type}&plan=${plan}&page_no=${pageno}`,
+
+  // TODO: Branch
+  // new Branch
+  getBranchList: (branchid: string) =>
+    `${createApi}Org/MasterSetup/GetBranchList?branch_id=${branchid}`,
+  addBranch: `${createApi}Org/MasterSetup/AddBranch`,
+  updateBranch: `${createApi}Org/MasterSetup/UpdateBranch`,
+
+  // Designation
+  getDegList: `${createApi}Org/MasterSetup/GetDegList`,
+  addNewDeg: `${createApi}Org/MasterSetup/AddNewDeg`,
+  updateDeg: `${createApi}Org/MasterSetup/UpdateDeg`,
+
+  // Employee
+  employeeList: (branchid: string) =>
+    `${createApi}Org/MasterSetup/EmployeeList?branch_id=${branchid}`,
+  addEmployee: `${createApi}Org/MasterSetup/AddEmployee`,
+  updateEmployee: `${createApi}Org/MasterSetup/UpdateEmployee`,
+  // TODO: collection
+  // pendingList
+  getPayType: `${createApi}Org/Approvel/GetPayType`,
+  GetPendingList: (
+    branchid: string,
+    type: string,
+    fromdate: string,
+    todate: string,
+    pageno: string,
+  ) =>
+    `${createApi}Org/Approvel/GetPendingList?branch_id=${branchid}&type=${type}&from_date=${fromdate}&to_date=${todate}&page_no=${pageno}`,
+  apprvPayment: `${createApi}Org/Approvel/ApprvPayment`,
+
+  //ApproveList
+
+  getApproveList: (
+    branch_id: string,
+    type: string,
+    from_date: string,
+    to_date: string,
+    page_no: string,
+  ) =>
+    `${createApi}Org/Approvel/GetApproveList?branch_id=${branch_id}&type=${type}&from_date=${from_date}&to_date=${to_date}&page_no=${page_no}`,
+
+  // RejectionList
+  getRejectList: (
+    branch_id: string,
+    type: string,
+    from_date: string,
+    to_date: string,
+    page_no: string,
+  ) =>
+    `${createApi}Org/Approvel/GetRejectList?branch_id=${branch_id}&type=${type}&from_date=${from_date}&to_date=${to_date}&page_no=${page_no}`,
+
+  // Add Installment
+  getInstallmentData: (pol_no: string) =>
+    `${createApi}Org/ProcessDeposit/GetInstallmentData?pol_no=${pol_no}`,
+  postPolicyRenewal: `${createApi}Org/ProcessDeposit/PostPolicyRenewal`,
+
+  //TODO: payments
+  // /otherVoucher
+  getVouchType: `${createApi}Org/ProcessVoucherEntry/GetVouchType`,
+  getPurpose: `${createApi}Org/ProcessVoucherEntry/GetPurpose`,
+  postOtherVoucher: `${createApi}Org/ProcessVoucherEntry/PostOtherVoucher`,
+  // misVoucher
+  getMisPayList: (
+    frm_date: string,
+    to_date: string,
+    branch_id: string,
+    page_no: string,
+  ) =>
+    `${createApi}Org/ProcessDeposit/GetMisPayList?frm_date=${frm_date}&to_date=${to_date}&branch_id=${branch_id}&page_no=${page_no}`,
+
+  //TODO: HO
+  getHoOtherPendingList: (
+    frm_date: string,
+    to_date: string,
+    branch_id: string,
+    page_no: string,
+  ) =>
+    `${createApi}Org/Approvel/GetHoOtherPendingList?frm_date=${frm_date}&to_date=${to_date}&branch_id=${branch_id}&page_no=${page_no}`,
+  apprvRejectOtherVouch: `${createApi}Org/Approvel/ApprvRejectOtherVouch`,
+  searchAgent: (keyword: string, page_no: string) =>
+    `${createApi}Org/MemberShip/SearchAgent?keyword=${keyword}&page_no=${page_no}`,
+  searchMember: (keyword: string, page_no: string) =>
+    `${createApi}Org/MemberShip/SearchMember?keyword=${keyword}&page_no=${page_no}`,
+  // TODO: accountingReports
+  // receiptPayment
+  receiptPayment: (branch_id: string, date: string) =>
+    `${createApi}Org/FinancialReporting/ReceiptPayment?branch_id=${branch_id}&date=${date}`,
+
+  receiptPaymentSummary: (
+    from_date: string,
+    to_date: string,
+    branch_id: string,
+  ) =>
+    `${createApi}Org/FinancialReporting/ReceiptPaymentSummary?from_date=${from_date}&to_date=${to_date}&branch_id=${branch_id}`,
+
+  PayoutMIS: `${createApi}Org/ProcessDeposit/PayoutMIS`,
+  getDueInstList: (pol_id: string) =>
+    `${createApi}Org/ProcessDeposit/GetDueInstList?pol_id=${pol_id}`,
+  getMisPayListAll: (
+    frm_date: string,
+    to_date: string,
+    branch_id: string,
+    page_no: string,
+  ) =>
+    `${createApi}Org/ProcessDeposit/GetMisPayListAll?frm_date=${frm_date}&to_date=${to_date}&branch_id=${branch_id}&page_no=${page_no}`,
+  generateCertificate: (pol_no: string) =>
+    `${createApi}Org/ProcessDeposit/Certificate/Gencertificate?pol_no=${pol_no}`,
+  getDownLineChain: (agent_code: string) =>
+    `${createApi}Org/MemberShip/GetDownLineChain?agent_code=${agent_code}`,
+  getConfig: `${createApi}Org/ProcessDeposit/Passbook/GetConfig`,
+  getOptions: `${createApi}Org/ProcessDeposit/Passbook/GetOptions`,
+
+  getPrintData: (pol_no: string) =>
+    `${createApi}Org/ProcessDeposit/Pasbook/GetPrintData?pol_no=${pol_no}`,
+  getTransData: (pol_id: string, date: string, last_sl: string) =>
+    `${createApi}Org/ProcessDeposit/Passbook/GetTransData?pol_id=${pol_id}&date=${date}&last_sl=${last_sl}`,
+  pushLog: `${createApi}Org/ProcessDeposit/Passbook/PushLog`,
+  getApprvReceipt: (type: string, type_id: string, rec_id: string) =>
+    `${createApi}Org/Approvel/GetApprvReceipt?type=${type}&type_id=${type_id}&rec_id=${rec_id}`,
+  getProfile: () => `${createApi}Org/User/GetProfile`,
+  updatePasswd: (user_pass: string) =>
+    `${createApi}Org/User/UpdatePasswd?user_pass=${user_pass}`,
+  getAllUserList: (branchid: string, page_no: string, name: string) =>
+    `${createApi}Org/MasterSetup/GetAllUserList?branch_id=${branchid}&page_no=${page_no}&name=${name}`,
+  getBranchEmployee: (branchid: string) =>
+    `${createApi}Org/MasterSetup/GetBranchEmployee?branch_id=${branchid}`,
+  getUserGroup: () => `${createApi}Org/MasterSetup/GetUserGroup`,
+  addUser: `${createApi}Org/MasterSetup/AddUser`,
+  updateUser: `${createApi}Org/MasterSetup/UpdateUser`,
+
+  // MIS/installmentDue
+
+  getInstdueMember: (pol_no: string) =>
+    `${createApi}Org/MIS/GetInstdueMember?pol_no=${pol_no}`,
+  getInstDueList: (pol_id: string) =>
+    `${createApi}Org/MIS/GetInstDueList?pol_id=${pol_id}`,
+  getInstPaidList: (pol_id: string) =>
+    `${createApi}Org/MIS/GetInstPaidList?pol_id=${pol_id}`,
+
+  // MIS/joinigRegister
+  getAssocType: `${createApi}Org/MasterSetup/GetAssocType`,
+  joinRegister: (
+    frm_date: string,
+    to_date: string,
+    branch_id: string,
+    type: string,
+  ) =>
+    `${createApi}Org/MIS/JoinRegister?frm_date=${frm_date}&to_date=${to_date}&branch_id=${branch_id}&type=${type}`,
+
+  newPolRegister: (
+    frm_date: string,
+    to_date: string,
+    pol_type: string,
+    pol_plan: string,
+    branch_id: string,
+  ) =>
+    `${createApi}Org/MIS/NewPolRegister?frm_date=${frm_date}&to_date=${to_date}&pol_type=${pol_type}&pol_plan=${pol_plan}&branch_id=${branch_id}`,
+
+  collectionRegister: (
+    frm_date: string,
+    to_date: string,
+    pol_type: string,
+    pol_plan: string,
+    branch_id: string,
+  ) =>
+    `${createApi}Org/MIS/CollectionRegister?frm_date=${frm_date}&to_date=${to_date}&pol_type=${pol_type}&pol_plan=${pol_plan}&branch_id=${branch_id}`,
+
+  // MIS/MaturityRegister
+  maturityRegister: (
+    from_date: string,
+    to_date: string,
+    branch_id: string
+  ) =>
+    `${createApi}Org/FinancialReporting/MaturityRegister?from_date=${from_date}&to_date=${to_date}&branch_id=${branch_id}`,
+
+  // /HO/collectorPayout
+
+  getAgentPayoutList: (branch_id: string, search: string, page_no: string) =>
+    `${createApi}Org/MemberShip/GetAgentPayoutList?branch_id=${branch_id}&search=${search}&page_no=${page_no}`,
+  getPayoutDetails: (assoc_id: string, month: string, year: string) =>
+    `${createApi}Org/MemberShip/GetPayoutDetails?assoc_id=${assoc_id}&month=${month}&year=${year}`,
+
+  postAgentPayout: `${createApi}Org/MemberShip/PostAgentPayout`,
+
+  // Deposit Services — Open Savings A/c
+  getProdDeposit: `${createApi}Org/ProcessDeposit/GetProdDeposit`,
+  addProdDeposit: `${createApi}Org/ProcessDeposit/AddProdDeposit`,
+  updateProdDeposit: `${createApi}Org/ProcessDeposit/UpdateProdDeposit`,
+  getOperationMode: `${createApi}Org/ProcessDeposit/GetOperationMode`,
+  getSavingsTransMode: `${createApi}Org/ProcessDeposit/GetSavingsTransMode`,
+  openSavingsAccount: `${createApi}Org/ProcessDeposit/OpenSavingsAccount`,
+
+  // Deposit Services — Account Lookup (shared)
+  getAccountLookup: (params?: { search?: string; account_no?: string }) => {
+    const base = `${createApi}Org/ProcessDeposit/GetAccountLookup`;
+    if (!params) return base;
+    const query = new URLSearchParams();
+    if (params.search) query.set("search", params.search);
+    if (params.account_no) query.set("account_no", params.account_no);
+    const qs = query.toString();
+    return qs ? `${base}?${qs}` : base;
+  },
+
+  // Deposit Services — Deposit Receipts
+  getSavingsAcDetails: (account_no?: string) =>
+    account_no
+      ? `${createApi}Org/ProcessDeposit/GetSavingsAcDetails?account_no=${encodeURIComponent(account_no)}`
+      : `${createApi}Org/ProcessDeposit/GetSavingsAcDetails`,
+  postSavingsReceipt: `${createApi}Org/ProcessDeposit/PostSavingsReceipt`,
+
+  // Deposit Services — Withdrawal Payments
+  postSavingsWithdrawal: `${createApi}Org/ProcessDeposit/PostSavingsWithdrawal`,
+
+  // Deposit Services — Account Statement
+  getSavingsStatement: (account_no: string) =>
+    `${createApi}Org/ProcessDeposit/GetSavingsStatement?account_no=${account_no}`,
+
+  // Deposit Services — Reports
+  getSavingsReportType: `${createApi}Org/ProcessDeposit/GetSavingsReportType`,
+  getSavingsReport: (
+    opt_code: string,
+    product_id: string,
+    from_date: string,
+    to_date: string,
+    branch_id: string,
+  ) =>
+    `${createApi}Org/ProcessDeposit/GetSavingsReport?opt_code=${opt_code}&product_id=${product_id}&from_date=${from_date}&to_date=${to_date}&branch_id=${branch_id}`,
+
+  // ==========================================
+  // LOAN SERVICES ENDPOINTS
+  // ==========================================
+  
+  // 1. New Application
+  getProdLoan: `${createApi}Org/ProcessLoan/GetProdLoan`,
+  addProdLoan: `${createApi}Org/ProcessLoan/AddProdLoan`,
+  updateProdLoan: `${createApi}Org/ProcessLoan/UpdateProdLoan`,
+  getLoanType: `${createApi}Org/ProcessLoan/GetLoanType`,
+  getLoanPurpose: `${createApi}Org/ProcessLoan/GetLoanPurpose`,
+  getRepayMode: `${createApi}Org/ProcessLoan/GetRepayMode`,
+  addLoanApplication: `${createApi}Org/ProcessLoan/AddLoanApplication`,
+
+  // 2. Group Formation
+  getLoanApplDetails: (appl_no?: string) =>
+    appl_no
+      ? `${createApi}Org/ProcessLoan/GetLoanApplDetails?appl_no=${encodeURIComponent(appl_no)}`
+      : `${createApi}Org/ProcessLoan/GetLoanApplDetails`,
+  getLoanGroup: (group_id?: string | number) =>
+    group_id !== undefined && group_id !== null && String(group_id).trim() !== ""
+      ? `${createApi}Org/ProcessLoan/GetLoanGroup?group_id=${encodeURIComponent(String(group_id))}`
+      : `${createApi}Org/ProcessLoan/GetLoanGroup`,
+  formLoanGroup: `${createApi}Org/ProcessLoan/FormLoanGroup`,
+
+  // 3. Loan Disbursement
+  getDisbursePaymentMode: `${createApi}Org/ProcessLoan/GetDisbursePaymentMode`,
+  postLoanDisbursement: `${createApi}Org/ProcessLoan/PostLoanDisbursement`,
+
+  // 4. Installment Collection
+  getLoanTransMode: `${createApi}Org/ProcessLoan/GetLoanTransMode`,
+  getDisbursedLoanList: (params?: {
+    appl_no?: string;
+    branch_id?: string | number;
+  }) => {
+    const query = new URLSearchParams();
+    const applNo = params?.appl_no?.trim();
+    if (applNo) query.set("appl_no", applNo);
+    if (
+      params?.branch_id !== undefined &&
+      params?.branch_id !== null &&
+      String(params.branch_id).trim() !== "" &&
+      String(params.branch_id).trim() !== "0"
+    ) {
+      query.set("branch_id", String(params.branch_id).trim());
+    }
+    const qs = query.toString();
+    return qs
+      ? `${createApi}Org/ProcessLoan/GetDisbursedLoanList?${qs}`
+      : `${createApi}Org/ProcessLoan/GetDisbursedLoanList`;
+  },
+  getLoanAcDemand: (account_no: string, as_on_date: string) => 
+    `${createApi}Org/ProcessLoan/GetLoanAcDemand?account_no=${account_no}&as_on_date=${as_on_date}`,
+  postLoanInstallment: `${createApi}Org/ProcessLoan/PostLoanInstallment`,
+
+  // 5. Account Statement
+  getLoanStatement: (account_no: string) => 
+    `${createApi}Org/ProcessLoan/GetLoanStatement?account_no=${account_no}`,
+
+  // 6. Loan Reports
+  getLoanReportType: `${createApi}Org/ProcessLoan/GetLoanReportType`,
+  getLoanReport: (
+    opt_code: string,
+    product_id: string,
+    from_date: string,
+    to_date: string,
+    branch_id: string,
+  ) =>
+    `${createApi}Org/ProcessLoan/GetLoanReport?opt_code=${opt_code}&product_id=${product_id}&from_date=${from_date}&to_date=${to_date}&branch_id=${branch_id}`,
+};
+
+
+

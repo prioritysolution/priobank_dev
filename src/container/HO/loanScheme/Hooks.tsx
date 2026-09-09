@@ -1,0 +1,206 @@
+"use client";
+
+import { useForm } from "react-hook-form";
+import * as yup from "yup";
+import { yupResolver } from "@hookform/resolvers/yup";
+import { useDispatch } from "react-redux";
+import { useCallback, useEffect } from "react";
+import toast from "react-hot-toast";
+import {
+  addLoanSchemeApi,
+  getLoanSchemeListApi,
+  getLoanTypeApi,
+  updateLoanSchemeApi,
+} from "./loanSchemeApis";
+import {
+  clearLoanSchemeData,
+  setLoading,
+  setLoanTypeOptions,
+  setSchemeList,
+} from "./loanSchemeReducer";
+import type { LoanSchemeFormValues } from "./loanSchemeTypes";
+
+const defaultValues: LoanSchemeFormValues = {
+  prod_name: "",
+  short_name: "",
+  roi: "",
+  max_sanc_amt: "",
+  max_duration: "",
+  dura_unit: "",
+  loan_type: "",
+  charges_amount: "",
+  is_active: "1",
+};
+
+const toNumberOrNull = (value: any) => {
+  if (value === null || value === undefined || value === "") return null;
+  const num = Number(value);
+  return Number.isNaN(num) ? null : num;
+};
+
+export const useLoanSchemeHook = () => {
+  const dispatch = useDispatch();
+
+  const formSchema = yup.object({
+    prod_name: yup.string().required("Product name is required"),
+    short_name: yup.string().required("Short name is required"),
+    roi: yup.string().required("RoI is required"),
+    max_sanc_amt: yup.string().required("Max amount is required"),
+    max_duration: yup.string().required("Max duration is required"),
+    dura_unit: yup.string().required("Duration unit is required"),
+    loan_type: yup.string().required("Loan type is required"),
+    charges_amount: yup.string().required("Charges amount is required"),
+    is_active: yup.string().required("Status is required"),
+  });
+
+  const form = useForm<LoanSchemeFormValues>({
+    resolver: yupResolver(formSchema) as any,
+    defaultValues,
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const load = async () => {
+      try {
+        dispatch(setLoading(true));
+        const [schemeRes, loanTypeRes] = await Promise.allSettled([
+          getLoanSchemeListApi(),
+          getLoanTypeApi(),
+        ]);
+
+        if (cancelled) return;
+
+        if (schemeRes.status === "fulfilled" && schemeRes.value?.status === 200) {
+          dispatch(setSchemeList(schemeRes.value.data?.details || []));
+        } else {
+          dispatch(setSchemeList([]));
+          if (schemeRes.status === "rejected") {
+            toast.error(
+              schemeRes.reason?.response?.data?.details ||
+                schemeRes.reason?.response?.data?.message ||
+                "Failed to load loan schemes",
+            );
+          }
+        }
+
+        if (
+          loanTypeRes.status === "fulfilled" &&
+          loanTypeRes.value?.status === 200
+        ) {
+          dispatch(setLoanTypeOptions(loanTypeRes.value.data?.details || []));
+        } else {
+          dispatch(setLoanTypeOptions([]));
+          if (loanTypeRes.status === "rejected") {
+            toast.error(
+              loanTypeRes.reason?.response?.data?.details ||
+                loanTypeRes.reason?.response?.data?.message ||
+                "Failed to load loan types",
+            );
+          }
+        }
+      } finally {
+        if (!cancelled) dispatch(setLoading(false));
+      }
+    };
+
+    load();
+
+    return () => {
+      cancelled = true;
+      dispatch(clearLoanSchemeData());
+    };
+  }, [dispatch]);
+
+  const loadSchemeList = useCallback(async () => {
+    try {
+      dispatch(setLoading(true));
+      const res = await getLoanSchemeListApi();
+      if (res?.status === 200) {
+        dispatch(setSchemeList(res.data?.details || []));
+      } else {
+        dispatch(setSchemeList([]));
+      }
+    } catch (error: any) {
+      dispatch(setSchemeList([]));
+      toast.error(
+        error?.response?.data?.details ||
+          error?.response?.data?.message ||
+          "Failed to load loan schemes",
+      );
+    } finally {
+      dispatch(setLoading(false));
+    }
+  }, [dispatch]);
+
+  const buildPayload = (data: LoanSchemeFormValues, productId?: number) => {
+    const payload: Record<string, any> = {
+      prod_name: data.prod_name.trim(),
+      short_name: data.short_name.trim(),
+      roi: toNumberOrNull(data.roi),
+      max_sanc_amt: toNumberOrNull(data.max_sanc_amt),
+      max_duration: toNumberOrNull(data.max_duration),
+      dura_unit: toNumberOrNull(data.dura_unit),
+      loan_type: toNumberOrNull(data.loan_type),
+      charges_amount: toNumberOrNull(data.charges_amount),
+      is_active: toNumberOrNull(data.is_active) ?? 1,
+    };
+
+    if (productId !== undefined) {
+      payload.product_id = productId;
+    }
+
+    return payload;
+  };
+
+  const handleAddScheme = async (data: LoanSchemeFormValues) => {
+    try {
+      const res = await addLoanSchemeApi(buildPayload(data));
+      if (res?.status === 200) {
+        toast.success(res.data?.details || "Loan scheme added successfully");
+        await loadSchemeList();
+        return true;
+      }
+
+      toast.error(res?.data?.details || res?.data?.message || "Add failed");
+      return false;
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.details ||
+          error?.response?.data?.message ||
+          "Failed to add loan scheme",
+      );
+      return false;
+    }
+  };
+
+  const handleUpdateScheme = async (
+    data: LoanSchemeFormValues,
+    productId: number,
+  ) => {
+    try {
+      const res = await updateLoanSchemeApi(buildPayload(data, productId));
+      if (res?.status === 200) {
+        toast.success(res.data?.details || "Loan scheme updated successfully");
+        await loadSchemeList();
+        return true;
+      }
+
+      toast.error(res?.data?.details || res?.data?.message || "Update failed");
+      return false;
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.details ||
+          error?.response?.data?.message ||
+          "Failed to update loan scheme",
+      );
+      return false;
+    }
+  };
+
+  return {
+    form,
+    handleAddScheme,
+    handleUpdateScheme,
+  };
+};
