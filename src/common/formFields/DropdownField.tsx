@@ -275,7 +275,7 @@ const DropdownField = <T extends FieldValues>({
         <Popover
           open={open && isInteractive}
           onOpenChange={handleOpenChange}
-          modal={false}
+          modal
         >
           <PopoverAnchor asChild>
             <div className="relative w-full cursor-text">
@@ -325,7 +325,7 @@ const DropdownField = <T extends FieldValues>({
           </PopoverAnchor>
           <PopoverContent
             align="start"
-            className="p-1 max-h-60 overflow-y-auto bg-popover text-popover-foreground border border-border shadow-md rounded-xl z-50"
+            className="z-100 max-h-60 overflow-y-auto overscroll-contain p-1 bg-popover text-popover-foreground border border-border shadow-md rounded-xl"
             style={{
               width: fixedDropdownWidth
                 ? "500px"
@@ -333,6 +333,7 @@ const DropdownField = <T extends FieldValues>({
             }}
             onOpenAutoFocus={(e) => e.preventDefault()}
             onCloseAutoFocus={(e) => e.preventDefault()}
+            onWheel={(e) => e.stopPropagation()}
             onFocusOutside={(e) => {
               const target = e.detail.originalEvent?.target;
               if (

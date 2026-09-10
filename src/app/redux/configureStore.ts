@@ -46,6 +46,7 @@ import depositReceiptsReducer from "@/src/container/depositServices/depositRecei
 import withdrawalPaymentsReducer from "@/src/container/depositServices/withdrawalPayments/withdrawalPaymentsReducer";
 import accountStatementReducer from "@/src/container/depositServices/accountStatement/accountStatementReducer";
 import depositReportsReducer from "@/src/container/depositServices/reports/reportsReducer";
+import savingsAcListReducer from "@/src/container/depositServices/savingsAcList/SavingsAcListReducer";
 import loanNewApplicationReducer from "@/src/container/loanServices/newApplication/NewApplicationReducer";
 import loanGroupFormationReducer from "@/src/container/loanServices/groupFormation/GroupFormationReducer";
 import loanDisbursementReducer from "@/src/container/loanServices/loanDisbursement/DisbursementReducer";
@@ -54,6 +55,7 @@ import loanAccountStatementReducer from "@/src/container/loanServices/accountSta
 import loanReportsReducer from "@/src/container/loanServices/reports/LoanReportsReducer";
 import depositeSchemeReducer from "@/src/container/HO/depositeScheme/depositeSchemeReducer";
 import loanSchemeReducer from "@/src/container/HO/loanScheme/loanSchemeReducer";
+import ratioMasterReducer from "@/src/container/HO/ratioMaster/RatioMasterReducer";
 
 export const store = configureStore({
   reducer: {
@@ -102,6 +104,7 @@ export const store = configureStore({
     withdrawalPaymentsSlice: withdrawalPaymentsReducer,
     accountStatementSlice: accountStatementReducer,
     depositReportsSlice: depositReportsReducer,
+    savingsAcListSlice: savingsAcListReducer,
     loanNewApplicationSlice: loanNewApplicationReducer,
     loanGroupFormationSlice: loanGroupFormationReducer,
     loanDisbursementSlice: loanDisbursementReducer,
@@ -110,6 +113,7 @@ export const store = configureStore({
     loanReportsSlice: loanReportsReducer,
     depositeSchemeSlice: depositeSchemeReducer,
     loanSchemeSlice: loanSchemeReducer,
+    ratioMasterSlice: ratioMasterReducer,
   },
 });
 
