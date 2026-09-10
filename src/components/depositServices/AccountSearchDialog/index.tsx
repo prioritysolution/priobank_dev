@@ -180,17 +180,17 @@ const AccountSearchDialog = ({ open, setOpen, onSelect }: Props) => {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="w-[calc(100vw-24px)] max-h-[92vh] max-w-[96vw] overflow-y-auto rounded-xl p-4 sm:max-w-2xl sm:p-5 lg:max-w-4xl lg:p-6">
-        <DialogHeader>
+      <DialogContent className="flex w-[calc(100vw-24px)] max-h-[92vh] max-w-[96vw] flex-col gap-0 overflow-hidden rounded-xl p-4 sm:max-w-2xl sm:p-5 lg:max-w-4xl lg:p-6">
+        <DialogHeader className="shrink-0">
           <DialogTitle className="text-center text-lg font-medium sm:text-xl">
             Account Search
           </DialogTitle>
         </DialogHeader>
 
-        <Divider className="my-2" />
+        <Divider className="my-2 shrink-0" />
 
-        <div className="flex flex-col gap-4 py-2">
-          <div className="grid grid-cols-[1fr_auto] items-end gap-2.5">
+        <div className="flex min-h-0 min-w-0 flex-col gap-4 py-2">
+          <div className="grid min-w-0 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-2.5">
             <div className="min-w-0 space-y-1.5">
               <label className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#00264D]">
                 Search
@@ -214,16 +214,24 @@ const AccountSearchDialog = ({ open, setOpen, onSelect }: Props) => {
               ) : (
                 <IoSearch className="h-3.5 w-3.5" />
               )}
-              <span>Search</span>
+              <span className="hidden sm:inline">Search</span>
             </Button>
           </div>
 
-          <Divider />
+          <Divider className="shrink-0" />
 
-          <div className="overflow-hidden rounded-xl border border-slate-200">
-            <div className="max-h-[50vh] overflow-auto">
-              <table className="w-full min-w-[720px] text-left text-sm">
-                <thead className="sticky top-0 bg-slate-50 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+          <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200">
+            <div className="max-h-[50vh] overflow-x-auto overflow-y-auto overscroll-contain">
+              <table className="w-full min-w-[720px] table-fixed text-left text-sm">
+                <colgroup>
+                  <col className="w-[120px]" />
+                  <col className="w-[110px]" />
+                  <col className="w-[140px]" />
+                  <col />
+                  <col className="w-[120px]" />
+                  <col className="w-[90px]" />
+                </colgroup>
+                <thead className="sticky top-0 z-10 bg-slate-50 text-[11px] font-bold uppercase tracking-wide text-slate-500">
                   <tr>
                     <th className="px-3 py-2.5">Account No</th>
                     <th className="px-3 py-2.5">Open Date</th>
@@ -267,17 +275,19 @@ const AccountSearchDialog = ({ open, setOpen, onSelect }: Props) => {
                         key={`${row.Account_Id ?? row.Account_No}`}
                         className="border-t border-slate-100 text-slate-700 hover:bg-slate-50"
                       >
-                        <td className="px-3 py-2.5 font-semibold">
+                        <td className="truncate px-3 py-2.5 font-semibold">
                           {row.Account_No}
                         </td>
                         <td className="whitespace-nowrap px-3 py-2.5">
                           {formatDate(row.Open_Date)}
                         </td>
-                        <td className="px-3 py-2.5">{row.Prod_Name || "—"}</td>
-                        <td className="px-3 py-2.5">
+                        <td className="truncate px-3 py-2.5">
+                          {row.Prod_Name || "—"}
+                        </td>
+                        <td className="truncate px-3 py-2.5">
                           {row.Member_Code_Name || row.Member_Name || "—"}
                         </td>
-                        <td className="px-3 py-2.5 text-right font-medium">
+                        <td className="whitespace-nowrap px-3 py-2.5 text-right font-medium">
                           {formatMoney(row.Cur_Balance)}
                         </td>
                         <td className="px-3 py-2.5 text-center">

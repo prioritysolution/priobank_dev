@@ -9,11 +9,24 @@ import {
   setAccountList,
   setLoading,
 } from "./SavingsAcListReducer";
+import type { SavingsAcListRow } from "./savingsAcListTypes";
 
-const normalizeList = (details: any) => {
-  if (Array.isArray(details)) return details;
-  if (details && typeof details === "object") return [details];
-  return [];
+const normalizeList = (details: any): SavingsAcListRow[] => {
+  const list = Array.isArray(details)
+    ? details
+    : details && typeof details === "object"
+      ? [details]
+      : [];
+
+  return list.filter(
+    (row: any) =>
+      row &&
+      typeof row === "object" &&
+      (row.Error_No === 0 ||
+        row.Error_No === "0" ||
+        row.Message === "Success" ||
+        row.Account_No != null),
+  );
 };
 
 export const useSavingsAcListHook = () => {
@@ -28,10 +41,17 @@ export const useSavingsAcListHook = () => {
         const res = await getSavingsAcListApi();
         if (cancelled) return;
 
-        if (res?.status === 200) {
+        const message = res?.data?.message;
+        if (
+          res?.status === 200 &&
+          (message === "Data Found" || message === "Success")
+        ) {
           dispatch(setAccountList(normalizeList(res.data?.details)));
         } else {
           dispatch(setAccountList([]));
+          if (typeof res?.data?.details === "string") {
+            toast.error(res.data.details);
+          }
         }
       } catch (error: any) {
         if (cancelled) return;

@@ -1,8 +1,7 @@
-/** List API — wire later */
+import { cachedGet } from "@/src/utils/cachedGet";
+import { endPoints } from "@/src/utils/endPoints";
+
+/** Shared in-flight/cached GET — avoids duplicate network calls (e.g. Strict Mode remount). */
 export const getSavingsAcListApi = async () => {
-  // TODO: replace with real endpoint when available
-  return {
-    status: 200,
-    data: { message: "Data Found", details: [] },
-  } as any;
+  return await cachedGet(endPoints.getAccountLookup());
 };

@@ -17,6 +17,13 @@ const fmtDate = (value?: string | null) => {
   return `${dd}-${mm}-${yyyy}`;
 };
 
+const fmtHolder = (code?: string | null, name?: string | null) => {
+  const c = String(code || "").trim();
+  const n = String(name || "").trim();
+  if (c && n) return `${c} - ${n}`;
+  return c || n || "—";
+};
+
 const EmptyState = () => (
   <div className="flex flex-col items-center justify-center gap-2 py-16 text-slate-400">
     <Wallet className="h-10 w-10 opacity-40" />
@@ -36,7 +43,7 @@ const SavingsAcListTable = ({ rows = [], loading = false }: Props) => {
   return (
     <>
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[720px] border-collapse text-sm">
+        <table className="w-full min-w-[780px] border-collapse text-sm">
           <thead>
             <tr className="border-b border-slate-100 bg-slate-50/80">
               <th className="w-12 px-3 py-2.5 pl-5 text-left text-[10.5px] font-semibold uppercase tracking-widest text-slate-400">
@@ -79,16 +86,17 @@ const SavingsAcListTable = ({ rows = [], loading = false }: Props) => {
                     {row.Account_No ?? "—"}
                   </td>
                   <td className="px-3 py-3.5 text-slate-700">
-                    {row.Type || row.Ac_Type || "—"}
+                    {row.Prod_Name || row.Short_Name || "—"}
                   </td>
                   <td className="whitespace-nowrap px-3 py-3.5 text-slate-700">
-                    {fmtDate(row.Opening_Date)}
+                    {fmtDate(row.Open_Date)}
                   </td>
                   <td className="px-3 py-3.5 text-slate-700">
-                    {row.First_Joint_Holder || "—"}
+                    {row.Member_Code_Name ||
+                      fmtHolder(row.Member_Code, row.Member_Name)}
                   </td>
                   <td className="px-3 py-3.5 pr-5 text-slate-700">
-                    {row.Joint_Holder || "—"}
+                    {fmtHolder(row.Joint_Member_Code, row.Joint_Member_Name)}
                   </td>
                 </tr>
               ))
@@ -112,7 +120,7 @@ const SavingsAcListTable = ({ rows = [], loading = false }: Props) => {
                 </p>
                 <p className="mt-0.5 text-xs text-slate-400">
                   #{String(index + 1).padStart(2, "0")} ·{" "}
-                  {row.Type || row.Ac_Type || "—"}
+                  {row.Prod_Name || row.Short_Name || "—"}
                 </p>
               </div>
               <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
@@ -121,7 +129,7 @@ const SavingsAcListTable = ({ rows = [], loading = false }: Props) => {
                     Opening Date
                   </p>
                   <p className="mt-1 font-semibold text-slate-700">
-                    {fmtDate(row.Opening_Date)}
+                    {fmtDate(row.Open_Date)}
                   </p>
                 </div>
                 <div className="rounded-lg bg-slate-50 px-3 py-2">
@@ -129,7 +137,7 @@ const SavingsAcListTable = ({ rows = [], loading = false }: Props) => {
                     Type
                   </p>
                   <p className="mt-1 font-semibold text-slate-700">
-                    {row.Type || row.Ac_Type || "—"}
+                    {row.Prod_Name || row.Short_Name || "—"}
                   </p>
                 </div>
                 <div className="rounded-lg bg-slate-50 px-3 py-2 sm:col-span-2">
@@ -137,7 +145,8 @@ const SavingsAcListTable = ({ rows = [], loading = false }: Props) => {
                     First Joint Holder
                   </p>
                   <p className="mt-1 font-semibold text-slate-700">
-                    {row.First_Joint_Holder || "—"}
+                    {row.Member_Code_Name ||
+                      fmtHolder(row.Member_Code, row.Member_Name)}
                   </p>
                 </div>
                 <div className="rounded-lg bg-slate-50 px-3 py-2 sm:col-span-2">
@@ -145,7 +154,7 @@ const SavingsAcListTable = ({ rows = [], loading = false }: Props) => {
                     Joint Holder
                   </p>
                   <p className="mt-1 font-semibold text-slate-700">
-                    {row.Joint_Holder || "—"}
+                    {fmtHolder(row.Joint_Member_Code, row.Joint_Member_Name)}
                   </p>
                 </div>
               </div>

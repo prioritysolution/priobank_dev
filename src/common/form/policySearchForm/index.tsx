@@ -80,7 +80,7 @@ const PolicySearchFormInput = ({
             "
           >
             <IoSearch className="h-3.5 w-3.5" />
-            Search
+            {/* Search */}
           </Button>
         </div>
       </Form>

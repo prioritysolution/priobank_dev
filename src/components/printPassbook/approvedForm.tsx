@@ -1,9 +1,11 @@
 import { Form } from "@/src/components/ui/form";
 import { Button } from "@/src/components/ui/button";
 import { PendingFormProps } from "@/src/container/members/pending/PendingTypes";
-import { ArrowRight, Search } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import PolicySearchFormInput from "@/src/common/form/policySearchForm";
+import AccountSearchFormInput from "@/src/common/form/AccountSearchFormInput";
 import { useState, useEffect } from "react";
+import { useWatch } from "react-hook-form";
 import RadioField from "@/src/common/formFields/RadioFields";
 import { cn } from "@/src/lib/utils";
 import { useDispatch } from "react-redux";
@@ -19,6 +21,14 @@ const ApprovedForm = ({ form, onSubmit }: PendingFormProps) => {
 
   const [priBrCertPrint, setPriBrCertPrint] = useState<number | null>(null);
 
+  const type = useWatch({
+    control: form.control,
+    name: "type",
+    defaultValue: "",
+  });
+
+  const isSbCurrent = String(type) === "3";
+
   useEffect(() => {
     if (typeof window !== undefined) {
       const cookieBranchId = getCookieData<number | null>("PriBrCert_Print");
@@ -27,52 +37,39 @@ const ApprovedForm = ({ form, onSubmit }: PendingFormProps) => {
     }
   }, []);
 
-  // Custom submit handler to trigger validation
-  // The form submission is now handled directly by form.handleSubmit(onSubmit) in the render section
-
-  // Watch for type changes and clear policy number when type changes
   useEffect(() => {
     const subscription = form.watch(
       (
         value: Record<string, any>,
-        { name, type }: { name: string; type: string },
+        { name }: { name?: string; type?: string },
       ) => {
         if (name === "type") {
-          // Clear Redux data when type changes
           dispatch(clearPassbookData());
           dispatch(clearCertificateData());
 
-          // Clear policy number when type changes
           form.setValue("poliNo", "");
-
-          // Clear any errors on poliNo field with a small delay to ensure
-          // it runs after the automatic validation triggered by the 'type' change
-          setTimeout(() => {
-            form.clearErrors("poliNo");
-          }, 0);
-
-          // Clear other form fields
+          form.setValue("accountNo", "");
           form.setValue("poliDate", "");
           form.setValue("poliId", "");
           form.setValue("lineNo", "");
           form.setValue("Last_Trans_Sl", "");
+
+          setTimeout(() => {
+            form.clearErrors("poliNo");
+            form.clearErrors("accountNo");
+          }, 0);
         }
       },
     );
     return () => subscription.unsubscribe();
   }, [form, dispatch]);
 
-  console.log("poliNo=", form.watch("poliNo"));
-
-
   return (
     <Form {...form}>
       <form
-        onSubmit={form.handleSubmit(
-          (data: any) => {
-            onSubmit(data);
-          }
-        )}
+        onSubmit={form.handleSubmit((data: any) => {
+          onSubmit(data);
+        })}
         className="w-full"
         autoComplete="off"
       >
@@ -97,8 +94,8 @@ const ApprovedForm = ({ form, onSubmit }: PendingFormProps) => {
                   },
                   {
                     value: "3",
-                    label: "SB / Current Passbook",                    
-                  }
+                    label: "SB / Current Passbook",
+                  },
                 ]}
                 isRequired
                 orientation="horizontal"
@@ -106,18 +103,21 @@ const ApprovedForm = ({ form, onSubmit }: PendingFormProps) => {
               />
             </div>
 
-            {/* Policy Number */}
-            <div className="space-y-1.5">
-              <PolicySearchFormInput
-                formMethod={form}
-                name="poliNo"
-                onOpenModal={isSearchDialogOpen}
-                setonOpenModal={setIsSearchDialogOpen}
-                isRequired
-              />
-            </div>
+            {isSbCurrent ? (
+              <AccountSearchFormInput formMethod={form} isRequired />
+            ) : (
+              <div className="space-y-1.5">
+                <PolicySearchFormInput
+                  formMethod={form}
+                  name="poliNo"
+                  onOpenModal={isSearchDialogOpen}
+                  setonOpenModal={setIsSearchDialogOpen}
+                  isRequired
+                />
+              </div>
+            )}
 
-            {/* Search Button */}
+            {/* Next Button */}
             <div className="flex items-end sm:col-span-2 lg:col-span-1">
               <Button
                 type="submit"

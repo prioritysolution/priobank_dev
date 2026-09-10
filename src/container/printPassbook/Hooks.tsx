@@ -72,10 +72,19 @@ export const usePrintPassbook = () => {
   /** Currently selected account id (for TRANS updates) */
   const [currentAcctId, setCurrentAcctId] = useState("");
 
-  // ── Approved-form (select type + policy) ────────────────────────────────────
+  // ── Approved-form (select type + policy / account) ─────────────────────────
   const formSchema = yup.object({
     type: yup.string().required("Type is required"),
-    poliNo: yup.string().required("Policy Number is required"),
+    poliNo: yup.string().when("type", {
+      is: (val: string) => val === "1" || val === "2",
+      then: (schema) => schema.required("Policy Number is required"),
+      otherwise: (schema) => schema.nullable().optional(),
+    }),
+    accountNo: yup.string().when("type", {
+      is: "3",
+      then: (schema) => schema.required("Account No. is required"),
+      otherwise: (schema) => schema.nullable().optional(),
+    }),
     poliDate: yup.string().nullable().optional(),
     poliId: yup.string().nullable().optional(),
     lineNo: yup.string().nullable().optional(),
@@ -87,6 +96,7 @@ export const usePrintPassbook = () => {
     defaultValues: {
       type: "",
       poliNo: "",
+      accountNo: "",
       poliDate: "",
       poliId: "",
       lineNo: "",
@@ -105,11 +115,24 @@ export const usePrintPassbook = () => {
     prevPoliDate.current = poliDate;
   }, [poliDate, form]);
 
-  // ── Approved-form submit (type 1 = Passbook, 2 = Certificate) ───────────────
+  // ── Approved-form submit (1 = Passbook, 2 = Certificate, 3 = SB/Current) ───
   const onSubmit = async (data: any) => {
     try {
-      // Validate form data before proceeding
-      if (!data.type || !data.poliNo) {
+      if (!data.type) {
+        toast.error("Please fill in all required fields");
+        return;
+      }
+
+      if (data.type === "3") {
+        if (!String(data.accountNo || "").trim()) {
+          toast.error("Please enter account number");
+          return;
+        }
+        // SB / Current Passbook print API to be wired when available
+        return;
+      }
+
+      if (!data.poliNo) {
         toast.error("Please fill in all required fields");
         return;
       }

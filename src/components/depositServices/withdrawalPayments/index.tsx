@@ -15,12 +15,10 @@ import {
   Search,
   Wallet,
 } from "lucide-react";
-import { useState, type Dispatch, type SetStateAction } from "react";
-import { Button } from "@/src/components/ui/button";
-import { IoSearch } from "react-icons/io5";
-import AccountSearchDialog, {
+import { type Dispatch, type SetStateAction } from "react";
+import AccountSearchFormInput, {
   type DepositAccountRow,
-} from "@/src/components/depositServices/AccountSearchDialog";
+} from "@/src/common/form/AccountSearchFormInput";
 import { useSelector } from "react-redux";
 
 const SectionCard = ({
@@ -98,7 +96,6 @@ const WithdrawalPaymentsComponent = ({
   setOpenSuccessMessage: Dispatch<SetStateAction<boolean>>;
   successMessage: string;
 }) => {
-  const [openAcSearch, setOpenAcSearch] = useState(false);
   const accountDetails = useSelector(
     (state: any) => state.withdrawalPaymentsSlice.accountDetails,
   );
@@ -192,26 +189,11 @@ const WithdrawalPaymentsComponent = ({
                         />
                       </div>
 
-                      <div className="flex min-w-0 w-full items-end gap-2">
-                        <InputField
-                          control={form.control}
-                          name="accountNo"
-                          label="Account No."
-                          placeholder="Enter account number"
-                          isRequired={true}
-                          digitsOnly
-                          formItemClassName="min-w-0 flex-1"
-                        />
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => setOpenAcSearch(true)}
-                          title="Search account"
-                          className="mb-0.5 h-10 w-10 shrink-0 border-[#d0e4f5] bg-white p-0 hover:border-[#1560bd] hover:bg-[#eaf3ff]"
-                        >
-                          <IoSearch className="h-4 w-4 text-[#1560bd]" />
-                        </Button>
-                      </div>
+                      <AccountSearchFormInput
+                        formMethod={form}
+                        isRequired
+                        onSelect={onSelectAccount}
+                      />
 
                       <button
                         type="button"
@@ -341,12 +323,6 @@ const WithdrawalPaymentsComponent = ({
           setShowSuccessMessage={setOpenSuccessMessage}
           successMessage={successMessage}
           showNextButton={false}
-        />
-
-        <AccountSearchDialog
-          open={openAcSearch}
-          setOpen={setOpenAcSearch}
-          onSelect={onSelectAccount}
         />
       </div>
     </div>

@@ -1,20 +1,16 @@
 "use client";
 
-import InputField from "@/src/common/formFields/InputField";
 import { Form, FormMessage } from "@/src/components/ui/form";
 import { PageHeader } from "@/src/components/shared";
-import { Button } from "@/src/components/ui/button";
 import {
   Loader2,
   RefreshCcw,
   Search,
   UserRound,
 } from "lucide-react";
-import { useState } from "react";
-import { IoSearch } from "react-icons/io5";
-import AccountSearchDialog, {
+import AccountSearchFormInput, {
   type DepositAccountRow,
-} from "@/src/components/depositServices/AccountSearchDialog";
+} from "@/src/common/form/AccountSearchFormInput";
 import { useSelector } from "react-redux";
 import AccountStatementTable from "./AccountStatementTable";
 
@@ -33,27 +29,27 @@ const SectionCard = ({
   subtitle?: string;
   children: React.ReactNode;
 }) => (
-  <div className="w-full bg-white rounded-xl sm:rounded-2xl border border-[#e8f0f8] shadow-[0_2px_12px_rgba(21,96,189,0.06)] overflow-hidden">
-    <div className="px-3 sm:px-5 pt-4 pb-3 border-b border-[#f0f6fc]">
-      <div className="flex items-center gap-2.5 sm:gap-3">
+  <div className="overflow-hidden rounded-2xl border border-[#e8f0f8] bg-white shadow-[0_2px_12px_rgba(21,96,189,0.06)]">
+    <div className="border-b border-[#f0f6fc] px-4 pb-4 pt-5 sm:px-6">
+      <div className="flex items-center gap-3">
         <div
-          className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0 ${iconBg}`}
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-10 sm:w-10 ${iconBg}`}
         >
           <span className={iconColor}>{icon}</span>
         </div>
-        <div className="min-w-0">
-          <h3 className="text-[13px] sm:text-[15px] font-black text-[#00264D] tracking-tight leading-tight">
+        <div>
+          <h3 className="text-[14px] font-black leading-tight tracking-tight text-[#00264D] sm:text-[15px]">
             {title}
           </h3>
           {subtitle && (
-            <p className="text-[9px] sm:text-[10.5px] font-bold text-[#7a9bb5] uppercase tracking-widest mt-0.5">
+            <p className="mt-0.5 text-[10px] font-bold uppercase tracking-widest text-[#7a9bb5] sm:text-[10.5px]">
               {subtitle}
             </p>
           )}
         </div>
       </div>
     </div>
-    <div className="px-3 sm:px-5 py-3 sm:py-4">{children}</div>
+    <div className="px-4 py-4 sm:px-6 sm:py-5">{children}</div>
   </div>
 );
 
@@ -68,7 +64,6 @@ const AccountStatementComponent = ({
   fetchStatement: () => void;
   onSelectAccount: (row: DepositAccountRow) => void;
 }) => {
-  const [openAcSearch, setOpenAcSearch] = useState(false);
   const memberInfo = useSelector(
     (state: any) => state.accountStatementSlice.memberInfo,
   );
@@ -117,24 +112,11 @@ const AccountStatementComponent = ({
           >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
               <div className="min-w-0 flex-1 sm:max-w-sm">
-                <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_auto]">
-                  <InputField
-                    control={form.control}
-                    name="accountNo"
-                    label="Account No."
-                    placeholder="Enter account number"
-                    isRequired={true}
-                    digitsOnly
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setOpenAcSearch(true)}
-                    className="flex h-10 w-full shrink-0 items-center justify-center gap-2 px-4 sm:w-auto"
-                  >
-                    <IoSearch className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
+                <AccountSearchFormInput
+                  formMethod={form}
+                  isRequired
+                  onSelect={onSelectAccount}
+                />
               </div>
               <button
                 type="button"
@@ -173,12 +155,6 @@ const AccountStatementComponent = ({
           <AccountStatementTable data={statementData || []} loading={loading} />
         )}
       </div>
-
-      <AccountSearchDialog
-        open={openAcSearch}
-        setOpen={setOpenAcSearch}
-        onSelect={onSelectAccount}
-      />
     </div>
   );
 };
