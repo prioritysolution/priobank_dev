@@ -95,6 +95,10 @@ const ApprovedForm = ({ form, onSubmit }: PendingFormProps) => {
                     label: "Certificate",
                     disabled: priBrCertPrint === 0,
                   },
+                  {
+                    value: "3",
+                    label: "SB / Current Passbook",                    
+                  }
                 ]}
                 isRequired
                 orientation="horizontal"
