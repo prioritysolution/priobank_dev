@@ -34,6 +34,35 @@ const formatPercentage = (value: string | number | null | undefined) => {
   return `${number.toFixed(2)}%`;
 };
 
+const getSelfBusinessAmount = (row: any) =>
+  row?.Self_Business_Amount ??
+  row?.Self_Business ??
+  row?.Self_Amount ??
+  row?.Business_Self ??
+  0;
+
+const getTeamBusinessAmount = (row: any) =>
+  row?.Team_Business_Amount ??
+  row?.Team_Business ??
+  row?.Team_Amount ??
+  row?.Business_Team ??
+  0;
+
+const getTotalBusinessAmount = (row: any) => {
+  const total = Number(row?.Business_Amount);
+  if (
+    !Number.isNaN(total) &&
+    row?.Business_Amount !== null &&
+    row?.Business_Amount !== undefined
+  ) {
+    return total;
+  }
+  return (
+    Number(getSelfBusinessAmount(row) || 0) +
+    Number(getTeamBusinessAmount(row) || 0)
+  );
+};
+
 const PreviewReport = ({
   openDialog,
   setOpenDialog,
@@ -57,8 +86,7 @@ const PreviewReport = ({
   const agents = Array.isArray(achievementData?.agents)
     ? [...achievementData.agents].sort(
         (a: any, b: any) =>
-          Number(b?.Business_Amount || 0) -
-          Number(a?.Business_Amount || 0),
+          getTotalBusinessAmount(b) - getTotalBusinessAmount(a),
       )
     : [];
 
@@ -433,30 +461,129 @@ const PreviewReport = ({
               >
                 <thead>
                   <tr>
-                    {[
-                      ["Sl.", "7%", "left"],
-                      ["Agent Name", "28%", "left"],
-                      ["Agent Code", "17%", "left"],
-                      ["Business Amount", "20%", "right"],
-                      ["Share", "14%", "right"],
-                      ["Status", "14%", "left"],
-                    ].map(([header, width, align]) => (
-                      <th
-                        key={header}
-                        style={{
-                          width,
-                          background: "#f8fafc",
-                          color: "#1e3a5f",
-                          padding: "6px 8px",
-                          border: "1px solid #cbd5e1",
-                          fontSize: 10,
-                          fontWeight: 800,
-                          textAlign: align as "left" | "right",
-                        }}
-                      >
-                        {header}
-                      </th>
-                    ))}
+                    <th
+                      rowSpan={2}
+                      style={{
+                        width: "7%",
+                        background: "#f8fafc",
+                        color: "#1e3a5f",
+                        padding: "6px 8px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: 10,
+                        fontWeight: 800,
+                        textAlign: "left",
+                        verticalAlign: "middle",
+                      }}
+                    >
+                      Sl.
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{
+                        width: "24%",
+                        background: "#f8fafc",
+                        color: "#1e3a5f",
+                        padding: "6px 8px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: 10,
+                        fontWeight: 800,
+                        textAlign: "left",
+                        verticalAlign: "middle",
+                      }}
+                    >
+                      Agent Name
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{
+                        width: "14%",
+                        background: "#f8fafc",
+                        color: "#1e3a5f",
+                        padding: "6px 8px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: 10,
+                        fontWeight: 800,
+                        textAlign: "left",
+                        verticalAlign: "middle",
+                      }}
+                    >
+                      Agent Code
+                    </th>
+                    <th
+                      colSpan={2}
+                      style={{
+                        width: "28%",
+                        background: "#f8fafc",
+                        color: "#1e3a5f",
+                        padding: "6px 8px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: 10,
+                        fontWeight: 800,
+                        textAlign: "center",
+                      }}
+                    >
+                      Business Amount
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{
+                        width: "13%",
+                        background: "#f8fafc",
+                        color: "#1e3a5f",
+                        padding: "6px 8px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: 10,
+                        fontWeight: 800,
+                        textAlign: "right",
+                        verticalAlign: "middle",
+                      }}
+                    >
+                      Contribution
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{
+                        width: "14%",
+                        background: "#f8fafc",
+                        color: "#1e3a5f",
+                        padding: "6px 8px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: 10,
+                        fontWeight: 800,
+                        textAlign: "left",
+                        verticalAlign: "middle",
+                      }}
+                    >
+                      Status
+                    </th>
+                  </tr>
+                  <tr>
+                    <th
+                      style={{
+                        background: "#f8fafc",
+                        color: "#64748b",
+                        padding: "4px 8px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: 9,
+                        fontWeight: 700,
+                        textAlign: "right",
+                      }}
+                    >
+                      Self
+                    </th>
+                    <th
+                      style={{
+                        background: "#f8fafc",
+                        color: "#64748b",
+                        padding: "4px 8px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: 9,
+                        fontWeight: 700,
+                        textAlign: "right",
+                      }}
+                    >
+                      Team
+                    </th>
                   </tr>
                 </thead>
 
@@ -479,7 +606,10 @@ const PreviewReport = ({
                             {row?.Agent_Code || "—"}
                           </td>
                           <td style={{ padding: "5px 8px", border: "1px solid #cbd5e1", fontSize: 10, color: "#334155", textAlign: "right", fontFamily: "monospace", background: fill }}>
-                            {formatCurrency(row?.Business_Amount)}
+                            {formatCurrency(getSelfBusinessAmount(row))}
+                          </td>
+                          <td style={{ padding: "5px 8px", border: "1px solid #cbd5e1", fontSize: 10, color: "#334155", textAlign: "right", fontFamily: "monospace", background: fill }}>
+                            {formatCurrency(getTeamBusinessAmount(row))}
                           </td>
                           <td style={{ padding: "5px 8px", border: "1px solid #cbd5e1", fontSize: 10, color: "#334155", textAlign: "right", fontFamily: "monospace", background: fill }}>
                             {formatPercentage(row?.Share_Percentage)}
@@ -493,7 +623,7 @@ const PreviewReport = ({
                   ) : (
                     <tr>
                       <td
-                        colSpan={6}
+                        colSpan={7}
                         style={{
                           padding: "10px",
                           border: "1px solid #cbd5e1",

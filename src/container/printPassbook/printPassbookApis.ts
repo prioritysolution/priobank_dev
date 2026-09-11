@@ -18,15 +18,21 @@ export const getOptionsApi = async () => {
   return res;
 };
 
-export const getPrintDataApi = async (pol_no: string) => {
-  const res = await doGetApiCall({ url: endPoints.getPrintData(pol_no) });
+/** Policy print: `pol_no`. Savings/current: `account_no` (preferred; skips policy lookup). */
+export const getPrintDataApi = async (
+  pol_no?: string,
+  account_no?: string,
+) => {
+  const res = await doGetApiCall({
+    url: endPoints.getPrintData(pol_no, account_no),
+  });
   return res;
 };
 
 export const getTransDataApi = async (
   pol_id: string,
   date: string,
-  last_sl: string,
+  last_sl?: string | null,
 ) => {
   const res = await doGetApiCall({
     url: endPoints.getTransData(pol_id, date, last_sl),

@@ -10,7 +10,7 @@ import {
   initials,
   avatarBg,
 } from "@/src/container/collectors/pending/PendingTypes";
-import { ArrowUpDown, Pencil, CheckCircle2 } from "lucide-react";
+import { ArrowUpDown, Pencil, CheckCircle2, Inbox, SearchX } from "lucide-react";
 // import { MemberRow, fmt, initials, avatarBg } from "./memberTypes";
 
 // ── Props ─────────────────────────────────────────────────────────────────────
@@ -111,10 +111,16 @@ const ApproveBtn = ({ onClick }: { onClick: () => void }) => (
 
 // ── Empty state ───────────────────────────────────────────────────────────────
 const EmptyState = ({ search }: { search: string }) => (
-  <div className="flex flex-col items-center justify-center py-20 gap-2 text-slate-400">
-    <span className="text-4xl">🔍</span>
-    <p className="text-sm">
-      {search ? "No members match your search." : "No pending members found."}
+  <div className="flex flex-col items-center justify-center py-20 gap-2.5 text-slate-400">
+    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-500">
+      {search ? (
+        <SearchX className="h-5 w-5" strokeWidth={2} />
+      ) : (
+        <Inbox className="h-5 w-5" strokeWidth={2} />
+      )}
+    </div>
+    <p className="text-sm font-medium text-slate-500">
+      {search ? "No collectors match your search." : "No pending collectors found."}
     </p>
   </div>
 );

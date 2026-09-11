@@ -41,8 +41,8 @@ const PrintPassbookComponent = ({
           <div className="flex flex-col flex-1  gap-4">
             <ApprovedForm form={form} onSubmit={onSubmit} />
           </div>
-          {/* Passbook form - only show when type is 1 (Passbook) */}
-          {type === "1" && (
+          {/* Passbook form — policy (1) and SB/Current (3); same print dialog / PushLog */}
+          {(type === "1" || type === "3") && (
             <div className="mt-4">
               <PassBookForm form={form} onSubmit={handlePassbook} />
             </div>

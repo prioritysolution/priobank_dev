@@ -205,7 +205,7 @@ export const useReceiptPaymentSummery = () => {
     }
 
     const cookieBranchId =
-      getCookieData<number | null>(
+      getCookieData<string | number | null>(
         "PrioBankBranchId"
       );
 

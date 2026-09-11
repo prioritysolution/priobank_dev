@@ -56,6 +56,7 @@ import loanReportsReducer from "@/src/container/loanServices/reports/LoanReports
 import depositeSchemeReducer from "@/src/container/HO/depositeScheme/depositeSchemeReducer";
 import loanSchemeReducer from "@/src/container/HO/loanScheme/loanSchemeReducer";
 import ratioMasterReducer from "@/src/container/HO/ratioMaster/RatioMasterReducer";
+import performanceBonusReducer from "@/src/container/HO/performanceBonus/PerformanceBonusReducer";
 
 export const store = configureStore({
   reducer: {
@@ -114,6 +115,7 @@ export const store = configureStore({
     depositeSchemeSlice: depositeSchemeReducer,
     loanSchemeSlice: loanSchemeReducer,
     ratioMasterSlice: ratioMasterReducer,
+    performanceBonusSlice: performanceBonusReducer,
   },
 });
 

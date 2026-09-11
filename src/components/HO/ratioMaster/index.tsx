@@ -13,9 +13,7 @@ import {
   DialogTitle,
 } from "@/src/components/ui/dialog";
 import { Form } from "@/src/components/ui/form";
-import DropdownField from "@/src/common/formFields/DropdownField";
 import InputField from "@/src/common/formFields/InputField";
-import RadioField from "@/src/common/formFields/RadioFields";
 import { PageHeader } from "@/src/components/shared";
 import RatioMasterTable from "./RatioMasterTable";
 import type {
@@ -25,17 +23,13 @@ import type {
 
 const PAGE_SIZE = 10;
 
-const TYPE_OPTIONS = [
-  { value: "self", label: "Self" },
-  { value: "team", label: "Team" },
-];
-
 const emptyFormValues: RatioMasterFormValues = {
-  rank_id: "",
-  business: "",
+  rank_name: "",
+  business_from: "",
+  business_to: "",
   achievement_business: "",
-  type: "self",
-  business_pct: "",
+  self_business_pct: "",
+  team_business_pct: "",
 };
 
 const RatioMasterComponent = ({
@@ -48,13 +42,11 @@ const RatioMasterComponent = ({
   onSubmitUpdate: (
     data: RatioMasterFormValues,
     ratioId: number,
+    isActive?: number,
   ) => Promise<boolean>;
 }) => {
   const ratioList = useSelector(
     (state: any) => state.ratioMasterSlice?.ratioList || [],
-  );
-  const rankOptions = useSelector(
-    (state: any) => state.ratioMasterSlice?.rankOptions || [],
   );
   const loading = useSelector(
     (state: any) => state.ratioMasterSlice?.loading || false,
@@ -73,24 +65,34 @@ const RatioMasterComponent = ({
 
     if (selectedRow) {
       form.reset({
-        rank_id:
-          selectedRow.Rank_Id !== undefined && selectedRow.Rank_Id !== null
-            ? String(selectedRow.Rank_Id)
+        rank_name: selectedRow.Rank_Name ? String(selectedRow.Rank_Name) : "",
+        business_from:
+          selectedRow.Business_From !== undefined &&
+          selectedRow.Business_From !== null
+            ? String(selectedRow.Business_From)
             : "",
-        business:
-          selectedRow.Business !== undefined
-            ? String(selectedRow.Business)
+        business_to:
+          selectedRow.Business_To !== undefined &&
+          selectedRow.Business_To !== null
+            ? String(selectedRow.Business_To)
             : "",
         achievement_business:
-          selectedRow.Achievement_Business !== undefined
+          selectedRow.Achievement_Business !== undefined &&
+          selectedRow.Achievement_Business !== null
             ? String(selectedRow.Achievement_Business)
+            : selectedRow.Achv_Business !== undefined &&
+                selectedRow.Achv_Business !== null
+              ? String(selectedRow.Achv_Business)
+              : "",
+        self_business_pct:
+          selectedRow.Self_Business_Pct !== undefined &&
+          selectedRow.Self_Business_Pct !== null
+            ? String(selectedRow.Self_Business_Pct)
             : "",
-        type: selectedRow.Type
-          ? String(selectedRow.Type).toLowerCase()
-          : "self",
-        business_pct:
-          selectedRow.Business_Pct !== undefined
-            ? String(selectedRow.Business_Pct)
+        team_business_pct:
+          selectedRow.Team_Business_Pct !== undefined &&
+          selectedRow.Team_Business_Pct !== null
+            ? String(selectedRow.Team_Business_Pct)
             : "",
       });
       return;
@@ -138,7 +140,11 @@ const RatioMasterComponent = ({
 
   const handleSubmit = async (values: RatioMasterFormValues) => {
     const success = isEditMode
-      ? await onSubmitUpdate(values, selectedRow!.Ratio_Id)
+      ? await onSubmitUpdate(
+          values,
+          selectedRow!.Ratio_Id,
+          Number(selectedRow?.Is_Active ?? 1),
+        )
       : await onSubmitAdd(values);
 
     if (success) {
@@ -234,14 +240,14 @@ const RatioMasterComponent = ({
         </ScrollArea>
       </div>
 
-      <Dialog open={dialogOpen} >
+      <Dialog open={dialogOpen}>
         <DialogContent
           showCloseButton={false}
           className="flex max-h-[92vh] w-[calc(100vw-24px)] max-w-lg flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
         >
           <DialogHeader className="shrink-0 border-b px-4 py-4 sm:px-6">
             <DialogTitle className="text-base font-bold text-[#00264D] sm:text-lg">
-              {isEditMode ? "Update Ratio" : "Add Ratio"}
+              {isEditMode ? "Edit Ratio" : "Add Ratio"}
             </DialogTitle>
           </DialogHeader>
 
@@ -254,58 +260,61 @@ const RatioMasterComponent = ({
                   className="grid grid-cols-1 gap-4 sm:grid-cols-2"
                 >
                   <div className="sm:col-span-2">
-                    <DropdownField
+                    <InputField
                       control={form.control}
-                      name="rank_id"
+                      name="rank_name"
                       label="Rank"
-                      options={rankOptions}
-                      optionLabelKey="Rank_Name"
-                      optionValueKey="Rank_Id"
-                      sortValue="Rank_Id"
-                      isSearch
+                      placeholder="Enter rank name"
                       isRequired
                     />
                   </div>
 
                   <InputField
                     control={form.control}
-                    name="business"
-                    label="Business"
-                    placeholder="Enter business amount"
+                    name="business_from"
+                    label="Business From"
+                    placeholder="Enter from amount"
                     type="number"
                     isRequired
                   />
 
                   <InputField
                     control={form.control}
-                    name="achievement_business"
-                    label="Achievement Business"
-                    placeholder="Enter achievement amount"
+                    name="business_to"
+                    label="Business To"
+                    placeholder="Enter to amount"
                     type="number"
                     isRequired
                   />
-
-                  <div className="sm:col-span-2">
-                    <RadioField
-                      control={form.control}
-                      name="type"
-                      label="Type"
-                      options={TYPE_OPTIONS}
-                      orientation="horizontal"
-                      isRequired
-                    />
-                  </div>
 
                   <div className="sm:col-span-2">
                     <InputField
                       control={form.control}
-                      name="business_pct"
-                      label="Business (%)"
-                      placeholder="Enter business percent"
+                      name="achievement_business"
+                      label="Achievement Business"
+                      placeholder="Enter achievement amount"
                       type="number"
                       isRequired
                     />
                   </div>
+
+                  <InputField
+                    control={form.control}
+                    name="self_business_pct"
+                    label="Self Business (%)"
+                    placeholder="Enter self business percent"
+                    type="number"
+                    isRequired
+                  />
+
+                  <InputField
+                    control={form.control}
+                    name="team_business_pct"
+                    label="Team Business (%)"
+                    placeholder="Enter team business percent"
+                    type="number"
+                    isRequired
+                  />
                 </form>
               </Form>
             </div>
@@ -325,7 +334,7 @@ const RatioMasterComponent = ({
               form="ratioMasterForm"
               className="w-full bg-[#00264D] text-white hover:brightness-110 sm:w-auto"
             >
-              {isEditMode ? "Update Ratio" : "Add Ratio"}
+              {isEditMode ? "Save Changes" : "Add Ratio"}
             </Button>
           </DialogFooter>
         </DialogContent>

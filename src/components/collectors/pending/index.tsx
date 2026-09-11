@@ -1,5 +1,5 @@
 // ─── MembersPendingComponent.tsx ─────────────────────────────────────────────
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
 import {
   Users,
@@ -36,7 +36,8 @@ const CollectorPendingComponent = ({
   openSuccessMessage,
   setOpenSuccessMessage,
   loading,
-  loadingUpdate
+  loadingUpdate,
+  orgBranchId,
 }: membersPendingComponentProps) => {
   const [selectedMember, setSelectedMember] = useState<CollectorRow | null>(
     null,
@@ -50,20 +51,17 @@ const CollectorPendingComponent = ({
   const [sortKey, setSortKey] = useState("Adm_Date");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [openPdf, setopenPdf] = useState(false);
+  const skipInitialPageFetch = useRef(true);
 
-  const raw: CollectorRow[] = useSelector(
-    (state: any) =>
-      state?.collectorPendingSlice?.CollectorPendingListData ?? [],
-  );
+  const raw: CollectorRow[] = useSelector((state: any) => {
+    const list = state?.collectorPendingSlice?.CollectorPendingListData;
+    return Array.isArray(list) ? list : [];
+  });
 
   const pagination = useSelector(
     (state: any) =>
       state?.collectorPendingSlice?.CollectorPendingListPagination,
   );
-
-  const data = {};
-
-  // console.log("CollectorRow=", raw);
 
   // ── Filter + Sort (client-side for search only) ────────────────────────────────
   const filtered = useMemo(() => {
@@ -77,7 +75,9 @@ const CollectorPendingComponent = ({
         r.Agent_Code?.toLowerCase().includes(q) ||
         r.Mobile?.includes(q) ||
         r.Agent_Name?.toLowerCase().includes(q) ||
-        r.Org_Br_Name?.toLowerCase().includes(q),
+        r.Org_Br_Name?.toLowerCase().includes(q) ||
+        r.Coll_Code?.toLowerCase().includes(q) ||
+        r.Member_Code?.toLowerCase().includes(q),
     );
   }, [raw, search]);
 
@@ -89,26 +89,25 @@ const CollectorPendingComponent = ({
     setPage(1);
   };
 
-  // Fetch data when page changes
+  // Pagination fetch only (default list is loaded by container)
   useEffect(() => {
-    const { formDate, toDate, branchId } = form.getValues();
-    const formattedFormDate = formDate
-      ? new Date(formDate).toISOString().split("T")[0]
-      : "";
-    const formattedToDate = toDate
-      ? new Date(toDate).toISOString().split("T")[0]
-      : "";
+    if (!orgBranchId) return;
+    if (skipInitialPageFetch.current) {
+      skipInitialPageFetch.current = false;
+      return;
+    }
 
+    const { formDate, toDate, branchId } = form.getValues();
     onSubmit(
       {
-        formDate: formattedFormDate,
-        toDate: formattedToDate,
-        branchId: branchId || "",
+        formDate: formDate || "",
+        toDate: toDate || "",
+        branchId: branchId || String(orgBranchId),
         search: search || "",
       },
       page.toString(),
     );
-  }, [page]);
+  }, [page, orgBranchId]);
 
   const toggleSort = (key: string) => {
     if (sortKey === key) setSortDir((d) => (d === "asc" ? "desc" : "asc"));

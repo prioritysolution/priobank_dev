@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 
-import { useForm } from "react-hook-form";
+import { useForm, type Resolver } from "react-hook-form";
 
 import * as yup from "yup";
 
@@ -159,8 +159,9 @@ export const useTeamBusinessHook = () => {
 
   const form =
     useForm<TeamBusinessFormValues>({
-      resolver:
-        yupResolver(formSchema),
+      resolver: yupResolver(
+        formSchema,
+      ) as Resolver<TeamBusinessFormValues>,
 
       defaultValues: {
         agentCode: "",

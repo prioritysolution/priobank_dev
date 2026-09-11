@@ -8,24 +8,23 @@ import { useCallback, useEffect } from "react";
 import toast from "react-hot-toast";
 import {
   addRatioMasterApi,
-  getRankOptionsApi,
   getRatioMasterListApi,
   updateRatioMasterApi,
 } from "./RatioMasterApi";
 import {
   clearRatioMasterData,
   setLoading,
-  setRankOptions,
   setRatioList,
 } from "./RatioMasterReducer";
 import type { RatioMasterFormValues } from "./ratioMasterTypes";
 
 const defaultValues: RatioMasterFormValues = {
-  rank_id: "",
-  business: "",
+  rank_name: "",
+  business_from: "",
+  business_to: "",
   achievement_business: "",
-  type: "self",
-  business_pct: "",
+  self_business_pct: "",
+  team_business_pct: "",
 };
 
 const toNumberOrNull = (value: any) => {
@@ -34,23 +33,92 @@ const toNumberOrNull = (value: any) => {
   return Number.isNaN(num) ? null : num;
 };
 
+const pctSchema = (label: string) =>
+  yup
+    .string()
+    .required(`${label} is required`)
+    .test("pct-range", `${label} must be between 0 and 100`, (value) => {
+      if (value === undefined || value === null || value === "") return false;
+      const num = Number(value);
+      if (Number.isNaN(num)) return false;
+      return num >= 0 && num <= 100;
+    });
+
 const normalizeList = (details: any) => {
-  if (Array.isArray(details)) return details;
-  if (details && typeof details === "object") return [details];
-  return [];
+  const rows = Array.isArray(details)
+    ? details
+    : details && typeof details === "object"
+      ? [details]
+      : [];
+
+  return rows.map((row: any) => ({
+    ...row,
+    Ratio_Id: row.Ratio_Id ?? row.ratio_id,
+    Rank_Name: row.Rank_Name ?? row.rank_name ?? "",
+    Business_From: row.Business_From ?? row.business_from,
+    Business_To: row.Business_To ?? row.business_to,
+    Achievement_Business:
+      row.Achievement_Business ?? row.Achv_Business ?? row.achv_business,
+    Self_Business_Pct: row.Self_Business_Pct ?? row.self_business_pct,
+    Team_Business_Pct: row.Team_Business_Pct ?? row.team_business_pct,
+    Is_Active:
+      row.Is_Active !== undefined && row.Is_Active !== null
+        ? Number(row.Is_Active)
+        : 1,
+  }));
+};
+
+const isListSuccess = (res: any) => {
+  const msg = String(res?.data?.message || "").toLowerCase();
+  return (
+    res?.status === 200 &&
+    (msg === "data found" || msg === "success" || Array.isArray(res?.data?.details))
+  );
+};
+
+const isMutationSuccess = (res: any) => {
+  const msg = String(res?.data?.message || "").toLowerCase();
+  return res?.status === 200 && msg === "success";
 };
 
 export const useRatioMasterHook = () => {
   const dispatch = useDispatch();
 
   const formSchema = yup.object({
-    rank_id: yup.string().required("Rank is required"),
-    business: yup.string().required("Business amount is required"),
+    rank_name: yup
+      .string()
+      .trim()
+      .required("Rank Name is required")
+      .max(50, "Rank Name cannot exceed 50 characters"),
+    business_from: yup
+      .string()
+      .required("Business from amount is required")
+      .test("gte-0", "Business From must be greater than or equal to 0", (v) => {
+        const n = Number(v);
+        return !Number.isNaN(n) && n >= 0;
+      }),
+    business_to: yup
+      .string()
+      .required("Business to amount is required")
+      .test(
+        "gte-from",
+        "Business To must be greater than or equal to Business From",
+        function (value) {
+          const from = Number(this.parent.business_from);
+          const to = Number(value);
+          if (Number.isNaN(from) || Number.isNaN(to)) return true;
+          return to >= from;
+        },
+      ),
     achievement_business: yup
       .string()
-      .required("Achievement business is required"),
-    type: yup.string().required("Type is required"),
-    business_pct: yup.string().required("Business % is required"),
+      .required("Achievement business is required")
+      .test("gte-0", "Achievement Business must be greater than or equal to 0", (v) => {
+        const n = Number(v);
+        return !Number.isNaN(n) && n >= 0;
+      }),
+    self_business_pct: pctSchema("Self Business (%)"),
+    team_business_pct: pctSchema("Team Business (%)"),
   });
 
   const form = useForm<RatioMasterFormValues>({
@@ -58,54 +126,11 @@ export const useRatioMasterHook = () => {
     defaultValues,
   });
 
-  useEffect(() => {
-    let cancelled = false;
-
-    const load = async () => {
-      try {
-        dispatch(setLoading(true));
-        const [listRes, rankRes] = await Promise.allSettled([
-          getRatioMasterListApi(),
-          getRankOptionsApi(),
-        ]);
-
-        if (cancelled) return;
-
-        if (listRes.status === "fulfilled" && listRes.value?.status === 200) {
-          dispatch(setRatioList(normalizeList(listRes.value.data?.details)));
-        } else {
-          dispatch(setRatioList([]));
-        }
-
-        if (rankRes.status === "fulfilled" && rankRes.value?.status === 200) {
-          const ranks = normalizeList(rankRes.value.data?.details).map(
-            (item: any) => ({
-              Rank_Id: item.Rank_Id ?? item.Id,
-              Rank_Name: item.Rank_Name || item.Name || "",
-            }),
-          );
-          dispatch(setRankOptions(ranks));
-        } else {
-          dispatch(setRankOptions([]));
-        }
-      } finally {
-        if (!cancelled) dispatch(setLoading(false));
-      }
-    };
-
-    load();
-
-    return () => {
-      cancelled = true;
-      dispatch(clearRatioMasterData());
-    };
-  }, [dispatch]);
-
   const loadRatioList = useCallback(async () => {
     try {
       dispatch(setLoading(true));
       const res = await getRatioMasterListApi();
-      if (res?.status === 200) {
+      if (isListSuccess(res)) {
         dispatch(setRatioList(normalizeList(res.data?.details)));
       } else {
         dispatch(setRatioList([]));
@@ -122,17 +147,33 @@ export const useRatioMasterHook = () => {
     }
   }, [dispatch]);
 
-  const buildPayload = (data: RatioMasterFormValues, ratioId?: number) => {
+  useEffect(() => {
+    loadRatioList();
+    return () => {
+      dispatch(clearRatioMasterData());
+    };
+  }, [dispatch, loadRatioList]);
+
+  /** Payload matches API: rank_name + slab fields (not Rank_Id). */
+  const buildPayload = (
+    data: RatioMasterFormValues,
+    options?: { ratioId?: number; isActive?: number },
+  ) => {
     const payload: Record<string, any> = {
-      rank_id: toNumberOrNull(data.rank_id),
-      business: toNumberOrNull(data.business),
-      achievement_business: toNumberOrNull(data.achievement_business),
-      type: data.type,
-      business_pct: toNumberOrNull(data.business_pct),
+      rank_name: String(data.rank_name || "").trim(),
+      business_from: toNumberOrNull(data.business_from),
+      business_to: toNumberOrNull(data.business_to),
+      achv_business: toNumberOrNull(data.achievement_business),
+      self_business_pct: toNumberOrNull(data.self_business_pct),
+      team_business_pct: toNumberOrNull(data.team_business_pct),
     };
 
-    if (ratioId !== undefined) {
-      payload.ratio_id = ratioId;
+    if (options?.ratioId !== undefined) {
+      payload.ratio_id = options.ratioId;
+      payload.is_active =
+        options.isActive !== undefined && options.isActive !== null
+          ? Number(options.isActive)
+          : 1;
     }
 
     return payload;
@@ -141,8 +182,10 @@ export const useRatioMasterHook = () => {
   const handleAddRatio = async (data: RatioMasterFormValues) => {
     try {
       const res = await addRatioMasterApi(buildPayload(data));
-      if (res?.status === 200) {
-        toast.success(res.data?.details || "Ratio added successfully");
+      if (isMutationSuccess(res)) {
+        toast.success(
+          res.data?.details || "Business ratio added successfully",
+        );
         await loadRatioList();
         return true;
       }
@@ -162,11 +205,16 @@ export const useRatioMasterHook = () => {
   const handleUpdateRatio = async (
     data: RatioMasterFormValues,
     ratioId: number,
+    isActive: number = 1,
   ) => {
     try {
-      const res = await updateRatioMasterApi(buildPayload(data, ratioId));
-      if (res?.status === 200) {
-        toast.success(res.data?.details || "Ratio updated successfully");
+      const res = await updateRatioMasterApi(
+        buildPayload(data, { ratioId, isActive }),
+      );
+      if (isMutationSuccess(res)) {
+        toast.success(
+          res.data?.details || "Business ratio updated successfully",
+        );
         await loadRatioList();
         return true;
       }

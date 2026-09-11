@@ -3015,11 +3015,36 @@ export async function generateAchievementPDF(
   const overview = achievementData?.overview ?? {};
 
   const agents = Array.isArray(achievementData?.agents)
-    ? [...achievementData.agents].sort(
-        (a: any, b: any) =>
-          Number(b?.Business_Amount || 0) -
-          Number(a?.Business_Amount || 0),
-      )
+    ? [...achievementData.agents].sort((a: any, b: any) => {
+        const total = (row: any) => {
+          const self =
+            Number(
+              row?.Self_Business_Amount ??
+                row?.Self_Business ??
+                row?.Self_Amount ??
+                row?.Business_Self ??
+                0,
+            ) || 0;
+          const team =
+            Number(
+              row?.Team_Business_Amount ??
+                row?.Team_Business ??
+                row?.Team_Amount ??
+                row?.Business_Team ??
+                0,
+            ) || 0;
+          const biz = Number(row?.Business_Amount);
+          if (
+            !Number.isNaN(biz) &&
+            row?.Business_Amount !== null &&
+            row?.Business_Amount !== undefined
+          ) {
+            return biz;
+          }
+          return self + team;
+        };
+        return total(b) - total(a);
+      })
     : [];
 
   const isEligible = Number(overview?.Is_Eligible) === 1;
@@ -3410,7 +3435,7 @@ export async function generateAchievementPDF(
     },
     {
       header: "Agent Name",
-      width: CONTENT_W * 0.28,
+      width: CONTENT_W * 0.27,
       align: "left",
       getter: (r) =>
         `${String(r?.Name || "—")}${
@@ -3421,26 +3446,46 @@ export async function generateAchievementPDF(
     },
     {
       header: "Agent Code",
-      width: CONTENT_W * 0.17,
+      width: CONTENT_W * 0.14,
       align: "left",
       getter: (r) => String(r?.Agent_Code || "—"),
     },
     {
-      header: "Business Amount",
-      width: CONTENT_W * 0.20,
+      header: "Self",
+      width: CONTENT_W * 0.14,
       align: "right",
-      getter: (r) => fmt(r?.Business_Amount),
+      getter: (r) =>
+        fmt(
+          r?.Self_Business_Amount ??
+            r?.Self_Business ??
+            r?.Self_Amount ??
+            r?.Business_Self ??
+            0,
+        ),
     },
     {
-      header: "Share",
+      header: "Team",
       width: CONTENT_W * 0.14,
+      align: "right",
+      getter: (r) =>
+        fmt(
+          r?.Team_Business_Amount ??
+            r?.Team_Business ??
+            r?.Team_Amount ??
+            r?.Business_Team ??
+            0,
+        ),
+    },
+    {
+      header: "Contribution",
+      width: CONTENT_W * 0.12,
       align: "right",
       getter: (r) =>
         achievementPercent(r?.Share_Percentage),
     },
     {
       header: "Status",
-      width: CONTENT_W * 0.14,
+      width: CONTENT_W * 0.12,
       align: "left",
       getter: (r) =>
         Number(r?.Is_Top_Performer) === 1

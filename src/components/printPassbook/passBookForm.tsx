@@ -1,23 +1,22 @@
 "use client";
 
 import { yupResolver } from "@hookform/resolvers/yup";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import * as yup from "yup";
 import { Form } from "@/src/components/ui/form";
 import { Button } from "@/src/components/ui/button";
-import { ArrowRight, Info } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useSelector, useDispatch } from "react-redux";
 import DropdownField from "@/src/common/formFields/DropdownField";
 import { cn } from "@/src/lib/utils";
 import { DatePicker } from "@/src/common/formFields/DatePicker";
 import InputField from "@/src/common/formFields/InputField";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { format } from "date-fns";
 import {
   clearPassbookData,
   clearCertificateData,
 } from "@/src/container/printPassbook/printPassbookReducer";
-import getCookieData from "@/src/utils/getCookieData";
 
 interface PassBookFormData {
   option: string;
@@ -42,8 +41,13 @@ const PassBookForm = ({ form, onSubmit }: any) => {
     defaultValues: { option: "", date: "", lastSi: "0" },
   });
 
+  const printType = useWatch({
+    control: form.control,
+    name: "type",
+    defaultValue: "",
+  });
+
   const { poliDate, lineNo } = form.watch();
-  console.log("poliDate", poliDate);
 
   const prevPoliDate = useRef(poliDate);
 
@@ -74,36 +78,83 @@ const PassBookForm = ({ form, onSubmit }: any) => {
     (state: any) => state.printPassbookSlice.passbookData,
   );
 
-  console.log("passbookData", passbookData);
+  const isSavingsAccount =
+    String(printType) === "3" ||
+    Number(passbookData?.Is_Savings) === 1 ||
+    Number(passbookData?.Policy_Id) >= 1000000000;
+
+  const accountNo =
+    passbookData?.Account_No ?? passbookData?.Policy_No ?? "—";
 
   const sections = passbookData
-    ? [
-        {
-          label: "Policy Details",
-          rows: [
-            { key: "Type", value: passbookData.Pol_Type },
-            { key: "Amount", value: passbookData.Policy_Amount },
-            { key: "Plan", value: passbookData.Plan_Name },
-          ],
-        },
-        {
-          label: "Member Details",
-          rows: [
-            { key: "Member ID", value: passbookData.Member_Code },
-            { key: "Mobile", value: passbookData.Mobile },
-            { key: "Name", value: passbookData.Name },
-          ],
-        },
-        {
-          label: "Collector Details",
-          rows: [
-            { key: "Collector ID", value: passbookData.Col_Code },
-            { key: "Mobile", value: passbookData.Col_Mobile },
-            { key: "Name", value: passbookData.Col_Name },
-            { key: "Rank", value: passbookData.Rank_Name },
-          ],
-        },
-      ]
+    ? isSavingsAccount
+      ? [
+          {
+            label: "Account Details",
+            rows: [
+              { key: "Account No.", value: accountNo },
+              { key: "Type", value: passbookData.Pol_Type },
+              { key: "Balance", value: passbookData.Policy_Amount },
+              { key: "Plan", value: passbookData.Plan_Name },
+              {
+                key: "Open Date",
+                value: passbookData.Policy_Date
+                  ? format(new Date(passbookData.Policy_Date), "dd-MM-yyyy")
+                  : "—",
+              },
+              {
+                key: "Branch",
+                value: passbookData.Branch_Name
+                  ? `${passbookData.Branch_Code || ""} ${passbookData.Branch_Name}`.trim()
+                  : passbookData.Branch_Code,
+              },
+            ],
+          },
+          {
+            label: "Member Details",
+            rows: [
+              { key: "Member ID", value: passbookData.Member_Code },
+              { key: "Mobile", value: passbookData.Mobile },
+              { key: "Name", value: passbookData.Name },
+            ],
+          },
+          {
+            label: "Collector Details",
+            rows: [
+              { key: "Collector ID", value: passbookData.Col_Code },
+              { key: "Mobile", value: passbookData.Col_Mobile },
+              { key: "Name", value: passbookData.Col_Name },
+              { key: "Rank", value: passbookData.Rank_Name },
+            ],
+          },
+        ]
+      : [
+          {
+            label: "Policy Details",
+            rows: [
+              { key: "Type", value: passbookData.Pol_Type },
+              { key: "Amount", value: passbookData.Policy_Amount },
+              { key: "Plan", value: passbookData.Plan_Name },
+            ],
+          },
+          {
+            label: "Member Details",
+            rows: [
+              { key: "Member ID", value: passbookData.Member_Code },
+              { key: "Mobile", value: passbookData.Mobile },
+              { key: "Name", value: passbookData.Name },
+            ],
+          },
+          {
+            label: "Collector Details",
+            rows: [
+              { key: "Collector ID", value: passbookData.Col_Code },
+              { key: "Mobile", value: passbookData.Col_Mobile },
+              { key: "Name", value: passbookData.Col_Name },
+              { key: "Rank", value: passbookData.Rank_Name },
+            ],
+          },
+        ]
     : [];
 
   // Cleanup Redux data when component unmounts
@@ -127,7 +178,7 @@ const PassBookForm = ({ form, onSubmit }: any) => {
             {/* Card header */}
             <div className="px-5 py-3 border-b border-slate-100 bg-slate-50/60">
               <p className="text-[11px] font-semibold tracking-widest uppercase text-slate-400">
-                Policy Summary
+                {isSavingsAccount ? "Account Summary" : "Policy Summary"}
               </p>
             </div>
 

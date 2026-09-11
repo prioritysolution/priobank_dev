@@ -10,6 +10,7 @@ export interface membersPendingComponentProps {
   setOpenSuccessMessage: Dispatch<SetStateAction<boolean>>;
   loading: boolean;
   loadingUpdate: boolean;
+  orgBranchId?: number | null;
 }
 
 export interface PendingFormProps {

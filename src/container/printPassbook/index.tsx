@@ -20,8 +20,9 @@ const PrintPassbookContainer = () => {
 
   const { type, poliId, poliDate, Last_Trans_Sl } = form.watch();
 
+  // Passbook + SB/Current share GetConfig / GetOptions (Opt_Grp_Id = 20)
   useEffect(() => {
-    if (type === "1") {
+    if (type === "1" || type === "3") {
       getOptionsApiCall();
       getConfigApiCall();
     }

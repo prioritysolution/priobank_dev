@@ -379,7 +379,9 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate }: Props) => {
                   member.Gender === "3" ||
                   member.Gender === "O"
                 ? "Other"
-                : (member.Gender ?? ""),
+                : member.Gender != null && member.Gender !== ""
+                  ? String(member.Gender)
+                  : "",
         Mobile: member.Mobile ?? "",
         EMail: member.EMail ?? "",
         Occupation: member.Occupation ?? "",

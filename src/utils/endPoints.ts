@@ -34,6 +34,82 @@ export const endPoints = {
 
   addProfile: `${createApi}Org/MemberShip/AddProfile`,
   getRank: `${createApi}Org/MasterSetup/GetRank`,
+  getPlan: `${createApi}Org/MasterSetup/GetPlan`,
+  getBusinessRatio: (params?: {
+    ratio_id?: string | number;
+    rank_name?: string;
+  }) => {
+    const qs = new URLSearchParams();
+    if (
+      params?.ratio_id !== undefined &&
+      params?.ratio_id !== null &&
+      String(params.ratio_id).trim() !== ""
+    ) {
+      qs.set("ratio_id", String(params.ratio_id).trim());
+    }
+    if (params?.rank_name && String(params.rank_name).trim() !== "") {
+      qs.set("rank_name", String(params.rank_name).trim());
+    }
+    const query = qs.toString();
+    return `${createApi}Org/MasterSetup/GetBusinessRatio${
+      query ? `?${query}` : ""
+    }`;
+  },
+  addBusinessRatio: `${createApi}Org/MasterSetup/AddBusinessRatio`,
+  updateBusinessRatio: `${createApi}Org/MasterSetup/UpdateBusinessRatio`,
+  getPerformanceBonus: (params?: {
+    id?: string | number;
+    rank_id?: string | number;
+    plan_id?: string | number;
+    page_no?: string | number;
+    page_size?: string | number;
+  }) => {
+    const qs = new URLSearchParams();
+    if (
+      params?.id !== undefined &&
+      params?.id !== null &&
+      String(params.id).trim() !== ""
+    ) {
+      qs.set("id", String(params.id).trim());
+    }
+    if (
+      params?.rank_id !== undefined &&
+      params?.rank_id !== null &&
+      String(params.rank_id).trim() !== ""
+    ) {
+      qs.set("rank_id", String(params.rank_id).trim());
+    }
+    if (
+      params?.plan_id !== undefined &&
+      params?.plan_id !== null &&
+      String(params.plan_id).trim() !== ""
+    ) {
+      qs.set("plan_id", String(params.plan_id).trim());
+    }
+    if (
+      params?.page_no !== undefined &&
+      params?.page_no !== null &&
+      String(params.page_no).trim() !== ""
+    ) {
+      const pageVal = String(params.page_no).trim();
+      // Backend may accept either page_no (project convention) or page
+      qs.set("page_no", pageVal);
+      qs.set("page", pageVal);
+    }
+    if (
+      params?.page_size !== undefined &&
+      params?.page_size !== null &&
+      String(params.page_size).trim() !== ""
+    ) {
+      qs.set("page_size", String(params.page_size).trim());
+    }
+    const query = qs.toString();
+    return `${createApi}Org/MasterSetup/GetPerformanceBonus${
+      query ? `?${query}` : ""
+    }`;
+  },
+  addPerformanceBonus: `${createApi}Org/MasterSetup/AddPerformanceBonus`,
+  updatePerformanceBonus: `${createApi}Org/MasterSetup/UpdatePerformanceBonus`,
   addCollector: `${createApi}Org/MemberShip/AddCollector`,
   memberToCollector: `${createApi}Org/MemberShip/MemberToCollector`,
 
@@ -297,10 +373,26 @@ export const endPoints = {
   getConfig: `${createApi}Org/ProcessDeposit/Passbook/GetConfig`,
   getOptions: `${createApi}Org/ProcessDeposit/Passbook/GetOptions`,
 
-  getPrintData: (pol_no: string) =>
-    `${createApi}Org/ProcessDeposit/Pasbook/GetPrintData?pol_no=${pol_no}`,
-  getTransData: (pol_id: string, date: string, last_sl: string) =>
-    `${createApi}Org/ProcessDeposit/Passbook/GetTransData?pol_id=${pol_id}&date=${date}&last_sl=${last_sl}`,
+  getPrintData: (pol_no?: string, account_no?: string) => {
+    const qs = new URLSearchParams();
+    if (account_no) qs.set("account_no", String(account_no));
+    else if (pol_no) qs.set("pol_no", String(pol_no));
+    return `${createApi}Org/ProcessDeposit/Pasbook/GetPrintData?${qs.toString()}`;
+  },
+  /** Omit `last_sl` when empty/null — required for first print (policy + savings). */
+  getTransData: (pol_id: string, date: string, last_sl?: string | null) => {
+    const qs = new URLSearchParams();
+    qs.set("pol_id", String(pol_id));
+    qs.set("date", String(date));
+    if (
+      last_sl !== undefined &&
+      last_sl !== null &&
+      String(last_sl).trim() !== ""
+    ) {
+      qs.set("last_sl", String(last_sl));
+    }
+    return `${createApi}Org/ProcessDeposit/Passbook/GetTransData?${qs.toString()}`;
+  },
   pushLog: `${createApi}Org/ProcessDeposit/Passbook/PushLog`,
   getApprvReceipt: (type: string, type_id: string, rec_id: string) =>
     `${createApi}Org/Approvel/GetApprvReceipt?type=${type}&type_id=${type_id}&rec_id=${rec_id}`,

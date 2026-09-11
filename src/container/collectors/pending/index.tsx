@@ -2,9 +2,8 @@
 
 import { useAddNew } from "@/src/container/members/addNew/Hooks";
 import { useCollectorHook } from "./Hooks";
-import { useCallback, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import CollectorPendingComponent from "@/src/components/collectors/pending";
-import { useAddNewCollector } from "../addNew/Hooks";
 
 const CollectorPendingContainer = () => {
   const {
@@ -23,34 +22,27 @@ const CollectorPendingContainer = () => {
   } = useCollectorHook();
 
   const { getOperateBranchApiCALL } = useAddNew();
-
-  // const { getRankApiCALL } = useAddNewCollector();
-
-  // Use ref to track if branch data has been fetched
   const branchDataFetchedRef = useRef(false);
-
-  const fetchPendingMembers = useCallback(() => {
-    getCollectorPendingListApiCall(
-      "1",
-      orgBranchId?.toString() || "",
-      null,
-      null,
-      null,
-    );
-  }, [getCollectorPendingListApiCall, orgBranchId]);
 
   useEffect(() => {
     getRankApiCALL();
   }, []);
 
+  // Default list: load once branch is known (empty dates = all pending)
   useEffect(() => {
-    // Only fetch data if orgBranchId exists and we haven't fetched it yet
-    if (orgBranchId && !branchDataFetchedRef.current) {
-      fetchPendingMembers();
-      getOperateBranchApiCALL(orgBranchId.toString());
-      branchDataFetchedRef.current = true; // Mark as fetched
-    }
-  }, [orgBranchId]);
+    if (!orgBranchId || branchDataFetchedRef.current) return;
+
+    form.setValue("branchId", String(orgBranchId));
+    getCollectorPendingListApiCall(
+      "1",
+      String(orgBranchId),
+      "",
+      "",
+      "",
+    );
+    getOperateBranchApiCALL(orgBranchId.toString());
+    branchDataFetchedRef.current = true;
+  }, [orgBranchId, form, getCollectorPendingListApiCall, getOperateBranchApiCALL]);
 
   return (
     <CollectorPendingComponent
@@ -63,6 +55,7 @@ const CollectorPendingContainer = () => {
       setOpenSuccessMessage={setOpenSuccessMessage}
       loading={loading}
       loadingUpdate={loadingUpdate}
+      orgBranchId={orgBranchId}
     />
   );
 };

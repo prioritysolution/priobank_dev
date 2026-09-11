@@ -9,7 +9,13 @@ import {
   TableRow,
 } from "@/src/components/ui/table";
 import { Badge } from "@/src/components/ui/badge";
-import { formatCurrency, formatPercentage } from "../utils";
+import {
+  formatCurrency,
+  formatPercentage,
+  getSelfBusinessAmount,
+  getTeamBusinessAmount,
+  getTotalBusinessAmount,
+} from "../utils";
 
 interface AchievementAgentTableProps {
   agents: any[];
@@ -28,8 +34,7 @@ export default function AchievementAgentTable({
     () =>
       [...agents].sort(
         (a: any, b: any) =>
-          Number(b?.Business_Amount || 0) -
-          Number(a?.Business_Amount || 0),
+          getTotalBusinessAmount(b) - getTotalBusinessAmount(a),
       ),
     [agents],
   );
@@ -55,20 +60,42 @@ export default function AchievementAgentTable({
         <Table>
           <TableHeader>
             <TableRow className="bg-white">
-              <TableHead className="w-16">Sl No.</TableHead>
-              <TableHead>Agent Name</TableHead>
-              <TableHead>Agent Code</TableHead>
-              <TableHead className="text-right">Business Amount</TableHead>
-              <TableHead className="text-right">Share</TableHead>
-              <TableHead className="text-center">Status</TableHead>
+              <TableHead rowSpan={2} className="w-16 align-middle">
+                Sl No.
+              </TableHead>
+              <TableHead rowSpan={2} className="align-middle">
+                Agent Name
+              </TableHead>
+              <TableHead rowSpan={2} className="align-middle">
+                Agent Code
+              </TableHead>
+              <TableHead
+                colSpan={2}
+                className="border-b border-slate-200 text-center"
+              >
+                Business Amount
+              </TableHead>
+              <TableHead rowSpan={2} className="align-middle text-right">
+                Contribution
+              </TableHead>
+              <TableHead rowSpan={2} className="align-middle text-center">
+                Status
+              </TableHead>
+            </TableRow>
+            <TableRow className="bg-white">
+              <TableHead className="text-right text-[11px] font-semibold text-slate-500">
+                Self
+              </TableHead>
+              <TableHead className="text-right text-[11px] font-semibold text-slate-500">
+                Team
+              </TableHead>
             </TableRow>
           </TableHeader>
 
           <TableBody>
             {sortedAgents.length > 0 ? (
               sortedAgents.map((row: any, idx: number) => {
-                const isTopPerformer =
-                  Number(row?.Is_Top_Performer) === 1;
+                const isTopPerformer = Number(row?.Is_Top_Performer) === 1;
 
                 return (
                   <TableRow
@@ -98,7 +125,11 @@ export default function AchievementAgentTable({
                     </TableCell>
 
                     <TableCell className="text-right font-bold text-slate-800">
-                      {formatCurrency(row?.Business_Amount)}
+                      {formatCurrency(getSelfBusinessAmount(row))}
+                    </TableCell>
+
+                    <TableCell className="text-right font-bold text-slate-800">
+                      {formatCurrency(getTeamBusinessAmount(row))}
                     </TableCell>
 
                     <TableCell className="text-right font-mono font-bold text-slate-600">
@@ -123,7 +154,7 @@ export default function AchievementAgentTable({
             ) : (
               <TableRow>
                 <TableCell
-                  colSpan={6}
+                  colSpan={7}
                   className="py-10 text-center text-slate-400"
                 >
                   No agents found

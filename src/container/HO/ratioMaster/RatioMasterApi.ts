@@ -1,31 +1,28 @@
+import { doGetApiCall, doPostApiCall, doPutApiCall } from "@/src/utils/apiConfig";
 import { endPoints } from "@/src/utils/endPoints";
-import { cachedGet } from "@/src/utils/cachedGet";
 
-/** List API — wire later */
-export const getRatioMasterListApi = async () => {
-  // TODO: replace with real endpoint when available
-  return { status: 200, data: { message: "Data Found", details: [] } } as any;
+/** GET /MasterSetup/GetBusinessRatio — optional ratio_id / rank_name filters */
+export const getRatioMasterListApi = async (params?: {
+  ratio_id?: string | number;
+  rank_name?: string;
+}) => {
+  return await doGetApiCall({
+    url: endPoints.getBusinessRatio(params),
+  });
 };
 
-/** Rank dropdown — uses existing GetRank master */
-export const getRankOptionsApi = async () => {
-  return await cachedGet(endPoints.getRank);
+/** POST /MasterSetup/AddBusinessRatio */
+export const addRatioMasterApi = async (body: any) => {
+  return await doPostApiCall({
+    url: endPoints.addBusinessRatio,
+    bodyData: body,
+  });
 };
 
-/** Add API — wire later */
-export const addRatioMasterApi = async (_body: any) => {
-  // TODO: replace with real endpoint when available
-  return {
-    status: 200,
-    data: { message: "Success", details: "Ratio saved successfully" },
-  } as any;
-};
-
-/** Update API — wire later */
-export const updateRatioMasterApi = async (_body: any) => {
-  // TODO: replace with real endpoint when available
-  return {
-    status: 200,
-    data: { message: "Success", details: "Ratio updated successfully" },
-  } as any;
+/** PUT /MasterSetup/UpdateBusinessRatio */
+export const updateRatioMasterApi = async (body: any) => {
+  return await doPutApiCall({
+    url: endPoints.updateBusinessRatio,
+    bodyData: body,
+  });
 };

@@ -57,62 +57,76 @@ export const useCollectorHook = () => {
     },
   });
 
-  const getCollectorPendingListApiCall = async (
-    page: string,
-    branchId: string | null,
-    search: string | null,
-    formDate: string | null,
-    toDate: string | null,
-  ) => {
-    // const { formDate: formDateFromForm, toDate: toDateFromForm, branchId: branchIdFromForm, search: searchFromForm } = form.watch();
-    try {
-      setLoading(true);
-      const res = await getCollectorPendingListApi(
-        page,
-        branchId || "",
-        search || "",
-        formDate || "",
-        toDate || "",
-      );
+  const getCollectorPendingListApiCall = useCallback(
+    async (
+      page: string,
+      branchId: string | null,
+      search: string | null,
+      formDate: string | null,
+      toDate: string | null,
+    ) => {
+      try {
+        setLoading(true);
+        const res = await getCollectorPendingListApi(
+          page,
+          branchId || "",
+          search || "",
+          formDate || "",
+          toDate || "",
+        );
 
-      // console.log("getCollectorPendingListApi=", res.data.data);
-
-      if (res?.status === 200) {
-        dispatch(setCollectorPendingListData(res?.data.data));
-        dispatch(setCollectorPendingListPagination(res?.data.pagination));
+        if (res?.status === 200) {
+          const list =
+            res?.data?.data ?? res?.data?.details ?? res?.data?.Data ?? [];
+          dispatch(
+            setCollectorPendingListData(Array.isArray(list) ? list : []),
+          );
+          dispatch(
+            setCollectorPendingListPagination(res?.data?.pagination ?? null),
+          );
+        } else {
+          dispatch(setCollectorPendingListData([]));
+          dispatch(setCollectorPendingListPagination(null));
+        }
+      } catch (error) {
+        dispatch(setCollectorPendingListData([]));
+        dispatch(setCollectorPendingListPagination(null));
+      } finally {
+        setLoading(false);
       }
-    } catch (error) {
-      dispatch(setCollectorPendingListData([]));
-      dispatch(setCollectorPendingListPagination(null));
-    } finally {
-      setLoading(false);
+    },
+    [dispatch],
+  );
+
+  const toApiDate = (value: any) => {
+    if (value === null || value === undefined || value === "") return "";
+    if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value)) {
+      return value.slice(0, 10);
+    }
+    try {
+      const d = value instanceof Date ? value : new Date(value);
+      if (Number.isNaN(d.getTime())) return "";
+      return format(d, "yyyy-MM-dd");
+    } catch {
+      return "";
     }
   };
-
-  // const { formDate, toDate, branchId, search } = form.watch();
 
   const onSubmit = useCallback(
     (data: any, currentPage: string = "1") => {
       try {
-        const formattedFormDate = data.formDate
-          ? format(data.formDate, "yyyy-MM-dd")
-          : "";
-        const formattedToDate = data.toDate
-          ? format(data.toDate, "yyyy-MM-dd")
-          : "";
-
         getCollectorPendingListApiCall(
           currentPage,
-          data.branchId || orgBranchId?.toString(),
-          data.search,
-          formattedFormDate,
-          formattedToDate,
+          data?.branchId || orgBranchId?.toString() || "",
+          data?.search || "",
+          toApiDate(data?.formDate),
+          toApiDate(data?.toDate),
         );
       } catch (error) {
         console.error("Error submitting form:", error);
       }
     },
-    [getCollectorPendingListApiCall],
+    [getCollectorPendingListApiCall, orgBranchId],
   );
 
   const updateCollectorProfileApiCall = async (data: any) => {
@@ -163,7 +177,13 @@ export const useCollectorHook = () => {
             res?.data?.message ||
             "Collector updated successfully",
         );
-        getCollectorPendingListApiCall("1", null, null, null, null);
+        getCollectorPendingListApiCall(
+          "1",
+          orgBranchId?.toString() || "",
+          form.getValues("search") || "",
+          toApiDate(form.getValues("formDate")),
+          toApiDate(form.getValues("toDate")),
+        );
       }
     } catch (error) {
       // console.error("Update member error:", error);

@@ -94,7 +94,7 @@ export const usePrintPassbook = () => {
   const form = useForm({
     resolver: yupResolver(formSchema),
     defaultValues: {
-      type: "",
+      type: "1", // Passbook selected by default
       poliNo: "",
       accountNo: "",
       poliDate: "",
@@ -115,6 +115,34 @@ export const usePrintPassbook = () => {
     prevPoliDate.current = poliDate;
   }, [poliDate, form]);
 
+  /** Apply GetPrintData header into form — same for policy and savings (shape matches). */
+  const applyPrintDataHeader = (detail: any) => {
+    dispatch(setPassbookData(detail));
+    form.setValue("poliId", detail.Policy_Id);
+    form.setValue("Last_Trans_Sl", detail.Last_Trans_Sl);
+    const date =
+      detail.Last_Trans_Date === null || detail.Last_Trans_Date === undefined
+        ? detail.Policy_Date
+        : detail.Last_Trans_Date;
+    form.setValue("poliDate", date);
+
+    const LNo =
+      detail.Last_Line_No === null ||
+      detail.Last_Line_No === undefined ||
+      detail.Last_Line_No === ""
+        ? "1"
+        : detail.Last_Line_No.toString();
+
+    form.setValue("lineNo", LNo);
+  };
+
+  const clearPrintDataHeader = () => {
+    form.setValue("poliId", "");
+    form.setValue("poliDate", "");
+    form.setValue("lineNo", "");
+    form.setValue("Last_Trans_Sl", "");
+  };
+
   // ── Approved-form submit (1 = Passbook, 2 = Certificate, 3 = SB/Current) ───
   const onSubmit = async (data: any) => {
     try {
@@ -123,12 +151,20 @@ export const usePrintPassbook = () => {
         return;
       }
 
+      // SB / Current — same GetPrintData / GetTransData / PushLog flow via account_no
       if (data.type === "3") {
-        if (!String(data.accountNo || "").trim()) {
+        const accountNo = String(data.accountNo || "").trim();
+        if (!accountNo) {
           toast.error("Please enter account number");
           return;
         }
-        // SB / Current Passbook print API to be wired when available
+        const res = await getPrintDataApi(undefined, accountNo);
+        if (res.data.message === "Success") {
+          applyPrintDataHeader(res.data.details[0]);
+        } else {
+          toast.error(res.data.details || "Failed to fetch passbook data");
+          clearPrintDataHeader();
+        }
         return;
       }
 
@@ -149,31 +185,10 @@ export const usePrintPassbook = () => {
       } else {
         const res = await getPrintDataApi(data.poliNo);
         if (res.data.message === "Success") {
-          dispatch(setPassbookData(res.data.details[0]));
-          form.setValue("poliId", res.data.details[0].Policy_Id);
-          form.setValue("Last_Trans_Sl", res.data.details[0].Last_Trans_Sl);
-          const date =
-            res.data.details[0].Last_Trans_Date === null ||
-              res.data.details[0].Last_Trans_Date === undefined
-              ? res.data.details[0].Policy_Date
-              : res.data.details[0].Last_Trans_Date;
-          form.setValue("poliDate", date);
-
-          const LNo =
-            res.data.details[0].Last_Line_No === null ||
-              res.data.details[0].Last_Line_No === undefined ||
-              res.data.details[0].Last_Line_No === ""
-              ? "1"
-              : res.data.details[0].Last_Line_No.toString();
-
-          form.setValue("lineNo", LNo);
+          applyPrintDataHeader(res.data.details[0]);
         } else {
           toast.error(res.data.details || "Failed to fetch passbook data");
-          // Clear form fields on error
-          form.setValue("poliId", "");
-          form.setValue("poliDate", "");
-          form.setValue("lineNo", "");
-          form.setValue("Last_Trans_Sl", "");
+          clearPrintDataHeader();
         }
       }
     } catch (error) {
@@ -210,9 +225,11 @@ export const usePrintPassbook = () => {
       ? form.getValues("Last_Trans_Sl")
       : null;
     try {
-      const res = await getTransDataApi(pol_id, date, last_sl || "");
+      const res = await getTransDataApi(pol_id, date, last_sl);
       if (res.data.message === "Success") {
         dispatch(setInnerData(res.data.details));
+      } else {
+        dispatch(setInnerData([]));
       }
     } catch (error) {
       console.log("getTransData error=", error);
@@ -234,20 +251,118 @@ export const usePrintPassbook = () => {
     }
   };
 
+  /** Calendar YYYY-MM-DD without timezone shift (policy + savings PushLog). */
+  const toApiDate = (value: any) => {
+    if (value === null || value === undefined || value === "") return "";
+    if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value)) {
+      return value.slice(0, 10);
+    }
+    const d = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(d.getTime())) return "";
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  };
+
   const pushLogApiCall = async (data: any) => {
-    console.log("pushLogApiCall=", data);
+    const polIdRaw = form.getValues("poliId") ?? passbookData?.Policy_Id;
+    const pol_id = Number(polIdRaw);
+    const branch_id = Number(orgBranchId);
+    const trans_sl = Number(data.trans_sl);
+    const line_no = Number(data.line_no);
+    const date = toApiDate(data.date) || toApiDate(new Date());
+    const trans_date = toApiDate(data.trans_date);
+
+    if (!pol_id || Number.isNaN(pol_id)) {
+      toast.error("Account / Policy id missing for print log");
+      return;
+    }
+    if (!branch_id || Number.isNaN(branch_id)) {
+      toast.error("Branch id is required for print log");
+      return;
+    }
+    if (!trans_date) {
+      toast.error("Last transaction date is required for print log");
+      return;
+    }
+    if (data.trans_sl === "" || data.trans_sl === null || Number.isNaN(trans_sl)) {
+      toast.error("Last transaction serial is required for print log");
+      return;
+    }
+    if (data.line_no === "" || data.line_no === null || Number.isNaN(line_no)) {
+      toast.error("Line no is required for print log");
+      return;
+    }
+
+    // Same payload for policy + savings; backend routes by pol_id (>= 1000000000 = savings)
     const payload = {
-      pol_id: form.getValues("poliId"),
-      date: data.date,
-      trans_date: data.trans_date,
-      trans_sl: data.trans_sl,
-      line_no: data.line_no,
-      branch_id: orgBranchId,
+      pol_id,
+      date,
+      trans_date,
+      trans_sl,
+      line_no,
+      branch_id,
     };
+
     try {
-      await pushLogApi(payload);
-    } catch (error) {
+      const res = await pushLogApi(payload);
+      if (res?.data?.message === "Success") {
+        toast.success(
+          res.data.details || "Passbook print log saved successfully",
+        );
+
+        // Keep form position in sync for next print (policy + savings)
+        const nextLine =
+          res.data.last_line_no !== undefined && res.data.last_line_no !== null
+            ? String(Number(res.data.last_line_no) + 1)
+            : String(line_no + 1);
+        form.setValue(
+          "Last_Trans_Sl",
+          res.data.last_trans_sl !== undefined && res.data.last_trans_sl !== null
+            ? res.data.last_trans_sl
+            : trans_sl,
+        );
+        form.setValue(
+          "poliDate",
+          res.data.last_trans_date
+            ? toApiDate(res.data.last_trans_date)
+            : trans_date,
+        );
+        form.setValue("lineNo", nextLine);
+
+        if (passbookData) {
+          dispatch(
+            setPassbookData({
+              ...passbookData,
+              Last_Trans_Sl:
+                res.data.last_trans_sl !== undefined &&
+                res.data.last_trans_sl !== null
+                  ? res.data.last_trans_sl
+                  : trans_sl,
+              Last_Trans_Date: res.data.last_trans_date || trans_date,
+              Last_Line_No:
+                res.data.last_line_no !== undefined &&
+                res.data.last_line_no !== null
+                  ? res.data.last_line_no
+                  : line_no,
+            }),
+          );
+        }
+      } else {
+        toast.error(
+          res?.data?.details ||
+            res?.data?.message ||
+            "Failed to save print log",
+        );
+      }
+    } catch (error: any) {
       console.log("pushLogApiCall error=", error);
+      toast.error(
+        error?.response?.data?.details ||
+          error?.response?.data?.message ||
+          "Failed to save print log",
+      );
     }
   };
 

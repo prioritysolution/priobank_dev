@@ -52,6 +52,7 @@ interface PageDataObject {
   Branch_Address: string;
   Branch_Contact: string;
   Member_Code: string;
+  Member_Id?: string | number | null;
   Name: string;
   Address: string;
   Mobile: string;
@@ -60,6 +61,12 @@ interface PageDataObject {
   Policy_Amount: string;
   Policy_Date: string;
   Policy_No: string;
+  Account_No?: string | number | null;
+  Open_Date?: string | null;
+  Joint_Member_Id?: string | number | null;
+  Joint_Member_Code?: string | null;
+  Joint_Member_Name?: string | null;
+  Nominee_Name?: string | null;
   Maturity_Amount: string;
   Maturity_Date: string;
   Interest_Rate: string;
@@ -70,6 +77,8 @@ interface PageDataObject {
   Col_Code: string;
   Col_Mobile: string;
   Rank_Name: string;
+  Policy_Id?: number | null;
+  Is_Savings?: number | null;
 }
 
 interface PassbookPrintDialogProps {
@@ -853,33 +862,78 @@ const PassbookPrintDialog = ({
       Next_Gap: 0,
     };
 
-  const rawFirstPageData: string[] =
-    pageData && !Array.isArray(pageData)
-      ? [
-        `${(pageData as PageDataObject).Branch_Name || ""} (${(pageData as PageDataObject).Branch_Code || ""})`,
-        `${(pageData as PageDataObject).Branch_Address || ""}`,
-        "",
-        `Member Code : ${(pageData as PageDataObject).Member_Code || ""}`,
-        `Member Name : ${(pageData as PageDataObject).Name || ""}`,
-        `Address : ${(pageData as PageDataObject).Address || ""}`,
+  const page = pageData && !Array.isArray(pageData) ? (pageData as PageDataObject) : null;
 
-        `Contact No : ${(pageData as PageDataObject).Mobile || ""}`,
+  const isSavingsPassbook =
+    !!page &&
+    (Number(page.Is_Savings) === 1 || Number(page.Policy_Id) >= 1000000000);
 
-        `Policy Name : ${(pageData as PageDataObject).Plan_Name || ""}`,
-        `Policy No. : ${(pageData as PageDataObject).Policy_No || ""}`,
-        `Policy Amount : ${(pageData as PageDataObject).Policy_Amount || ""}`,
+  const hasValue = (value: unknown) => {
+    if (value === null || value === undefined) return false;
+    return String(value).trim() !== "";
+  };
 
-        `Date of Opening : ${(pageData as PageDataObject).Policy_Date ? fmtDate((pageData as PageDataObject).Policy_Date) : ""}`,
-        ...((pageData as PageDataObject).Type_Cd === 3 ||
-          (pageData as PageDataObject).Type_Cd === 4
-          ? [
-            `ROI (%) : ${(pageData as PageDataObject).Interest_Rate || ""}`,
-            `Maturity Amount : ${(pageData as PageDataObject).Maturity_Amount || ""}`,
-            `Maturity Date : ${(pageData as PageDataObject).Maturity_Date ? fmtDate((pageData as PageDataObject).Maturity_Date) : ""}`,
-          ]
-          : []),
+  const displayOrNA = (value: unknown) => {
+    if (!hasValue(value)) return "N/A";
+    return String(value).trim();
+  };
+
+  const jointMemberDisplay = page
+    ? [
+        page.Joint_Member_Name,
+        page.Joint_Member_Code,
+        page.Joint_Member_Id,
       ]
-      : [];
+        .filter((v) => hasValue(v))
+        .map(String)
+        .join(" - ")
+    : "";
+
+  const jointMemberName = page?.Joint_Member_Name || jointMemberDisplay;
+
+  const rawFirstPageData: string[] = page
+    ? isSavingsPassbook
+      ? [
+          `${page.Branch_Name || ""} (${page.Branch_Code || ""})`,
+          `${page.Branch_Address || ""}`,
+          "",
+          `Member Id : ${displayOrNA(page.Member_Id ?? page.Member_Code)}`,
+          `Member Name : ${displayOrNA(page.Name)}`,
+          `Address : ${displayOrNA(page.Address)}`,
+          `Contact No : ${displayOrNA(page.Mobile)}`,
+          `Account Type : ${displayOrNA(page.Pol_Type)}`,
+          `Account No. : ${displayOrNA(page.Account_No ?? page.Policy_No)}`,
+          ...(hasValue(jointMemberName)
+            ? [`Joint Member Name : ${String(jointMemberName).trim()}`]
+            : []),
+          ...(hasValue(page.Nominee_Name)
+            ? [`Nominee Name : ${String(page.Nominee_Name).trim()}`]
+            : []),
+          `Open Date : ${displayOrNA(
+            fmtDate(page.Open_Date || page.Policy_Date) || null,
+          )}`,
+        ]
+      : [
+          `${page.Branch_Name || ""} (${page.Branch_Code || ""})`,
+          `${page.Branch_Address || ""}`,
+          "",
+          `Member Code : ${page.Member_Code || ""}`,
+          `Member Name : ${page.Name || ""}`,
+          `Address : ${page.Address || ""}`,
+          `Contact No : ${page.Mobile || ""}`,
+          `Policy Name : ${page.Plan_Name || ""}`,
+          `Policy No. : ${page.Policy_No || ""}`,
+          `Policy Amount : ${page.Policy_Amount || ""}`,
+          `Date of Opening : ${page.Policy_Date ? fmtDate(page.Policy_Date) : ""}`,
+          ...(page.Type_Cd === 3 || page.Type_Cd === 4
+            ? [
+                `ROI (%) : ${page.Interest_Rate || ""}`,
+                `Maturity Amount : ${page.Maturity_Amount || ""}`,
+                `Maturity Date : ${page.Maturity_Date ? fmtDate(page.Maturity_Date) : ""}`,
+              ]
+            : []),
+        ]
+    : [];
 
   // Calculate last page length for handleUpdateTrans
   const rowsPerPage = Math.max(currentParam.Up_Line + currentParam.Dn_Line, 1);
@@ -954,31 +1008,53 @@ const PassbookPrintDialog = ({
         ? "Inner Page"
         : "No Selection";
 
-  // Function to handle push log API call
+  // Function to handle push log API call (Yes on print success)
   const handlePushLogCall = () => {
     if (!pushLogApiCall) {
       return;
     }
 
-    const currentDate = new Date().toISOString().split("T")[0]; // YYYY-MM-DD format
+    const toYmd = (value: any) => {
+      if (value === null || value === undefined || value === "") return "";
+      if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value)) {
+        return value.slice(0, 10);
+      }
+      const d = value instanceof Date ? value : new Date(value);
+      if (Number.isNaN(d.getTime())) return "";
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    };
 
-    // Get last transaction data from innerData
+    const currentDate = toYmd(new Date());
+
+    // Last printed transaction from GetTransData (policy receipts or savings SavTrns_Id)
     const lastTransData =
       innerData && Array.isArray(innerData) && innerData.length > 0
         ? (innerData[innerData.length - 1] as any)
         : null;
 
     const transDate = lastTransData?.Trans_Date
-      ? new Date(lastTransData.Trans_Date).toISOString().split("T")[0]
+      ? toYmd(lastTransData.Trans_Date)
       : "";
 
-    const transSl = lastTransData?.Trans_Sl || "";
+    const transSl =
+      lastTransData?.Trans_Sl ??
+      lastTransData?.trans_sl ??
+      lastTransData?.SavTrns_Id ??
+      "";
+
+    const lineNo =
+      lastSlNumber ||
+      (lastPageLength > 0 ? String(lastPageLength) : "") ||
+      showLine;
 
     pushLogApiCall({
       date: currentDate,
       trans_date: transDate,
       trans_sl: transSl,
-      line_no: lastSlNumber,
+      line_no: lineNo,
     });
   };
 

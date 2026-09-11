@@ -1,5 +1,5 @@
 import ApprovedListContainer from "@/src/container/policies/approvedList";
-import React from "react";
+import React, { Suspense } from "react";
 
 export const metadata = {
   title: "Approved List | PrioBank",
@@ -7,7 +7,11 @@ export const metadata = {
 };
 
 const ApprovedList = () => {
-  return <ApprovedListContainer />;
+  return (
+    <Suspense fallback={null}>
+      <ApprovedListContainer />
+    </Suspense>
+  );
 };
 
 export default ApprovedList;

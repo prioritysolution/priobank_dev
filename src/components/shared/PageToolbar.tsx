@@ -1,7 +1,8 @@
 import * as React from "react";
 import { cn } from "@/src/lib/utils";
 
-interface PageToolbarProps extends React.HTMLAttributes<HTMLDivElement> {
+interface PageToolbarProps
+  extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
   children: React.ReactNode;
   title?: React.ReactNode;
   description?: React.ReactNode;

@@ -22,12 +22,24 @@ const fmtMoney = (value?: string | number | null) => {
   });
 };
 
-const fmtType = (value?: string | null) => {
-  if (!value) return "—";
-  const v = String(value).toLowerCase();
-  if (v === "self") return "Self";
-  if (v === "team") return "Team";
-  return String(value);
+const fmtBusinessRange = (row: RatioMasterRow) => {
+  const from = row.Business_From ?? row.Business;
+  const to = row.Business_To;
+  if (
+    (from === null || from === undefined || from === "") &&
+    (to === null || to === undefined || to === "")
+  ) {
+    return "—";
+  }
+  if (to === null || to === undefined || to === "") {
+    return `₹ ${fmtMoney(from)}`;
+  }
+  return `₹ ${fmtMoney(from)} – ₹ ${fmtMoney(to)}`;
+};
+
+const fmtPct = (value?: string | number | null) => {
+  if (value === null || value === undefined || value === "") return "—";
+  return `${value}%`;
 };
 
 const SortIcon = ({ active }: { active: boolean }) => (
@@ -82,12 +94,12 @@ const RatioMasterTable = ({
                 </span>
               </th>
               <th
-                onClick={() => onSort("Business")}
+                onClick={() => onSort("Business_From")}
                 className="cursor-pointer px-3 py-2.5 text-right text-[10.5px] font-semibold uppercase tracking-widest text-slate-400 hover:text-slate-600"
               >
                 <span className="inline-flex items-center">
-                  Business
-                  <SortIcon active={sortKey === "Business"} />
+                  Business (From – To)
+                  <SortIcon active={sortKey === "Business_From"} />
                 </span>
               </th>
               <th
@@ -100,21 +112,21 @@ const RatioMasterTable = ({
                 </span>
               </th>
               <th
-                onClick={() => onSort("Type")}
-                className="cursor-pointer px-3 py-2.5 text-center text-[10.5px] font-semibold uppercase tracking-widest text-slate-400 hover:text-slate-600"
-              >
-                <span className="inline-flex items-center">
-                  Type
-                  <SortIcon active={sortKey === "Type"} />
-                </span>
-              </th>
-              <th
-                onClick={() => onSort("Business_Pct")}
+                onClick={() => onSort("Self_Business_Pct")}
                 className="cursor-pointer px-3 py-2.5 text-right text-[10.5px] font-semibold uppercase tracking-widest text-slate-400 hover:text-slate-600"
               >
                 <span className="inline-flex items-center">
-                  Business (%)
-                  <SortIcon active={sortKey === "Business_Pct"} />
+                  Self Business (%)
+                  <SortIcon active={sortKey === "Self_Business_Pct"} />
+                </span>
+              </th>
+              <th
+                onClick={() => onSort("Team_Business_Pct")}
+                className="cursor-pointer px-3 py-2.5 text-right text-[10.5px] font-semibold uppercase tracking-widest text-slate-400 hover:text-slate-600"
+              >
+                <span className="inline-flex items-center">
+                  Team Business (%)
+                  <SortIcon active={sortKey === "Team_Business_Pct"} />
                 </span>
               </th>
               <th className="min-w-[100px] px-3 py-2.5 pr-5 text-center text-[10.5px] font-semibold uppercase tracking-widest text-slate-400">
@@ -142,24 +154,16 @@ const RatioMasterTable = ({
                     {row.Rank_Name || "—"}
                   </td>
                   <td className="px-3 py-3.5 text-right font-medium text-slate-700">
-                    ₹ {fmtMoney(row.Business)}
+                    {fmtBusinessRange(row)}
                   </td>
                   <td className="px-3 py-3.5 text-right font-medium text-slate-700">
                     ₹ {fmtMoney(row.Achievement_Business)}
                   </td>
-                  <td className="px-3 py-3.5 text-center">
-                    <span
-                      className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                        String(row.Type).toLowerCase() === "team"
-                          ? "bg-violet-50 text-violet-700"
-                          : "bg-sky-50 text-sky-700"
-                      }`}
-                    >
-                      {fmtType(row.Type)}
-                    </span>
+                  <td className="px-3 py-3.5 text-right font-medium text-slate-700">
+                    {fmtPct(row.Self_Business_Pct)}
                   </td>
                   <td className="px-3 py-3.5 text-right font-medium text-slate-700">
-                    {row.Business_Pct ?? "—"}%
+                    {fmtPct(row.Team_Business_Pct)}
                   </td>
                   <td className="px-3 py-3.5 pr-5 text-center">
                     <button
@@ -168,7 +172,7 @@ const RatioMasterTable = ({
                       className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-[11.5px] font-semibold text-blue-700 transition-all hover:bg-blue-100"
                     >
                       <Pencil className="h-3 w-3" />
-                      Update
+                      Edit
                     </button>
                   </td>
                 </tr>
@@ -196,8 +200,7 @@ const RatioMasterTable = ({
                     #
                     {((page - 1) * pageSize + index + 1)
                       .toString()
-                      .padStart(2, "0")}{" "}
-                    · {fmtType(row.Type)}
+                      .padStart(2, "0")}
                   </p>
                 </div>
                 <button
@@ -206,16 +209,16 @@ const RatioMasterTable = ({
                   className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[11px] font-semibold text-blue-700"
                 >
                   <Pencil className="h-3 w-3" />
-                  Update
+                  Edit
                 </button>
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div className="rounded-lg bg-slate-50 px-3 py-2">
                   <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                    Business
+                    Business (From – To)
                   </p>
                   <p className="mt-1 font-semibold text-slate-700">
-                    ₹ {fmtMoney(row.Business)}
+                    {fmtBusinessRange(row)}
                   </p>
                 </div>
                 <div className="rounded-lg bg-slate-50 px-3 py-2">
@@ -228,18 +231,18 @@ const RatioMasterTable = ({
                 </div>
                 <div className="rounded-lg bg-slate-50 px-3 py-2">
                   <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                    Type
+                    Self Business (%)
                   </p>
                   <p className="mt-1 font-semibold text-slate-700">
-                    {fmtType(row.Type)}
+                    {fmtPct(row.Self_Business_Pct)}
                   </p>
                 </div>
                 <div className="rounded-lg bg-slate-50 px-3 py-2">
                   <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                    Business (%)
+                    Team Business (%)
                   </p>
                   <p className="mt-1 font-semibold text-slate-700">
-                    {row.Business_Pct ?? "—"}%
+                    {fmtPct(row.Team_Business_Pct)}
                   </p>
                 </div>
               </div>

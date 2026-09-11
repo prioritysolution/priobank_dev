@@ -374,7 +374,7 @@ export const useMaturityRegisterHooks = () => {
     if (typeof window === "undefined") return;
 
     const cookieBranchId =
-      getCookieData<number | null>(
+      getCookieData<string | number | null>(
         "PrioBankBranchId"
       );
 

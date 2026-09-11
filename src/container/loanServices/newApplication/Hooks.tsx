@@ -80,7 +80,10 @@ const toNumberOrNull = (value: any) => {
   return Number.isNaN(num) ? null : num;
 };
 
-const formatApiMessage = (value: any, fallback = "Something went wrong") => {
+const formatApiMessage = (
+  value: unknown,
+  fallback = "Something went wrong",
+): string => {
   if (value == null || value === "") return fallback;
   if (typeof value === "string") return value;
   if (typeof value === "number" || typeof value === "boolean") {
