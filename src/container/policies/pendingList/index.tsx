@@ -72,6 +72,7 @@ const PendingListContainer = () => {
       onUpdate={updatePolicyApiCall}
       loading={loading}
       loadingUpdate={loadingUpdate}
+      orgBranchId={orgBranchId}
     />
   );
 };

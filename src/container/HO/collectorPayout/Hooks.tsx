@@ -19,6 +19,7 @@ import {
   setPayoutDetails,
 } from "./CollectorPayoutReducer";
 import { format } from "date-fns";
+import toast from "react-hot-toast";
 
 export const CollectorPayoutHooks = () => {
   const dispatch = useDispatch();
@@ -108,13 +109,29 @@ export const CollectorPayoutHooks = () => {
 
       const res = await postAgentPayoutApi(payload);
       if (res.status === 200) {
+        toast.success(
+          res?.data?.details ||
+            res?.data?.message ||
+            "Payout voucher posted successfully",
+        );
         // Refresh the list after posting
         if (orgBranchId) {
           getAgentPayoutListApiCall(orgBranchId.toString(), "", "1");
         }
+      } else {
+        toast.error(
+          res?.data?.details ||
+            res?.data?.message ||
+            "Failed to post payout voucher",
+        );
       }
     } catch (error) {
       console.error("Error posting agent payout:", error);
+      toast.error(
+        (error as any)?.response?.data?.details ||
+          (error as any)?.response?.data?.message ||
+          "Failed to post payout voucher",
+      );
     }
   };
 

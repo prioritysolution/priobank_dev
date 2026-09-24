@@ -108,6 +108,7 @@ const TextareaField = <T extends FieldValues>({
               }}
               className={className}
               {...field}
+              value={field.value ?? ""}
             />
           </FormControl>
           {/* Fallback message renderer for shadcn FormMessage if needed */}

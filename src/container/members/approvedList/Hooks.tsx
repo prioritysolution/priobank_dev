@@ -61,54 +61,57 @@ export const useApprovedListHooks = () => {
     },
   });
 
-  const getMembersApprovedListApiCall = async (
-    pageno: string | null,
-    branchId: string | null,
-    search: string | null,
-    formDate: string | null,
-    toDate: string | null,
-  ) => {
-    // const { formDate: formDateFromForm, toDate: toDateFromForm, branchId: branchIdFromForm, search: searchFromForm } = form.watch();
-    try {
-      setLoading(true);
-      const res = await getApprvMemListApi(
-        pageno || "1",
-        branchId || "",
-        search || "",
-        formDate || "",
-        toDate || "",
-      );
+  const getMembersApprovedListApiCall = useCallback(
+    async (
+      pageno: string | null,
+      branchId: string | null,
+      search: string | null,
+      formDate: string | null,
+      toDate: string | null,
+    ) => {
+      try {
+        setLoading(true);
+        const res = await getApprvMemListApi(
+          pageno || "1",
+          branchId || "",
+          search || "",
+          formDate || "",
+          toDate || "",
+        );
 
-      if (res?.status === 200) {
-        dispatch(setMembersApprovedListData(res?.data.data));
-        dispatch(setMembersApprovedListPagination(res?.data.pagination));
+        if (res?.status === 200) {
+          dispatch(setMembersApprovedListData(res?.data.data ?? []));
+          dispatch(setMembersApprovedListPagination(res?.data.pagination ?? null));
+        }
+      } catch (error) {
+        dispatch(setMembersApprovedListData([]));
+        dispatch(setMembersApprovedListPagination(null));
+      } finally {
+        setLoading(false);
       }
-    } catch (error) {
-      dispatch(setMembersApprovedListData([]));
-      dispatch(setMembersApprovedListPagination(null));
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+    [dispatch],
+  );
 
   // const { formDate, toDate, branchId, search } = form.watch();
 
   const onSubmit = useCallback(
     (data: any, currentPage: string = "1") => {
-      console.log("onSubmit data=", data);
-      console.log("onSubmit currentPage=", currentPage);
-
       try {
         const formattedFormDate = data.formDate
-          ? format(data.formDate, "yyyy-MM-dd")
+          ? typeof data.formDate === "string"
+            ? data.formDate.slice(0, 10)
+            : format(data.formDate, "yyyy-MM-dd")
           : "";
         const formattedToDate = data.toDate
-          ? format(data.toDate, "yyyy-MM-dd")
+          ? typeof data.toDate === "string"
+            ? data.toDate.slice(0, 10)
+            : format(data.toDate, "yyyy-MM-dd")
           : "";
 
         getMembersApprovedListApiCall(
           currentPage,
-          data.branchId || orgBranchId?.toString(),
+          data.branchId || orgBranchId?.toString() || "",
           data.search,
           formattedFormDate,
           formattedToDate,
@@ -117,7 +120,7 @@ export const useApprovedListHooks = () => {
         console.error("Error submitting form:", error);
       }
     },
-    [getMembersApprovedListApiCall],
+    [getMembersApprovedListApiCall, orgBranchId],
   );
 
   const updateMemberProfileApiCall = async (data: any) => {

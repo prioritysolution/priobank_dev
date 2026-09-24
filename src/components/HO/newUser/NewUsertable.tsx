@@ -4,7 +4,7 @@
 //   • Mobile:  card list        (below md)
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { ArrowUpDown, Pencil, Trash2 } from "lucide-react";
+import { ArrowUpDown, Pencil, Trash2, Users, SearchX } from "lucide-react";
 import { NewUserRow } from "./NewUserTypes";
 
 // ── Props ─────────────────────────────────────────────────────────────────────
@@ -42,6 +42,18 @@ const UserAvatar = ({ name }: { name?: string }) => {
   );
 };
 
+const StatusBadge = ({ isActive }: { isActive: boolean }) => (
+  <span
+    className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap ${
+      isActive
+        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+        : "border-red-200 bg-red-50 text-red-700"
+    }`}
+  >
+    {isActive ? "Active" : "Inactive"}
+  </span>
+);
+
 // ── Column definitions ────────────────────────────────────────────────────────
 const COLUMNS = [
   { label: "Sl", key: null, cls: "w-10 pl-6" },
@@ -49,6 +61,7 @@ const COLUMNS = [
   { label: "Employee Name", key: "Emp_Name", cls: "min-w-[180px]" },
   { label: "Branch", key: "Branch_Name", cls: "min-w-[150px]" },
   { label: "Under Group", key: "UGrp_Name", cls: "min-w-[150px]" },
+  { label: "Status", key: "Is_Active", cls: "min-w-[110px]" },
   { label: "Action", key: null, cls: "pr-6 min-w-[120px] text-center" },
 ];
 
@@ -87,9 +100,15 @@ const DeleteBtn = ({ onClick }: { onClick: () => void }) => (
 
 // ── Empty state ───────────────────────────────────────────────────────────────
 const EmptyState = ({ search }: { search: string }) => (
-  <div className="flex flex-col items-center justify-center py-20 gap-2 text-slate-400">
-    <span className="text-4xl">�</span>
-    <p className="text-sm">
+  <div className="flex flex-col items-center justify-center py-20 gap-2.5 text-slate-400">
+    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-500">
+      {search ? (
+        <SearchX className="h-5 w-5" strokeWidth={2} />
+      ) : (
+        <Users className="h-5 w-5" strokeWidth={2} />
+      )}
+    </div>
+    <p className="text-sm font-medium text-slate-500">
       {search ? "No users match your search." : "No users found."}
     </p>
   </div>
@@ -146,7 +165,7 @@ const NewUserTable = ({
         <tbody className="divide-y divide-slate-50">
           {rows.length === 0 ? (
             <tr>
-              <td colSpan={6}>
+              <td colSpan={7}>
                 <EmptyState search={search} />
               </td>
             </tr>
@@ -205,6 +224,11 @@ const NewUserTable = ({
                   </span>
                 </td>
 
+                {/* Status */}
+                <td className="py-3.5 px-3">
+                  <StatusBadge isActive={Number(row.Is_Active) === 1} />
+                </td>
+
                 {/* Action */}
                 <td className="py-3.5 px-3 pr-6">
                   <div className="flex items-center gap-2 justify-center">
@@ -234,6 +258,12 @@ const NewUserTable = ({
         accent: false,
       },
       { label: "Under Group", val: row.UGrp_Name, mono: false, accent: true },
+      {
+        label: "Status",
+        val: Number(row.Is_Active) === 1 ? "Active" : "Inactive",
+        mono: false,
+        accent: Number(row.Is_Active) === 1,
+      },
     ];
 
     return (

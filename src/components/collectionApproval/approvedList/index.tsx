@@ -1,18 +1,14 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
 import {
-  Users,
-  Search,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
   CheckCircle,
-  User,
 } from "lucide-react";
-import toast from "react-hot-toast";
 
 // Receipt data interface
 interface ReceiptRow {
@@ -27,7 +23,6 @@ interface ReceiptRow {
   Details: string;
 }
 import ApprovedForm from "./approvedForm";
-// import MemberUpdateDialog from "../pending/MemberUpdateDialog";
 import MembersTable from "./Memberstable";
 import { ScrollArea } from "@/src/components/ui/scroll-area";
 import PreviewReport from "./PreviewReport";
@@ -41,6 +36,7 @@ const CollectionApprovedListComponent = ({
   getApprvReceiptApiCall,
   previewReceiptOpen,
   setPreviewReceiptOpen,
+  orgBranchId,
 }: {
   form: any;
   onSubmit: any;
@@ -48,15 +44,16 @@ const CollectionApprovedListComponent = ({
   getApprvReceiptApiCall: any;
   previewReceiptOpen: boolean;
   setPreviewReceiptOpen: (open: boolean) => void;
+  orgBranchId: number | null;
 }) => {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [sortKey, setSortKey] = useState("Rec_Date");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const skipPageFetchRef = useRef(true);
 
   // Handle print action
   const handlePrint = (row: ReceiptRow) => {
-    console.log("Print receipt for row:", row);
     getApprvReceiptApiCall({
       type: row.Type_Cd.toString(),
       type_id: row.Type_Id.toString(),
@@ -68,13 +65,9 @@ const CollectionApprovedListComponent = ({
     (state: any) => state?.collectionapprovedListSlice?.approvedList || [],
   );
 
-  // console.log("raw=", raw);
-
   const pagination = useSelector(
     (state: any) => state?.collectionapprovedListSlice?.approvedListPagination,
   );
-
-  console.log("pagination=", pagination);
 
   // ── Filter + Sort (client-side for search only) ────────────────────────────────
   const filtered = useMemo(() => {
@@ -82,7 +75,6 @@ const CollectionApprovedListComponent = ({
 
     const q = search.toLowerCase().trim();
     return raw.filter((r) => {
-      // Parse details to get member info
       let details = null;
       try {
         details = JSON.parse(r.Details);
@@ -106,28 +98,20 @@ const CollectionApprovedListComponent = ({
 
   const rows = filtered;
 
-  // ── Handlers ───────────────────────────────────────────────────────────────
-  const handleSearch = (v: string) => {
-    setSearch(v);
-    setPage(1);
-  };
-
-  // Fetch data when page changes
+  // Fetch data when page changes (skip first mount — container default load handles it)
   useEffect(() => {
-    const { formDate, toDate, branchId } = form.getValues();
-    const formattedFormDate = formDate
-      ? new Date(formDate).toISOString().split("T")[0]
-      : "";
-    const formattedToDate = toDate
-      ? new Date(toDate).toISOString().split("T")[0]
-      : "";
+    if (skipPageFetchRef.current) {
+      skipPageFetchRef.current = false;
+      return;
+    }
 
+    const { formDate, toDate, branchId, paymentId } = form.getValues();
     onSubmit(
       {
-        formDate: formattedFormDate,
-        toDate: formattedToDate,
-        branchId: branchId || "",
-        search: search || "",
+        formDate: formDate || "",
+        toDate: toDate || "",
+        branchId: branchId || orgBranchId?.toString() || "",
+        paymentId: paymentId || "",
       },
       page.toString(),
     );
@@ -156,17 +140,15 @@ const CollectionApprovedListComponent = ({
     (state: any) => state.collectionapprovedListSlice.GenReceiptData,
   );
 
-  // Check if GenCollectReceiptData has the expected structure
   const hasMemberReceipt = Boolean(
     GenCollectReceiptData?.mem_recpt &&
-    GenCollectReceiptData.mem_recpt.length > 0,
+      GenCollectReceiptData.mem_recpt.length > 0,
   );
   const hasPolicyReceipt = Boolean(
     GenCollectReceiptData?.pol_recpt &&
-    GenCollectReceiptData.pol_recpt.length > 0,
+      GenCollectReceiptData.pol_recpt.length > 0,
   );
 
-  // ──────────────────────────────────────────────────────────────────────────
   return (
     <>
       <style>{`
@@ -227,20 +209,22 @@ const CollectionApprovedListComponent = ({
           />
 
           <ScrollArea className="w-full ">
-            {/* p-1 sm:p-5 lg:p-7 */}
             <div className="flex flex-col flex-1  gap-4">
-              <div
-              // className="bg-white rounded-2xl border border-slate-100 p-2 sm:p-5"
-              // style={{ boxShadow: "0 2px 12px #0000000a" }}
-              >
-                <ApprovedForm form={form} onSubmit={onSubmit} />
+              <div>
+                <ApprovedForm
+                  form={form}
+                  onSubmit={(data: any) => {
+                    setPage(1);
+                    skipPageFetchRef.current = true;
+                    onSubmit(data, "1");
+                  }}
+                />
               </div>
 
               <div
                 className="bg-white rounded-2xl border border-slate-100 overflow-hidden flex flex-col relative"
                 style={{ boxShadow: "0 2px 16px #0000000d" }}
               >
-                {/* Loader Overlay */}
                 {loading && (
                   <div className="absolute inset-0 bg-white/80 backdrop-blur-sm z-10 flex items-center justify-center">
                     <div className="flex flex-col items-center gap-3">
@@ -261,12 +245,9 @@ const CollectionApprovedListComponent = ({
                   onSort={toggleSort}
                   onUpdate={() => {}}
                   onPrint={handlePrint}
-                  // onApprove={() => {}}
-                  // onCollectReceipt={handleCollectReceipt}
                   search={search}
                 />
 
-                {/* pagination section  */}
                 {pagination && total > pageSize && (
                   <div className="flex items-center justify-between gap-4 px-4 sm:px-6 py-4 border-t border-slate-100 flex-wrap">
                     <p className="text-xs text-slate-400 font-medium whitespace-nowrap">
@@ -327,8 +308,6 @@ const CollectionApprovedListComponent = ({
           </ScrollArea>
         </div>
       </div>
-
-      {/* Preview Report Dialog */}
 
       {previewReceiptOpen && (
         <>

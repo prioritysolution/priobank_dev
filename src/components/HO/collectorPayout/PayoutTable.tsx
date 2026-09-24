@@ -4,7 +4,7 @@
 //   • Mobile:  card list        (below md)
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { ArrowUpDown, Eye, Send, Loader2 } from "lucide-react";
+import { ArrowUpDown, Eye, Send, Loader2, Wallet, SearchX } from "lucide-react";
 import { useState } from "react";
 
 // ── Props ─────────────────────────────────────────────────────────────────────
@@ -91,9 +91,15 @@ const PostVoucherBtn = ({ onClick }: { onClick: () => void }) => (
 
 // ── Empty state ───────────────────────────────────────────────────────────────
 const EmptyState = ({ search }: { search: string }) => (
-  <div className="flex flex-col items-center justify-center py-20 gap-2 text-slate-400">
-    <span className="text-4xl">🔍</span>
-    <p className="text-sm">
+  <div className="flex flex-col items-center justify-center py-20 gap-2.5 text-slate-400">
+    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-500">
+      {search ? (
+        <SearchX className="h-5 w-5" strokeWidth={2} />
+      ) : (
+        <Wallet className="h-5 w-5" strokeWidth={2} />
+      )}
+    </div>
+    <p className="text-sm font-medium text-slate-500">
       {search
         ? "No collectors match your search."
         : "No payout records found."}

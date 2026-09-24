@@ -13,6 +13,7 @@ import {
   getOperateBranchApi,
   getPolicyTypeApi,
   policyPlanApi,
+  searchMaturityPolApi,
 } from "./PolicySearchFormApi";
 import {
   setActivePolList,
@@ -22,7 +23,9 @@ import {
   setPolicyType,
 } from "./PolicySearchFormReducer";
 
-export const usePolicySearchForm = () => {
+export type PolicySearchMode = "active" | "maturity";
+
+export const usePolicySearchForm = (searchMode: PolicySearchMode = "active") => {
   const dispatch = useDispatch();
   const [orgBranchId, setOrgBranchId] = useState<number | null>(null);
   const [isDialogSelection, setIsDialogSelection] = useState(false);
@@ -108,43 +111,52 @@ export const usePolicySearchForm = () => {
     ) => {
       setLoading(true);
       try {
-        const res = await getActivePolListApi(
-          branch_id,
-          search,
-          from_date,
-          to_date,
-          type,
-          plan,
-          page_no,
-        );
+        const res =
+          searchMode === "maturity"
+            ? await searchMaturityPolApi(
+                branch_id,
+                type || "0",
+                plan || "0",
+                search,
+                page_no,
+                "50",
+              )
+            : await getActivePolListApi(
+                branch_id,
+                search,
+                from_date,
+                to_date,
+                type,
+                plan,
+                page_no,
+              );
 
         if (res.status === 200) {
-          dispatch(setActivePolList(res.data.data));
-          // Fix: Ensure pagination reflects the requested page, not what API returns
+          dispatch(setActivePolList(res.data.data || []));
           const requestedPage = parseInt(page_no);
 
           if (
             res.data.pagination &&
             res.data.pagination.page !== requestedPage
           ) {
-            const correctedPagination = {
-              ...res.data.pagination,
-              page: requestedPage,
-            };
-            console.log("Correcting pagination to:", correctedPagination);
-            dispatch(setPagination(correctedPagination));
+            dispatch(
+              setPagination({
+                ...res.data.pagination,
+                page: requestedPage,
+              }),
+            );
           } else {
-            console.log("Using API pagination as-is");
-            dispatch(setPagination(res.data.pagination));
+            dispatch(setPagination(res.data.pagination || null));
           }
         }
       } catch (error) {
         dispatch(setActivePolList([]));
+        dispatch(setPagination(null));
       } finally {
         setLoading(false);
       }
     },
-    [dispatch],
+    [dispatch, searchMode],
   );
 
   const onSubmitgetActivePolListApiCall = useCallback(

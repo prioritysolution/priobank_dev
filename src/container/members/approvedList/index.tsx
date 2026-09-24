@@ -60,6 +60,7 @@ const ApprovedListContainer = () => {
       setPreviewReceiptOpen={setPreviewReceiptOpen}
       handleUpdateMemberProfileApiCall={updateMemberProfileApiCall}
       loading={loading}
+      orgBranchId={orgBranchId}
     />
   );
 };

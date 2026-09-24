@@ -42,6 +42,7 @@ const CollectionApprovedListContainer = () => {
       getApprvReceiptApiCall={getApprvReceiptApiCall}
       previewReceiptOpen={previewReceiptOpen}
       setPreviewReceiptOpen={setPreviewReceiptOpen}
+      orgBranchId={orgBranchId}
     />
   );
 };

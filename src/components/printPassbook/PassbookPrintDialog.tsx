@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { ClipLoader } from "react-spinners";
 import { useReactToPrint } from "react-to-print";
+import { Printer, X } from "lucide-react";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -1198,17 +1199,25 @@ const PassbookPrintDialog = ({
                 <div className="flex gap-3">
                   <Button
                     variant="outline"
-                    className="px-6 py-2 h-10"
+                    className="px-6 py-2 h-10 gap-2"
                     onClick={() => setDialougeOpen(false)}
                   >
+                    <X className="h-4 w-4" />
                     Cancel
                   </Button>
                   <Button
                     disabled={!hasData || loading}
                     onClick={handlePrint}
-                    className="px-6 py-2 h-10 bg-blue-600 hover:bg-blue-700"
+                    className="px-6 py-2 h-10 gap-2 bg-blue-600 hover:bg-blue-700"
                   >
-                    {loading ? <ClipLoader color="#fff" size={18} /> : "Print"}
+                    {loading ? (
+                      <ClipLoader color="#fff" size={18} />
+                    ) : (
+                      <>
+                        <Printer className="h-4 w-4" />
+                        Print
+                      </>
+                    )}
                   </Button>
                 </div>
               </div>

@@ -1,4 +1,4 @@
-import { ArrowUpDown, Pencil } from "lucide-react";
+import { ArrowUpDown, Pencil, CreditCard } from "lucide-react";
 import type { LoanSchemeRow } from "@/src/container/HO/loanScheme/loanSchemeTypes";
 
 interface LoanSchemeTableProps {
@@ -31,9 +31,11 @@ const SortIcon = ({ active }: { active: boolean }) => (
 );
 
 const EmptyState = () => (
-  <div className="flex flex-col items-center justify-center gap-2 py-16 text-slate-400">
-    <span className="text-4xl">💳</span>
-    <p className="text-sm">No loan schemes found.</p>
+  <div className="flex flex-col items-center justify-center py-16 gap-2.5 text-slate-400">
+    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-500">
+      <CreditCard className="h-5 w-5" strokeWidth={2} />
+    </div>
+    <p className="text-sm font-medium text-slate-500">No loan schemes found.</p>
   </div>
 );
 

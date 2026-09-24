@@ -14,12 +14,14 @@ const PolicySearchFormInput = ({
   onOpenModal,
   setonOpenModal,
   isRequired = false,
+  searchMode = "active",
 }: {
   formMethod: any;
   name: string;
   onOpenModal: boolean;
   setonOpenModal: (value: boolean) => void;
   isRequired?: boolean;
+  searchMode?: "active" | "maturity";
 }) => {
   const handleSelectData = (data: any) => {
     formMethod.setValue(name, data.Policy_No);
@@ -27,7 +29,7 @@ const PolicySearchFormInput = ({
   };
 
   const { getPolicyTypeApiCall, getOperateBranchApiCall, orgBranchId } =
-    usePolicySearchForm();
+    usePolicySearchForm(searchMode);
 
   useEffect(() => {
     getPolicyTypeApiCall();
@@ -89,6 +91,7 @@ const PolicySearchFormInput = ({
         isMemberModalOpen={onOpenModal}
         setIsMemberModalOpen={setonOpenModal}
         handleSelectData={handleSelectData}
+        searchMode={searchMode}
       />
     </div>
   );

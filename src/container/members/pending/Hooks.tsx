@@ -54,42 +54,43 @@ export const usePendingHooks = () => {
     },
   });
 
-  const getMembersPendingListApiCall = async (
-    page: string,
-    branchId: string | null,
-    search: string | null,
-    formDate: string | null,
-    toDate: string | null,
-  ) => {
-    // const { formDate: formDateFromForm, toDate: toDateFromForm, branchId: branchIdFromForm, search: searchFromForm } = form.watch();
-    try {
-      setLoading(true);
-      const res = await getMembersPendingListApi(
-        page,
-        branchId || "",
-        search || "",
-        formDate || "",
-        toDate || "",
-      );
+  const getMembersPendingListApiCall = useCallback(
+    async (
+      page: string,
+      branchId: string | null,
+      search: string | null,
+      formDate: string | null,
+      toDate: string | null,
+    ) => {
+      try {
+        setLoading(true);
+        const res = await getMembersPendingListApi(
+          page,
+          branchId || "",
+          search || "",
+          formDate || "",
+          toDate || "",
+        );
 
-      if (res?.status === 200) {
-        dispatch(setMembersPendingListData(res?.data.data));
-        dispatch(setMembersPendingListPagination(res?.data.pagination));
+        if (res?.status === 200) {
+          dispatch(setMembersPendingListData(res?.data.data ?? []));
+          dispatch(setMembersPendingListPagination(res?.data.pagination ?? null));
+        }
+      } catch (error) {
+        dispatch(setMembersPendingListData([]));
+        dispatch(setMembersPendingListPagination(null));
+      } finally {
+        setLoading(false);
       }
-    } catch (error) {
-      dispatch(setMembersPendingListData([]));
-      dispatch(setMembersPendingListPagination(null));
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+    [dispatch],
+  );
 
   // const { formDate, toDate, branchId, search } = form.watch();
 
   //
   const onSubmit = useCallback(
     (data: any, currentPage?: string) => {
-  
       try {
         // If currentPage is not provided, it means this is a form submission
         if (currentPage === undefined) {
@@ -97,15 +98,19 @@ export const usePendingHooks = () => {
         }
 
         const formattedFormDate = data.formDate
-          ? format(data.formDate, "yyyy-MM-dd")
+          ? typeof data.formDate === "string"
+            ? data.formDate.slice(0, 10)
+            : format(data.formDate, "yyyy-MM-dd")
           : "";
         const formattedToDate = data.toDate
-          ? format(data.toDate, "yyyy-MM-dd")
+          ? typeof data.toDate === "string"
+            ? data.toDate.slice(0, 10)
+            : format(data.toDate, "yyyy-MM-dd")
           : "";
 
         getMembersPendingListApiCall(
           currentPage,
-          data.branchId || orgBranchId?.toString(),
+          data.branchId || orgBranchId?.toString() || "",
           data.search || null,
           formattedFormDate || null,
           formattedToDate || null,
@@ -114,7 +119,7 @@ export const usePendingHooks = () => {
         console.error("Error submitting form:", error);
       }
     },
-    [getMembersPendingListApiCall],
+    [getMembersPendingListApiCall, orgBranchId],
   );
 
   const updateMemberProfileApiCall = async (data: any) => {

@@ -1,6 +1,7 @@
 export type RatioMasterRow = {
   Ratio_Id: number;
   Rank_Name?: string;
+  Business?: string | number;
   Business_From?: string | number;
   Business_To?: string | number;
   Achievement_Business?: string | number;

@@ -1,7 +1,7 @@
 import { Form } from "@/src/components/ui/form";
 import { Button } from "@/src/components/ui/button";
 import { PendingFormProps } from "@/src/container/members/pending/PendingTypes";
-import { ArrowBigRight, Search } from "lucide-react";
+import { Eye } from "lucide-react";
 import IntroducerSearchFormInput from "@/src/common/form/IntroducerSearchForm";
 import { useState } from "react";
 
@@ -36,8 +36,8 @@ const ApprovedForm = ({ form, onSubmit }: PendingFormProps) => {
               type="submit"
               className="mt-8 cursor-pointer flex items-center gap-2 h-9 px-5 text-sm font-semibold bg-blue-600 hover:bg-blue-700 active:scale-95 text-white transition-all duration-150"
             >
+              <Eye className="h-4 w-4" />
               View
-              <ArrowBigRight />
             </Button>
           </div>
         </div>

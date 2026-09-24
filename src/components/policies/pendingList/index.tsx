@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
 import { format } from "date-fns";
 import {
@@ -29,7 +29,8 @@ const PendingListComponent = ({
   onApproveReject,
   onUpdate,
   loading,
-  loadingUpdate
+  loadingUpdate,
+  orgBranchId,
 }: {
   form: any;
   onSubmit: any;
@@ -41,11 +42,13 @@ const PendingListComponent = ({
   onUpdate: (data: any) => void;
   loading: boolean;
   loadingUpdate: boolean;
+  orgBranchId: number | null;
 }) => {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [sortKey, setSortKey] = useState("Created_Date");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const skipPageFetchRef = useRef(true);
 
   const raw: any[] = useSelector(
     (state: any) => state?.pendingListSlice?.pendingListData || [],
@@ -81,18 +84,14 @@ const PendingListComponent = ({
     setPage(1);
   };
 
-  // Fetch data when page changes
+  // Fetch data when page changes (skip first mount — container default load handles it)
   useEffect(() => {
-    const { formDate, toDate, policyType, plan, branch } = form.getValues();
+    if (skipPageFetchRef.current) {
+      skipPageFetchRef.current = false;
+      return;
+    }
 
-    console.log("useEffect form values:", {
-      formDate,
-      toDate,
-      policyType,
-      plan,
-      branch,
-      page,
-    });
+    const { formDate, toDate, policyType, plan, branch } = form.getValues();
 
     const formattedFormDate = formDate
       ? format(new Date(formDate), "yyyy-MM-dd")
@@ -101,15 +100,13 @@ const PendingListComponent = ({
       ? format(new Date(toDate), "yyyy-MM-dd")
       : "";
 
-    console.log("Formatted dates:", { formattedFormDate, formattedToDate });
-
     onSubmit(
       {
         formDate: formattedFormDate,
         toDate: formattedToDate,
         policyType: policyType || "",
         plan: plan || "",
-        branch: branch || "",
+        branch: branch || orgBranchId?.toString() || "",
         search: search || "",
       },
       page.toString(),

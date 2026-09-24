@@ -3,7 +3,7 @@ import { Form } from "@/src/components/ui/form";
 import { Button } from "@/src/components/ui/button";
 import { DatePicker } from "@/src/common/formFields/DatePicker";
 import IntroducerSearchFormInput from "@/src/common/form/IntroducerSearchForm";
-import { Loader2, RotateCcw, Search } from "lucide-react";
+import { Eye, Loader2, RotateCcw } from "lucide-react";
 
 interface AchievementSearchFormProps {
   form: any;
@@ -79,8 +79,8 @@ export default function AchievementSearchForm({
                   </>
                 ) : (
                   <>
+                    <Eye className="size-4" />
                     View
-                    <Search className="ml-1 size-4" />
                   </>
                 )}
               </Button>

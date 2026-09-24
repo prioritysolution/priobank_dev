@@ -62,6 +62,7 @@ const MembersPendingContainer = () => {
       setOpenSuccessMessage={setOpenSuccessMessage}
       loading={loading}
       loadingUpdate={loadingUpdate}
+      orgBranchId={orgBranchId}
     />
   );
 };

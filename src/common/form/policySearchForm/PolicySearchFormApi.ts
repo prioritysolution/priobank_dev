@@ -56,3 +56,24 @@ export const getInstallmentDataApi = async (pol_no: string) => {
   const res = await doGetApiCall(data);
   return res;
 };
+
+export const searchMaturityPolApi = async (
+  branch_id: string,
+  type: string,
+  plan: string,
+  search: string,
+  page_no: string,
+  page_size: string = "50",
+) => {
+  const data = {
+    url: endPoints.searchMaturityPol(
+      branch_id || "0",
+      type || "0",
+      plan || "0",
+      search || "",
+      page_no || "1",
+      page_size,
+    ),
+  };
+  return doGetApiCall(data);
+};

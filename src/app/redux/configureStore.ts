@@ -12,6 +12,7 @@ import membersApprovedReducer from "@/src/container/members/approvedList/approve
 import CollectorApprovedReducer from "@/src/container/collectors/approvedList/approvedListReducer";
 import dashboardReducer from "@/src/container/dashboard/DashboardReducer";
 import PoliciesApprovedListReducer from "@/src/container/policies/approvedList/ApprovedListReducer";
+import PoliciesMaturedListReducer from "@/src/container/policies/maturedList/MaturedListReducer";
 import newBranchReducer from "@/src/container/branches/newBranch/NewBarnchReducer";
 import designationReducer from "@/src/container/branches/designation/DesignationReducer";
 import addEmployeeReducer from "@/src/container/branches/addEmployee/AddEmployeeReducer";
@@ -27,6 +28,7 @@ import PolicySearchFormReducer from "@/src/common/form/policySearchForm/PolicySe
 import introducerSearchReducer from "@/src/common/form/IntroducerSearchForm/IntroducerSearchFormReducer";
 import receiptPaymentReducer from "@/src/container/accountingReports/receiptPayment/ReceiptPaymentReducer";
 import misVoucherReducer from "@/src/container/payments/misVoucher/MisVoucherReducer";
+import maturityReducer from "@/src/container/payments/maturity/MaturityReducer";
 import memberSearchReducer from "@/src/common/form/memberSearchForm/MemberSearchFormReducer";
 import printPassbookReducer from "@/src/container/printPassbook/printPassbookReducer";
 import TeamReducer from "@/src/container/collectors/team/TeamReducer";
@@ -71,6 +73,7 @@ export const store = configureStore({
     membersApprovedSlice: membersApprovedReducer,
     CollectorApprovedSlice: CollectorApprovedReducer,
     PoliciesApprovedListSlice: PoliciesApprovedListReducer,
+    PoliciesMaturedListSlice: PoliciesMaturedListReducer,
     newBranchSlice: newBranchReducer,
     designationSlice: designationReducer,
     addEmployeeSlice: addEmployeeReducer,
@@ -86,6 +89,7 @@ export const store = configureStore({
     introducerSearchSlice: introducerSearchReducer,
     receiptPaymentSlice: receiptPaymentReducer,
     misVoucherSlice: misVoucherReducer,
+    maturitySlice: maturityReducer,
     memberSearchSlice: memberSearchReducer,
     printPassbookSlice: printPassbookReducer,
     TeamSlice: TeamReducer,

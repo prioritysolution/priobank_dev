@@ -7,8 +7,7 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import { useDispatch } from "react-redux";
 import getCookieData from "@/src/utils/getCookieData";
 
-import toast from "react-hot-toast";
-import { format } from "date-fns";
+import { format, isValid, parseISO } from "date-fns";
 import {
   getApproveListApi,
   getApprvReceiptApi,
@@ -23,6 +22,21 @@ import {
   setGenReceiptData,
 } from "./ApprovedListReducer";
 
+const formatDateValue = (value: unknown) => {
+  if (!value) return "";
+  if (value instanceof Date) {
+    return isValid(value) ? format(value, "yyyy-MM-dd") : "";
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return "";
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+    const parsed = parseISO(trimmed);
+    return isValid(parsed) ? format(parsed, "yyyy-MM-dd") : "";
+  }
+  return "";
+};
+
 export const useCollectionapprovedList = () => {
   const dispatch = useDispatch();
 
@@ -31,10 +45,8 @@ export const useCollectionapprovedList = () => {
   const [previewReceiptOpen, setPreviewReceiptOpen] = useState(false);
 
   useEffect(() => {
-    if (typeof window !== undefined) {
+    if (typeof window !== "undefined") {
       const cookieBranchId = getCookieData<number | null>("PrioBankBranchId");
-
-      // Convert to string and provide fallback
       setOrgBranchId(cookieBranchId);
     }
   }, []);
@@ -55,51 +67,59 @@ export const useCollectionapprovedList = () => {
       branchId: "",
     },
   });
+
   const getPayTypeApiCall = async () => {
     try {
       const res = await getPayTypeApi();
       if (res.status === 200) {
-        dispatch(setPayTypeList(res.data.details));
+        dispatch(setPayTypeList(res.data.details || []));
       }
     } catch (error) {
       dispatch(setPayTypeList([]));
     }
   };
 
-  const getApproveListApiCall = async (
-    branchid: string | null,
-    type: string | null,
-    fromdate: string | null,
-    todate: string | null,
-    pageno: string | null,
-  ) => {
-    try {
-      setLoading(true);
-      const res = await getApproveListApi(
-        branchid || "",
-        type || "",
-        fromdate || "",
-        todate || "",
-        pageno || "",
-      );
+  const getApproveListApiCall = useCallback(
+    async (
+      branchid: string | null,
+      type: string | null,
+      fromdate: string | null,
+      todate: string | null,
+      pageno: string | null,
+    ) => {
+      try {
+        setLoading(true);
+        const res = await getApproveListApi(
+          branchid || "",
+          type || "",
+          fromdate || "",
+          todate || "",
+          pageno || "",
+        );
 
-      if (res.status === 200) {
-        dispatch(setApprovedList(res.data.data));
-        dispatch(setApprovedListPagination(res.data.pagination));
+        if (res.status === 200) {
+          const list = res.data?.data ?? res.data?.details ?? [];
+          dispatch(setApprovedList(Array.isArray(list) ? list : []));
+          dispatch(setApprovedListPagination(res.data?.pagination ?? null));
+        } else {
+          dispatch(setApprovedList([]));
+          dispatch(setApprovedListPagination(null));
+        }
+      } catch (error) {
+        dispatch(setApprovedList([]));
+        dispatch(setApprovedListPagination(null));
+      } finally {
+        setLoading(false);
       }
-    } catch (error) {
-      dispatch(setApprovedList([]));
-      dispatch(setApprovedListPagination(null));
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+    [dispatch],
+  );
 
   const getOperateBranchApiCall = async (branchid: string) => {
     try {
       const res = await getOperateBranchApi(branchid);
       if (res.status === 200) {
-        dispatch(setOperateBranchList(res.data.details));
+        dispatch(setOperateBranchList(res.data.details || []));
       }
     } catch (error) {
       dispatch(setOperateBranchList([]));
@@ -108,33 +128,23 @@ export const useCollectionapprovedList = () => {
 
   const onSubmit = useCallback(
     (data: any, currentPage?: string) => {
-      console.log("onSubmit=", data);
-
       try {
-        // If currentPage is not provided, it means this is a form submission
-        if (currentPage === undefined) {
-          currentPage = "1";
-        }
-
-        const formattedFormDate = data.formDate
-          ? format(data.formDate, "yyyy-MM-dd")
-          : "";
-        const formattedToDate = data.toDate
-          ? format(data.toDate, "yyyy-MM-dd")
-          : "";
+        const pageNo = currentPage === undefined ? "1" : currentPage;
+        const branchId =
+          data?.branchId?.toString?.() || orgBranchId?.toString() || "";
 
         getApproveListApiCall(
-          data.branchId || orgBranchId?.toString(),
-          data.paymentId || "",
-          formattedFormDate,
-          formattedToDate,
-          currentPage || "1",
+          branchId,
+          data?.paymentId || "",
+          formatDateValue(data?.formDate),
+          formatDateValue(data?.toDate),
+          pageNo || "1",
         );
       } catch (error) {
         console.error("Error submitting form:", error);
       }
     },
-    [getApproveListApiCall],
+    [getApproveListApiCall, orgBranchId],
   );
 
   const getApprvReceiptApiCall = async (data: any) => {
@@ -144,7 +154,6 @@ export const useCollectionapprovedList = () => {
         data.type_id,
         data.rec_id,
       );
-      console.log("getApprvReceiptApiCall in =", res.data.details);
       if (res.data.message === "Success") {
         dispatch(setGenReceiptData(res?.data?.details));
         setPreviewReceiptOpen(true);
@@ -158,7 +167,6 @@ export const useCollectionapprovedList = () => {
 
   return {
     orgBranchId,
-
     form,
     getPayTypeApiCall,
     getApproveListApiCall,

@@ -205,9 +205,16 @@ const MemberSearchFormTable = ({
               >
                 {data.Type_Name}
               </Chip>
-              {/* <span className="text-[11px] text-default-400">
-                {data.Mobile}
-              </span> */}
+              {data.Is_Premature != null && (
+                <Chip
+                  size="sm"
+                  variant="flat"
+                  color={data.Is_Premature === 1 ? "warning" : "success"}
+                  classNames={{ content: "text-[10px] font-medium px-1" }}
+                >
+                  {data.Is_Premature === 1 ? "Premature" : "Matured"}
+                </Chip>
+              )}
             </div>
           </div>
         ))
@@ -307,6 +314,19 @@ const MemberSearchFormTable = ({
                     >
                       {data.Plan_Name}
                     </Chip>
+                    {data.Is_Premature != null && (
+                      <Chip
+                        size="sm"
+                        variant="flat"
+                        color={data.Is_Premature === 1 ? "warning" : "success"}
+                        classNames={{
+                          base: "ml-1",
+                          content: "text-[10px] font-medium px-1",
+                        }}
+                      >
+                        {data.Is_Premature === 1 ? "Pre" : "Mat"}
+                      </Chip>
+                    )}
                   </td>
                 </tr>
               ))
@@ -410,6 +430,19 @@ const MemberSearchFormTable = ({
                     >
                       {data.Plan_Name}
                     </Chip>
+                    {data.Is_Premature != null && (
+                      <Chip
+                        size="sm"
+                        variant="flat"
+                        color={data.Is_Premature === 1 ? "warning" : "success"}
+                        classNames={{
+                          base: "ml-1",
+                          content: "text-[11px] font-medium px-1",
+                        }}
+                      >
+                        {data.Is_Premature === 1 ? "Premature" : "Matured"}
+                      </Chip>
+                    )}
                   </td>
                 </tr>
               ))

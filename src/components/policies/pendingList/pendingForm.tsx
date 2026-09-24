@@ -99,6 +99,7 @@ const PendingForm = ({ form, onSubmit }: PendingFormProps) => {
               label="Policy Type"
               options={policyType}
               optionLabelKey="Opt_Description"
+              optionValueKey="Opt_Code"
               sortValue="Opt_Code"
               isSearch={true}
             />
@@ -118,6 +119,7 @@ const PendingForm = ({ form, onSubmit }: PendingFormProps) => {
               label="Branch"
               options={OperateBranch}
               optionLabelKey="Branch_Name"
+              optionValueKey="Branch_Id"
               sortValue="Branch_Id"
               isSearch={true}
               // defaultValue={orgBranchId?.toString() || ""}

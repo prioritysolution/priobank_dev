@@ -349,7 +349,7 @@
 // Component that renders the list of joined members with specific columns.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { ArrowUpDown } from "lucide-react";
+import { ArrowUpDown, Users, SearchX } from "lucide-react";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 export interface MemberRow {
@@ -456,9 +456,15 @@ const COLUMNS = [
 ];
 
 const EmptyState = ({ search }: { search: string }) => (
-  <div className="flex flex-col items-center justify-center py-20 gap-2 text-slate-400">
-    <span className="text-4xl">🔍</span>
-    <p className="text-sm">
+  <div className="flex flex-col items-center justify-center py-20 gap-2.5 text-slate-400">
+    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-500">
+      {search ? (
+        <SearchX className="h-5 w-5" strokeWidth={2} />
+      ) : (
+        <Users className="h-5 w-5" strokeWidth={2} />
+      )}
+    </div>
+    <p className="text-sm font-medium text-slate-500">
       {search ? "No members match your search." : "No records found."}
     </p>
   </div>

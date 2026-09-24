@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
 import {
   Users,
@@ -33,6 +33,7 @@ const MembersPendingComponent = ({
   setOpenSuccessMessage,
   loading,
   loadingUpdate,
+  orgBranchId,
 }: membersPendingComponentProps) => {
   const [selectedMember, setSelectedMember] = useState<MemberRow | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -44,6 +45,7 @@ const MembersPendingComponent = ({
   const [sortKey, setSortKey] = useState("Adm_Date");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [openPdf, setopenPdf] = useState(false);
+  const skipPageFetchRef = useRef(true);
 
   const raw: MemberRow[] = useSelector(
     (state: any) => state?.membersPendingSlice?.MembersPendingListData ?? [],
@@ -85,8 +87,13 @@ const MembersPendingComponent = ({
     setPage(1);
   };
 
-  // Fetch data when page changes
+  // Fetch data when page changes (skip first mount — container default load handles it)
   useEffect(() => {
+    if (skipPageFetchRef.current) {
+      skipPageFetchRef.current = false;
+      return;
+    }
+
     const { formDate, toDate, branchId } = form.getValues();
     const formattedFormDate = formDate
       ? new Date(formDate).toISOString().split("T")[0]
@@ -98,7 +105,7 @@ const MembersPendingComponent = ({
     const data = {
       formDate: formattedFormDate,
       toDate: formattedToDate,
-      branchId: branchId || "",
+      branchId: branchId || orgBranchId?.toString() || "",
       search: search || "",
     };
     onSubmit(data, page.toString());

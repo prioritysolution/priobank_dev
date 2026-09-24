@@ -34,6 +34,7 @@ interface StatCard {
   iconColor: string;
   valueColor: string;
   redirectUrl: string;
+  isCurrency?: boolean;
 }
 
 interface TransData {
@@ -232,9 +233,20 @@ function StatCardItem({ card }: { card: StatCard }) {
         <p
           className={`text-lg sm:text-[22px] font-semibold mt-0.5 leading-none ${card.valueColor}`}
         >
-          {typeof card.value === "number"
-            ? card.value.toLocaleString("en-IN")
-            : card.value}
+          {card.isCurrency ? (
+            <span className="inline-flex items-center gap-0.5">
+              <IndianRupee
+                size={16}
+                strokeWidth={2.5}
+                className="shrink-0 sm:size-[18px]"
+              />
+              {formatMoney(card.value)}
+            </span>
+          ) : typeof card.value === "number" ? (
+            card.value.toLocaleString("en-IN")
+          ) : (
+            card.value
+          )}
         </p>
       </div>
     </div>
@@ -297,6 +309,7 @@ export default function DashboardComponent({
           iconColor: "text-orange-500",
           valueColor: "text-orange-500",
           redirectUrl: "/collectionApproval/approvedList",
+          isCurrency: true,
         },
         {
           title: "Daily Deposit",
@@ -361,6 +374,7 @@ export default function DashboardComponent({
           iconColor: "text-indigo-600",
           valueColor: "text-indigo-600",
           redirectUrl: "/depositServices/withdrawalPayments",
+          isCurrency: true,
         },
         // ── Loan Services ──
         {
@@ -398,6 +412,7 @@ export default function DashboardComponent({
           iconColor: "text-yellow-600",
           valueColor: "text-yellow-700",
           redirectUrl: "/loanServices/installmentCollection",
+          isCurrency: true,
         },
         {
           title: "Loan Outstanding",
@@ -407,6 +422,7 @@ export default function DashboardComponent({
           iconColor: "text-slate-600",
           valueColor: "text-slate-700",
           redirectUrl: "/loanServices/accountStatement",
+          isCurrency: true,
         },
       ]
     : [];

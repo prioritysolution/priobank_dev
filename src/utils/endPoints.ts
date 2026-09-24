@@ -228,6 +228,36 @@ export const endPoints = {
   ) =>
     `${createApi}Org/ProcessDeposit/GetActivePolList?branch_id=${branchid}&search=${search}&from_date=${fromdate}&to_date=${todate}&type=${type}&plan=${plan}&page_no=${pageno}`,
 
+  // maturedList
+  getMaturedPolList: (
+    branchid: string,
+    search: string,
+    fromdate: string,
+    todate: string,
+    type: string,
+    plan: string,
+    pageno: string,
+  ) =>
+    `${createApi}Org/ProcessDeposit/GetMaturedPolList?branch_id=${branchid}&search=${search}&from_date=${fromdate}&to_date=${todate}&type=${type}&plan=${plan}&page_no=${pageno}`,
+
+  // payments/maturity
+  searchMaturityPol: (
+    branchid: string,
+    type: string,
+    plan: string,
+    search: string,
+    pageno: string,
+    pagesize: string = "50",
+  ) =>
+    `${createApi}Org/ProcessDeposit/SearchMaturityPol?branch_id=${branchid}&type=${type}&plan=${plan}&search=${search}&page_no=${pageno}&page_size=${pagesize}`,
+  getMaturityPolDetails: (pol_no: string) =>
+    `${createApi}Org/ProcessDeposit/GetMaturityPolDetails?pol_no=${encodeURIComponent(pol_no)}`,
+  getMemberBankDetails: (mem_id: string) =>
+    `${createApi}Org/ProcessDeposit/GetMemberBankDetails?mem_id=${encodeURIComponent(mem_id)}`,
+  calMaturityPayment: (pol_id: string, closing_date: string, roi: string) =>
+    `${createApi}Org/ProcessDeposit/CalMaturityPayment?pol_id=${encodeURIComponent(pol_id)}&closing_date=${encodeURIComponent(closing_date)}${roi ? `&roi=${encodeURIComponent(roi)}` : ""}`,
+  postMaturity: `${createApi}Org/ProcessDeposit/PostMaturityPayment`,
+
   // newPolicy
   getMemberInfo: (memno: string) =>
     `${createApi}Org/ProcessDeposit/GetMemberInfo?mem_no=${memno}`,
@@ -406,6 +436,10 @@ export const endPoints = {
   getUserGroup: () => `${createApi}Org/MasterSetup/GetUserGroup`,
   addUser: `${createApi}Org/MasterSetup/AddUser`,
   updateUser: `${createApi}Org/MasterSetup/UpdateUser`,
+
+  // HO/loginSettings — security policy (login attempts + password rules)
+  getSecurityPolicy: `${createApi}Org/MasterSetup/GetSecurityPolicy`,
+  updateSecurityPolicy: `${createApi}Org/MasterSetup/UpdateSecurityPolicy`,
 
   // MIS/installmentDue
 

@@ -5,6 +5,7 @@ interface dataType {
   loginbutton?: string;
 
   data?: any;
+  Data?: any;
   error?: string;
   details?: any;
   org_id?: any;
@@ -22,6 +23,9 @@ interface dataType {
   pagination?: any;
   month?: number;
   rent?: number;
+  last_line_no?: any;
+  last_trans_sl?: any;
+  last_trans_date?: any;
 }
 
 // Define the return type based on the expected response structure

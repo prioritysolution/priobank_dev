@@ -143,18 +143,28 @@ export const usePendingList = () => {
         setLoading(false);
       }
     },
-    [],
+    [dispatch],
   );
 
   const onSubmit = useCallback(
     (data: any, currentPage: string = "1") => {
-      // console.log("onSubmit=", data);
       try {
+        const formattedFormDate = data.formDate
+          ? typeof data.formDate === "string"
+            ? data.formDate.slice(0, 10)
+            : format(data.formDate, "yyyy-MM-dd")
+          : "";
+        const formattedToDate = data.toDate
+          ? typeof data.toDate === "string"
+            ? data.toDate.slice(0, 10)
+            : format(data.toDate, "yyyy-MM-dd")
+          : "";
+
         getPendingListApiCall(
-          data.branch || orgBranchId?.toString(),
+          data.branch || orgBranchId?.toString() || "",
           data.search || "",
-          data.formDate ? format(data.formDate, "yyyy-MM-dd") : "",
-          data.toDate ? format(data.toDate, "yyyy-MM-dd") : "",
+          formattedFormDate,
+          formattedToDate,
           data.policyType || "",
           data.plan || "",
           currentPage,

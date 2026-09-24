@@ -47,4 +47,6 @@ export interface PolicyData {
   Paid_Data: PaidData[];
   nom_data: NomineeData[];
   joint_data: any[];
+  Is_Premature?: number;
+  Roi?: string;
 }

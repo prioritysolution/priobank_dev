@@ -3,7 +3,7 @@
 
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
 import {
   ChevronLeft,
@@ -32,6 +32,7 @@ const ApprovedListComponent = ({
   setPreviewReceiptOpen,
   handleUpdateMemberProfileApiCall,
   loading,
+  orgBranchId,
 }: {
   form: any;
   onSubmit: any;
@@ -40,6 +41,7 @@ const ApprovedListComponent = ({
   setPreviewReceiptOpen: (open: boolean) => void;
   handleUpdateMemberProfileApiCall: (data: MemberRow) => void;
   loading: boolean;
+  orgBranchId: number | null;
 }) => {
   const [selectedMember, setSelectedMember] = useState<MemberRow | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -51,6 +53,7 @@ const ApprovedListComponent = ({
   const [page, setPage] = useState(1);
   const [sortKey, setSortKey] = useState("Adm_Date");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const skipPageFetchRef = useRef(true);
 
   const raw: MemberRow[] = useSelector(
     (state: any) => state?.membersApprovedSlice?.MembersApprovedListData || [],
@@ -88,8 +91,13 @@ const ApprovedListComponent = ({
     setPage(1);
   };
 
-  // Fetch data when page changes
+  // Fetch data when page changes (skip first mount — container default load handles it)
   useEffect(() => {
+    if (skipPageFetchRef.current) {
+      skipPageFetchRef.current = false;
+      return;
+    }
+
     const { formDate, toDate, branchId } = form.getValues();
     const formattedFormDate = formDate
       ? new Date(formDate).toISOString().split("T")[0]
@@ -102,7 +110,7 @@ const ApprovedListComponent = ({
       {
         formDate: formattedFormDate,
         toDate: formattedToDate,
-        branchId: branchId || "",
+        branchId: branchId || orgBranchId?.toString() || "",
         search: search || "",
       },
       page.toString(),
@@ -304,7 +312,7 @@ const ApprovedListComponent = ({
             {
               formDate: formattedFormDate,
               toDate: formattedToDate,
-              branchId: branchId || "",
+              branchId: branchId || orgBranchId?.toString() || "",
               search: search || "",
             },
             page.toString(),

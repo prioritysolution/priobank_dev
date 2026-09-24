@@ -2,7 +2,7 @@
 // // Approved Policies Table Component
 // // ─────────────────────────────────────────────────────────────────────────────
 
-import { ArrowUpDown, Eye, Pencil } from "lucide-react";
+import { ArrowUpDown, Eye, Pencil, FileText, SearchX } from "lucide-react";
 import { useState } from "react";
 import PolicyViewDialog from "./PolicyViewDialog";
 import PolicyUpdateDialog from "../pendingList/PolicyUpdateDialog";
@@ -140,17 +140,23 @@ interface PoliciesTableProps {
 //   </button>
 // );
 
-// // ── Empty state ───────────────────────────────────────────────────────────────
-// const EmptyState = ({ search }: { search: string }) => (
-//   <div className="flex flex-col items-center justify-center py-20 gap-2 text-slate-400">
-//     <span className="text-4xl">🔍</span>
-//     <p className="text-sm">
-//       {search
-//         ? "No policies match your search."
-//         : "No approved policies found."}
-//     </p>
-//   </div>
-// );
+// ── Empty state ───────────────────────────────────────────────────────────────
+const EmptyState = ({ search }: { search: string }) => (
+  <div className="flex flex-col items-center justify-center py-20 gap-2.5 text-slate-400">
+    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-500">
+      {search ? (
+        <SearchX className="h-5 w-5" strokeWidth={2} />
+      ) : (
+        <FileText className="h-5 w-5" strokeWidth={2} />
+      )}
+    </div>
+    <p className="text-sm font-medium text-slate-500">
+      {search
+        ? "No policies match your search."
+        : "No approved policies found."}
+    </p>
+  </div>
+);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Main export
@@ -556,29 +562,21 @@ const PoliciesTable = ({
         <tbody>
           {pageRows.length === 0 ? (
             <tr>
-              <td
-                colSpan={10}
-                style={{
-                  textAlign: "center",
-                  padding: 40,
-                  color: "#94a3b8",
-                  fontSize: 13,
-                }}
-              >
+              <td colSpan={10}>
                 {loading ? (
-                  <div className="flex flex-col items-center gap-2">
-                    <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
-                    <span>Loading policies...</span>
+                  <div className="flex flex-col items-center justify-center py-20 gap-2 text-slate-400">
+                    <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+                    <span className="text-sm">Loading policies...</span>
                   </div>
                 ) : (
-                  "No policies match your search."
+                  <EmptyState search={search} />
                 )}
               </td>
             </tr>
           ) : (
             pageRows.map((row, i) => (
               <tr
-                key={row.Policy_Id ?? i}
+                key={`approved-${row.Policy_Id ?? "row"}-${i}`}
                 className="pol-row"
                 style={{ borderBottom: "0.5px solid #f8fafc" }}
               >
@@ -743,16 +741,7 @@ const PoliciesTable = ({
   const MobileCards = () => (
     <div className="block md:hidden">
       {pageRows.length === 0 ? (
-        <div
-          style={{
-            textAlign: "center",
-            padding: 40,
-            color: "#94a3b8",
-            fontSize: 13,
-          }}
-        >
-          No policies match your search.
-        </div>
+        <EmptyState search={search} />
       ) : (
         <div
           style={{
@@ -764,7 +753,7 @@ const PoliciesTable = ({
         >
           {pageRows.map((row, i) => (
             <PolicyCard
-              key={row.Policy_Id ?? i}
+              key={`approved-card-${row.Policy_Id ?? "row"}-${i}`}
               row={row}
               index={i}
               onView={() => handleView(row)}

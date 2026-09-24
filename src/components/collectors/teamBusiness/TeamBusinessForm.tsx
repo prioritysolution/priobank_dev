@@ -7,7 +7,7 @@ import { Form } from "@/src/components/ui/form";
 import { Button } from "@/src/components/ui/button";
 
 import {
-  ArrowRight,
+  Eye,
   CalendarDays,
   Loader2,
   UserRound,
@@ -222,17 +222,17 @@ const TeamBusinessForm = ({
                     </>
                   ) : (
                     <>
-                      <span>
-                        Load Team Report
-                      </span>
-
-                      <ArrowRight
+                      <Eye
                         className="
-                          ml-2
+                          mr-2
                           h-4 w-4
                           shrink-0
                         "
                       />
+
+                      <span>
+                        Load Team Report
+                      </span>
                     </>
                   )}
                 </Button>

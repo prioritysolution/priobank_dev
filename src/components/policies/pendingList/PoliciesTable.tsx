@@ -12,6 +12,7 @@ import {
   Pencil,
   Printer,
   CheckCircle2,
+  SearchX,
 } from "lucide-react";
 import { useState } from "react";
 import PolicyApproveRejectDialog from "./PolicyApproveRejectDialog";
@@ -115,9 +116,15 @@ const ApproveBtn = ({ onClick }: { onClick: () => void }) => (
 
 // ── Empty state ───────────────────────────────────────────────────────────────
 const EmptyState = ({ search }: { search: string }) => (
-  <div className="flex flex-col items-center justify-center py-20 gap-2 text-slate-400">
-    <span className="text-4xl">🔍</span>
-    <p className="text-sm">
+  <div className="flex flex-col items-center justify-center py-20 gap-2.5 text-slate-400">
+    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-500">
+      {search ? (
+        <SearchX className="h-5 w-5" strokeWidth={2} />
+      ) : (
+        <FileText className="h-5 w-5" strokeWidth={2} />
+      )}
+    </div>
+    <p className="text-sm font-medium text-slate-500">
       {search ? "No policies match your search." : "No pending policies found."}
     </p>
   </div>
@@ -276,7 +283,7 @@ const PoliciesTable = ({
           ) : (
             rows.map((row, i) => (
               <tr
-                key={row.Policy_Id ?? i}
+                key={`pending-${row.Policy_Id ?? "row"}-${i}`}
                 className="group hover:bg-amber-50/50 transition-colors duration-150"
                 style={{ borderLeft: "3px solid transparent" }}
                 onMouseEnter={(e) =>
@@ -517,7 +524,7 @@ const PoliciesTable = ({
 
         {rows.map((row, i) => (
           <div
-            key={row.Policy_Id ?? i}
+            key={`pending-card-${row.Policy_Id ?? "row"}-${i}`}
             className="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm"
             style={{
               animation: "fadeUp 220ms ease both",

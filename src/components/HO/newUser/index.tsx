@@ -119,17 +119,33 @@ const NewUserComponent = ({
     onSubmit({ search: activeSearch || "" }, page.toString());
   }, [page, activeSearch, onSubmit]);
 
+  const rowsWithBranchNames = useMemo(
+    () =>
+      AllUserList.map((user: NewUserRow) => {
+        const branch = operateBranch.find(
+          (item: any) =>
+            String(item.Branch_Id) === String(user.Branch_Id),
+        );
+
+        return {
+          ...user,
+          Branch_Name: branch?.Branch_Name ?? user.Branch_Name,
+        };
+      }),
+    [AllUserList, operateBranch],
+  );
+
   // ── Sort (client-side sort only, search is done server-side) ───────────────────
   const sorted = useMemo(() => {
-    if (!sortKey) return AllUserList;
+    if (!sortKey) return rowsWithBranchNames;
 
-    return [...AllUserList].sort((a: any, b: any) => {
+    return [...rowsWithBranchNames].sort((a: any, b: any) => {
       const aVal = a[sortKey] ?? "";
       const bVal = b[sortKey] ?? "";
       const cmp = String(aVal).localeCompare(String(bVal));
       return sortDir === "asc" ? cmp : -cmp;
     });
-  }, [AllUserList, sortKey, sortDir]);
+  }, [rowsWithBranchNames, sortKey, sortDir]);
 
   const rows = sorted;
 

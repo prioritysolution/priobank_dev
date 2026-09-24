@@ -4,7 +4,7 @@
 //   • Mobile:  card list        (below md)
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { ArrowUpDown, Pencil, Trash2 } from "lucide-react";
+import { ArrowUpDown, Pencil, Trash2, User, SearchX } from "lucide-react";
 
 // ── Employee Data Type ─────────────────────────────────────────────────────────────
 export interface EmployeeRow {
@@ -126,6 +126,7 @@ const COLUMNS = [
   { label: "Name", key: "Name", cls: "min-w-[150px]" },
   { label: "Mobile", key: "Mobile_No", cls: "min-w-[120px]" },
   { label: "Designation", key: "Designation", cls: "min-w-[150px]" },
+  { label: "Branch", key: "Branch_Name", cls: "min-w-[150px]" },
   { label: "Action", key: null, cls: "pr-6 min-w-[120px] text-center" },
 ];
 
@@ -163,10 +164,17 @@ const DeleteBtn = ({ onClick }: { onClick: () => void }) => (
 );
 
 // ── Empty state ───────────────────────────────────────────────────────────────
+// ── Empty state ───────────────────────────────────────────────────────────────
 const EmptyState = ({ search }: { search: string }) => (
-  <div className="flex flex-col items-center justify-center py-20 gap-2 text-slate-400">
-    <span className="text-4xl">👤</span>
-    <p className="text-sm">
+  <div className="flex flex-col items-center justify-center py-20 gap-2.5 text-slate-400">
+    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-500">
+      {search ? (
+        <SearchX className="h-5 w-5" strokeWidth={2} />
+      ) : (
+        <User className="h-5 w-5" strokeWidth={2} />
+      )}
+    </div>
+    <p className="text-sm font-medium text-slate-500">
       {search ? "No employees match your search." : "No employees found."}
     </p>
   </div>
@@ -237,7 +245,7 @@ const EmployeeTable = ({
         <tbody className="divide-y divide-slate-50">
           {rows.length === 0 ? (
             <tr>
-              <td colSpan={5}>
+              <td colSpan={6}>
                 <EmptyState search={search} />
               </td>
             </tr>
@@ -301,6 +309,13 @@ const EmployeeTable = ({
                   </div>
                 </td>
 
+                {/* Branch */}
+                <td className="py-3.5 px-3">
+                  <p className="text-sm font-semibold text-slate-800 truncate max-w-50">
+                    {row.Branch_Name ?? "—"}
+                  </p>
+                </td>
+
                 {/* Action */}
                 <td className="py-3.5 px-3 pr-6">
                   <div className="flex items-center gap-2">
@@ -324,6 +339,7 @@ const EmployeeTable = ({
       // { label: "ID", val: row.Emp_Id.toString(), mono: true, accent: true },
       { label: "Mobile", val: row.Mobile_No, mono: true, accent: false },
       { label: "Email", val: row.Email, mono: false, accent: false },
+      { label: "Branch", val: row.Branch_Name, mono: false, accent: false },
       {
         label: "Joined",
         val: formatDate(row.Joining_Date),

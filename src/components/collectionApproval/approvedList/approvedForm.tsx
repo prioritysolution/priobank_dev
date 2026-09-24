@@ -83,6 +83,7 @@ const ApprovedForm = ({ form, onSubmit }: PendingFormProps) => {
               label="Branch"
               options={OperateBranch}
               optionLabelKey="Branch_Name"
+              optionValueKey="Branch_Id"
               sortValue="Branch_Id"
               isSearch={true}
             />

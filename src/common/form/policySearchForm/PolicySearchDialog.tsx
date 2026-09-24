@@ -21,16 +21,18 @@ interface PolicySearchProps {
   isMemberModalOpen: boolean;
   setIsMemberModalOpen: (open: boolean) => void;
   handleSelectData: (data: PolicyData) => void;
+  searchMode?: "active" | "maturity";
 }
 
 const PolicySearchDialog: FC<PolicySearchProps> = ({
   isMemberModalOpen,
   setIsMemberModalOpen,
   handleSelectData,
+  searchMode = "active",
 }) => {
   const dispatch = useDispatch();
   const { form, onSubmitgetActivePolListApiCall, orgBranchId, loading } =
-    usePolicySearchForm();
+    usePolicySearchForm(searchMode);
 
   // Reset data when dialog opens
   useEffect(() => {
@@ -79,7 +81,9 @@ const PolicySearchDialog: FC<PolicySearchProps> = ({
       >
         <DialogHeader>
           <DialogTitle className="text-center text-lg sm:text-xl lg:text-2xl font-medium">
-            Policy Search
+            {searchMode === "maturity"
+              ? "Maturity Policy Search"
+              : "Policy Search"}
           </DialogTitle>
         </DialogHeader>
 
