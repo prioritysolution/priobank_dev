@@ -108,6 +108,7 @@ interface PolicyUpdateDialogProps {
   policy: any | null;
   onSubmit: (data: any) => void;
   loadingUpdate: boolean;
+  lockAmount?: boolean;
 }
 
 // ── Sub-components ────────────────────────────────────────────────────────────
@@ -157,7 +158,8 @@ export default function PolicyUpdateDialog({
   onClose,
   policy,
   onSubmit,
-  loadingUpdate
+  loadingUpdate,
+  lockAmount = false,
 }: PolicyUpdateDialogProps) {
   const [editEnabled, setEditEnabled] = useState(false);
   const disabled = !editEnabled;
@@ -302,7 +304,7 @@ export default function PolicyUpdateDialog({
       policyDate: data.policyDate,
       policyType: data.policyType,
       plan: data.plan,
-      term: data.term,
+      term: data.duration || data.term,
       roi: data.roi,
       amount: data.amount,
       maturityAmount: data.maturityAmount,
@@ -406,10 +408,33 @@ export default function PolicyUpdateDialog({
     name: "roi",
   });
 
-  const term = useWatch({
+  const plan = useWatch({
     control: form.control,
-    name: "term",
+    name: "plan",
   });
+
+  const applyPlanDetails = (planId: string) => {
+    const selectedPlan = (policyPlan || []).find(
+      (item: any) => String(item.Plan_Id) === String(planId),
+    );
+    if (!selectedPlan) return false;
+    form.setValue(
+      "term",
+      `${selectedPlan.Duration ?? ""} ${selectedPlan.Unit_Name ?? ""}`.trim(),
+    );
+    form.setValue("roi", String(selectedPlan.Interest_Rate ?? ""));
+    form.setValue("duration", String(selectedPlan.Duration ?? ""));
+    return true;
+  };
+
+  useEffect(() => {
+    if (!policy || !plan) return;
+    if (!applyPlanDetails(plan) && (policyPlan || []).length > 0) {
+      form.setValue("term", "");
+      form.setValue("roi", "");
+      form.setValue("duration", "");
+    }
+  }, [plan, policyPlan, policy]);
 
   useEffect(() => {
     if (!memberNo || memberNo.length < 6 || !orgBranchId) return;
@@ -467,7 +492,18 @@ export default function PolicyUpdateDialog({
   // 🔍 AGENT SEARCH
   // =========================
   useEffect(() => {
-    if (!collId || collId.length < 5 || !orgBranchId || !policy) return;
+    if (!policy) return;
+
+    if (!String(collId ?? "").trim()) {
+      lastCollId.current = "";
+      form.setValue("collName", "");
+      form.setValue("collAssocId", "");
+      form.setValue("collMobile", "");
+      form.setValue("collRank", "");
+      return;
+    }
+
+    if (collId.length < 5 || !orgBranchId) return;
 
     // ❌ prevent duplicate calls
     if (lastCollId.current === collId) return;
@@ -477,9 +513,13 @@ export default function PolicyUpdateDialog({
     agentController.current?.abort();
     agentController.current = new AbortController();
 
+    let stale = false;
+    let done = false;
     const fetchAgent = async () => {
       try {
         const res = await getAgentNameApi(collId, orgBranchId.toString());
+        done = true;
+        if (stale) return;
         if (res.data.message === "Success") {
           const data = res.data.details[0];
           form.setValue("collName", data.Name);
@@ -494,7 +534,7 @@ export default function PolicyUpdateDialog({
           form.setValue("collRank", "");
         }
       } catch (err: any) {
-        if (err.name !== "AbortError") {
+        if (!stale && err.name !== "AbortError") {
           console.error("Error fetching agent name:", err);
           form.setValue("collName", "");
           form.setValue("collAssocId", "");
@@ -506,38 +546,72 @@ export default function PolicyUpdateDialog({
 
     fetchAgent();
 
-    return () => agentController.current?.abort();
+    return () => {
+      stale = true;
+      if (!done) lastCollId.current = "";
+      agentController.current?.abort();
+    };
   }, [collId, orgBranchId, policy]);
 
   // =========================
   // 📊 MATURITY CALCULATION
   // =========================
   useEffect(() => {
-    if (!formPolicyType || !amount || !roi || !term || !policy) return;
+    lastMaturityParams.current = "";
+  }, [policy, open]);
 
-    const maturityParams = `${formPolicyType}-${amount}-${roi}-${term}`;
+  useEffect(() => {
+    if (!formPolicyType || !amount || !roi || !duration || !plan || !policy)
+      return;
+
+    // ROI/duration are synced from the plan one render after the plan changes;
+    // wait for that so the stale combination is never sent.
+    const selectedPlan = (policyPlan || []).find(
+      (item: any) => String(item.Plan_Id) === String(plan),
+    );
+    if (
+      !selectedPlan ||
+      String(selectedPlan.Interest_Rate ?? "") !== String(roi) ||
+      String(selectedPlan.Duration ?? "") !== String(duration)
+    )
+      return;
+
+    const maturityParams = `${formPolicyType}-${plan}-${amount}-${roi}-${duration}`;
 
     // ❌ prevent duplicate calls
     if (lastMaturityParams.current === maturityParams) return;
     lastMaturityParams.current = maturityParams;
 
+    const isSavedPlanAndAmount =
+      String(formPolicyType) === String(policy.Type_Cd ?? "") &&
+      String(plan) === String(policy.Plan_Id ?? "") &&
+      String(amount) === String(policy.Policy_Amount ?? "");
+    if (isSavedPlanAndAmount) {
+      form.setValue("maturityAmount", policy.Maturity_Amount ?? "");
+      return;
+    }
+
     // Cancel previous request (for future API enhancement)
     maturityController.current?.abort();
     maturityController.current = new AbortController();
 
+    let stale = false;
     const calculateMaturity = async () => {
       try {
         const res = await calMaturityApi(
           formPolicyType.toString(),
           amount.toString(),
           roi.toString(),
-          term.toString(),
+          duration.toString(),
         );
-        if (res.status === 200) {
+        if (stale) return;
+        if (res.status === 200 && res.data?.message === "Data Found") {
           form.setValue("maturityAmount", res.data.details);
+        } else {
+          form.setValue("maturityAmount", "");
         }
       } catch (err: any) {
-        if (err.name !== "AbortError") {
+        if (!stale && err.name !== "AbortError") {
           console.error("Error calculating maturity:", err);
           form.setValue("maturityAmount", "");
         }
@@ -546,8 +620,11 @@ export default function PolicyUpdateDialog({
 
     calculateMaturity();
 
-    return () => maturityController.current?.abort();
-  }, [formPolicyType, amount, roi, term, policy]);
+    return () => {
+      stale = true;
+      maturityController.current?.abort();
+    };
+  }, [formPolicyType, plan, amount, roi, duration, policy, policyPlan]);
 
   // =========================
   // 📋 INITIAL DATA LOADING
@@ -637,7 +714,10 @@ export default function PolicyUpdateDialog({
               <button
                 type="button"
                 onClick={() => {
-                  if (editEnabled) form.reset();
+                  if (editEnabled) {
+                    form.reset();
+                    applyPlanDetails(form.getValues("plan"));
+                  }
                   setEditEnabled((v) => !v);
                 }}
                 className={`
@@ -810,7 +890,7 @@ export default function PolicyUpdateDialog({
                       label="Amount"
                       type="number"
                       placeholder="Enter amount"
-                      disabled={disabled}
+                      disabled={disabled || lockAmount}
                       isBlurUpdate
                     />
                     <InputField

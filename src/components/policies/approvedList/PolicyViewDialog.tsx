@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSelector } from "react-redux";
 import {
   Dialog,
   DialogContent,
@@ -36,9 +37,10 @@ interface PolicyData {
   Mobile?: string;
   Ref_Code?: string;
   Paid_Data?: string;
-  nom_data?: any[];
-  joint_data?: any[];
+  nom_data?: any[] | string;
+  joint_data?: any[] | string;
   Created_Date?: string;
+  [key: string]: any;
 }
 
 interface PaidDataItem {
@@ -83,6 +85,31 @@ const formatCurrency = (amount?: string | number) => {
     currency: "INR",
     minimumFractionDigits: 2,
   }).format(num);
+};
+
+// List APIs are inconsistent: nominee / joint data may arrive as an array,
+// a JSON string, or under a differently-cased key.
+const toArray = (value: unknown): any[] => {
+  if (Array.isArray(value)) return value;
+  if (typeof value === "string" && value.trim()) {
+    try {
+      const parsed = JSON.parse(value);
+      if (Array.isArray(parsed)) return parsed;
+      return parsed && typeof parsed === "object" ? [parsed] : [];
+    } catch {
+      return [];
+    }
+  }
+  if (value && typeof value === "object") return [value];
+  return [];
+};
+
+const pickList = (source: Record<string, any>, keys: string[]) => {
+  for (const key of keys) {
+    const list = toArray(source?.[key]);
+    if (list.length > 0) return list;
+  }
+  return [];
 };
 
 // ── Sub-components ─────────────────────────────────────────────────────────────
@@ -134,8 +161,20 @@ export default function PolicyViewDialog({
   onGenerateReceipt,
 }: PolicyViewDialogProps) {
   const [activeTab, setActiveTab] = useState<TabKey>("details");
+  const relationData: any[] = useSelector(
+    (state: any) => state.newPolicySlice.relationData,
+  );
 
   if (!policy) return null;
+
+  const getRelationName = (relation?: string | number) => {
+    if (relation === undefined || relation === null || relation === "")
+      return "—";
+    const match = relationData?.find(
+      (r) => String(r.Opt_Code) === String(relation),
+    );
+    return match?.Opt_Description || String(relation);
+  };
 
   const paidData: PaidDataItem[] = (() => {
     try {
@@ -147,6 +186,18 @@ export default function PolicyViewDialog({
       return [];
     }
   })();
+
+  const nomData = pickList(policy, [
+    "nom_data",
+    "Nom_Data",
+    "nomData",
+    "nominee_data",
+  ]);
+  const jointData = pickList(policy, [
+    "joint_data",
+    "Joint_Data",
+    "jointData",
+  ]);
 
   const tabs: { key: TabKey; label: string }[] = [
     { key: "details", label: "Details" },
@@ -420,9 +471,9 @@ export default function PolicyViewDialog({
                   label="Nominee Details"
                   iconColor="text-purple-500"
                 />
-                {policy.nom_data && policy.nom_data.length > 0 ? (
+                {nomData.length > 0 ? (
                   <div className="space-y-3">
-                    {policy.nom_data?.map((nominee: any, index: number) => (
+                    {nomData.map((nominee: any, index: number) => (
                       <div
                         key={index}
                         className="border border-gray-100 rounded-lg p-4 bg-gray-50"
@@ -431,7 +482,7 @@ export default function PolicyViewDialog({
                           <DataField label="Name" value={nominee.Name || "—"} />
                           <DataField
                             label="Relation"
-                            value={nominee.Relation || "—"}
+                            value={getRelationName(nominee.Relation)}
                           />
                           <DataField
                             label="Age"
@@ -457,9 +508,9 @@ export default function PolicyViewDialog({
                   label="Joint Holder Details"
                   iconColor="text-orange-500"
                 />
-                {(policy.joint_data?.length ?? 0) > 0 ? (
+                {jointData.length > 0 ? (
                   <div className="space-y-3">
-                    {policy.joint_data?.map((joint: any, index: number) => (
+                    {jointData.map((joint: any, index: number) => (
                       <div
                         key={index}
                         className="border border-gray-100 rounded-lg p-4 bg-gray-50"
@@ -468,7 +519,7 @@ export default function PolicyViewDialog({
                           <DataField label="Name" value={joint.Name || "—"} />
                           <DataField
                             label="Relation"
-                            value={joint.Relation || "—"}
+                            value={getRelationName(joint.Relation)}
                           />
                           <DataField
                             label="Age"

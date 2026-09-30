@@ -8,7 +8,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { format } from "date-fns";
 import { useSearchParams } from "next/navigation";
-import { policyPlanApi } from "../newPolicy/NewPolicyApi";
+import { getnomRelationApi, policyPlanApi } from "../newPolicy/NewPolicyApi";
+import { setRelationData } from "../newPolicy/NewPolicyReducer";
 import {
   genPolicyReceiptApi,
   getActivepolTypeApi,
@@ -89,6 +90,17 @@ export const useMaturedList = () => {
     }
   }, [dispatch]);
 
+  const getnomRelationApiCall = useCallback(async () => {
+    try {
+      const res = await getnomRelationApi();
+      if (res.status === 200) {
+        dispatch(setRelationData(res.data.details));
+      }
+    } catch {
+      dispatch(setRelationData([]));
+    }
+  }, [dispatch]);
+
   const getMaturedPolListApiCall = useCallback(
     async (
       branchid: string | null,
@@ -158,6 +170,7 @@ export const useMaturedList = () => {
     form,
     onSubmit,
     getActivepolTypeApiCall,
+    getnomRelationApiCall,
     getMaturedPolListApiCall,
     orgBranchId,
     genPolicyReceiptApiCall,

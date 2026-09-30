@@ -58,6 +58,10 @@ interface TeamBusinessComponentProps {
   loadAgentBusiness: (
     agent: any,
   ) => Promise<void> | void;
+
+  onAgentSelect?: (
+    agent: any,
+  ) => void;
 }
 
 /* ============================================================
@@ -236,6 +240,7 @@ const TeamBusinessComponent = ({
   loading,
   detailsLoading,
   loadAgentBusiness,
+  onAgentSelect,
 }: TeamBusinessComponentProps) => {
   const dispatch = useDispatch();
 
@@ -785,6 +790,7 @@ const TeamBusinessComponent = ({
                 form={form}
                 onSubmit={onSubmit}
                 loading={loading}
+                onAgentSelect={onAgentSelect}
               />
             </section>
 

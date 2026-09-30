@@ -50,11 +50,17 @@ const PassBookForm = ({ form, onSubmit }: any) => {
   const { poliDate, lineNo } = form.watch();
 
   const prevPoliDate = useRef(poliDate);
+  /** Last date the user picked here — search / print-log updates keep the saved line no. */
+  const pickedDate = useRef<string | null>(null);
 
   useEffect(() => {
     if (poliDate && !isNaN(new Date(poliDate).getTime())) {
       formMathord.setValue("date", format(new Date(poliDate), "yyyy-MM-dd"));
-      if (prevPoliDate.current && prevPoliDate.current !== poliDate) {
+      const changedByPicker =
+        prevPoliDate.current &&
+        prevPoliDate.current !== poliDate &&
+        poliDate === pickedDate.current;
+      if (changedByPicker) {
         formMathord.setValue("lastSi", "");
       } else {
         formMathord.setValue("lastSi", lineNo);
@@ -67,7 +73,14 @@ const PassBookForm = ({ form, onSubmit }: any) => {
 
   useEffect(() => {
     if (date && !isNaN(new Date(date).getTime())) {
-      form.setValue("poliDate", format(new Date(date), "yyyy-MM-dd"));
+      const next = format(new Date(date), "yyyy-MM-dd");
+      const current = form.getValues("poliDate");
+      const currentYmd =
+        current && !isNaN(new Date(current).getTime())
+          ? format(new Date(current), "yyyy-MM-dd")
+          : "";
+      if (next !== currentYmd) pickedDate.current = next;
+      form.setValue("poliDate", next);
     }
   }, [date, form]);
 

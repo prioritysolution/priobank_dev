@@ -1,5 +1,10 @@
 import { ArrowUpDown, Pencil, CreditCard } from "lucide-react";
-import type { LoanSchemeRow } from "@/src/container/HO/loanScheme/loanSchemeTypes";
+import type {
+  ChargeTypeOption,
+  DuraUnitOption,
+  LoanSchemeRow,
+  LoanTypeOption,
+} from "@/src/container/HO/loanScheme/loanSchemeTypes";
 
 interface LoanSchemeTableProps {
   rows: LoanSchemeRow[];
@@ -10,7 +15,29 @@ interface LoanSchemeTableProps {
   onSort: (key: string) => void;
   onEdit: (row: LoanSchemeRow) => void;
   loading?: boolean;
+  duraUnitOptions?: DuraUnitOption[];
+  loanTypeOptions?: LoanTypeOption[];
+  chargeTypeOptions?: ChargeTypeOption[];
 }
+
+const getOptionLabel = (
+  options: { Opt_Code: number | string; Opt_Description: string }[],
+  code?: string | number | null,
+) => {
+  if (code === null || code === undefined || code === "") return "—";
+  const match = options.find((opt) => String(opt.Opt_Code) === String(code));
+  return match?.Opt_Description || String(code);
+};
+
+const fmtCharge = (
+  amount: string | number | null | undefined,
+  typeLabel: string,
+) => {
+  if (amount === null || amount === undefined || amount === "") return "—";
+  return /percent|%/i.test(typeLabel)
+    ? `${fmtMoney(amount)}%`
+    : `₹ ${fmtMoney(amount)}`;
+};
 
 const fmtMoney = (value?: string | number | null) => {
   if (value === null || value === undefined || value === "") return "—";
@@ -53,7 +80,15 @@ const LoanSchemeTable = ({
   onSort,
   onEdit,
   loading = false,
+  duraUnitOptions = [],
+  loanTypeOptions = [],
+  chargeTypeOptions = [],
 }: LoanSchemeTableProps) => {
+  const chargeTypeLabel = (row: LoanSchemeRow) =>
+    getOptionLabel(chargeTypeOptions, row.Charge_Type);
+  const insuranceTypeLabel = (row: LoanSchemeRow) =>
+    getOptionLabel(chargeTypeOptions, row.Insurance_Charge_Type);
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16 text-sm text-slate-400">
@@ -65,7 +100,7 @@ const LoanSchemeTable = ({
   return (
     <>
       <div className="hidden overflow-x-auto lg:block">
-        <table className="w-full min-w-[1100px] border-collapse text-sm">
+        <table className="w-full min-w-[1200px] border-collapse text-sm">
           <thead>
             <tr className="border-b border-slate-100 bg-slate-50/80">
               <th className="w-12 px-3 py-2.5 pl-5 text-left text-[10.5px] font-semibold uppercase tracking-widest text-slate-400">
@@ -118,7 +153,7 @@ const LoanSchemeTable = ({
               </th>
               <th
                 onClick={() => onSort("Dura_Unit")}
-                className="cursor-pointer px-3 py-2.5 text-right text-[10.5px] font-semibold uppercase tracking-widest text-slate-400 hover:text-slate-600"
+                className="cursor-pointer px-3 py-2.5 text-center text-[10.5px] font-semibold uppercase tracking-widest text-slate-400 hover:text-slate-600"
               >
                 <span className="inline-flex items-center">
                   Dura Unit
@@ -144,6 +179,15 @@ const LoanSchemeTable = ({
                 </span>
               </th>
               <th
+                onClick={() => onSort("Insurance_Charge")}
+                className="cursor-pointer px-3 py-2.5 text-right text-[10.5px] font-semibold uppercase tracking-widest text-slate-400 hover:text-slate-600"
+              >
+                <span className="inline-flex items-center">
+                  Insurance
+                  <SortIcon active={sortKey === "Insurance_Charge"} />
+                </span>
+              </th>
+              <th
                 onClick={() => onSort("Is_Active")}
                 className="cursor-pointer px-3 py-2.5 text-center text-[10.5px] font-semibold uppercase tracking-widest text-slate-400 hover:text-slate-600"
               >
@@ -160,7 +204,7 @@ const LoanSchemeTable = ({
           <tbody className="divide-y divide-slate-50">
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={11}>
+                <td colSpan={12}>
                   <EmptyState />
                 </td>
               </tr>
@@ -190,14 +234,17 @@ const LoanSchemeTable = ({
                     <td className="px-3 py-3.5 text-right font-medium text-slate-700">
                       {row.Max_Duration ?? "—"}
                     </td>
-                    <td className="px-3 py-3.5 text-right font-medium text-slate-700">
-                      {row.Dura_Unit ?? "—"}
+                    <td className="px-3 py-3.5 text-center font-medium text-slate-700">
+                      {getOptionLabel(duraUnitOptions, row.Dura_Unit)}
                     </td>
                     <td className="px-3 py-3.5 text-center font-medium text-slate-700">
-                      {row.Loan_Type ?? "—"}
+                      {getOptionLabel(loanTypeOptions, row.Loan_Type)}
                     </td>
-                    <td className="px-3 py-3.5 text-right font-medium text-slate-700">
-                      ₹ {fmtMoney(row.Charges_Amount)}
+                    <td className="whitespace-nowrap px-3 py-3.5 text-right font-medium text-slate-700">
+                      {fmtCharge(row.Charges_Amount, chargeTypeLabel(row))}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3.5 text-right font-medium text-slate-700">
+                      {fmtCharge(row.Insurance_Charge, insuranceTypeLabel(row))}
                     </td>
                     <td className="px-3 py-3.5 text-center">
                       <span
@@ -295,7 +342,7 @@ const LoanSchemeTable = ({
                     Dura Unit
                   </p>
                   <p className="mt-1 font-semibold text-slate-700">
-                    {row.Dura_Unit ?? "—"}
+                    {getOptionLabel(duraUnitOptions, row.Dura_Unit)}
                   </p>
                 </div>
                 <div className="rounded-lg bg-slate-50 px-3 py-2">
@@ -303,7 +350,7 @@ const LoanSchemeTable = ({
                     Loan Type
                   </p>
                   <p className="mt-1 font-semibold text-slate-700">
-                    {row.Loan_Type ?? "—"}
+                    {getOptionLabel(loanTypeOptions, row.Loan_Type)}
                   </p>
                 </div>
                 <div className="rounded-lg bg-slate-50 px-3 py-2">
@@ -311,7 +358,15 @@ const LoanSchemeTable = ({
                     Charges
                   </p>
                   <p className="mt-1 font-semibold text-slate-700">
-                    ₹ {fmtMoney(row.Charges_Amount)}
+                    {fmtCharge(row.Charges_Amount, chargeTypeLabel(row))}
+                  </p>
+                </div>
+                <div className="rounded-lg bg-slate-50 px-3 py-2">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                    Insurance Charge
+                  </p>
+                  <p className="mt-1 font-semibold text-slate-700">
+                    {fmtCharge(row.Insurance_Charge, insuranceTypeLabel(row))}
                   </p>
                 </div>
                 <div className="rounded-lg bg-slate-50 px-3 py-2">

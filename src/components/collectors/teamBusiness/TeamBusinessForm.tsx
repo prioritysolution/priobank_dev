@@ -25,12 +25,14 @@ interface TeamBusinessFormProps {
   form: any;
   onSubmit: (data: any) => void;
   loading?: boolean;
+  onAgentSelect?: (agent: any) => void;
 }
 
 const TeamBusinessForm = ({
   form,
   onSubmit,
   loading = false,
+  onAgentSelect,
 }: TeamBusinessFormProps) => {
   const [onOpenModal, setonOpenModal] =
     useState(false);
@@ -131,6 +133,7 @@ const TeamBusinessForm = ({
                   onOpenModal={onOpenModal}
                   setonOpenModal={setonOpenModal}
                   isRequired
+                  onSelectAgent={onAgentSelect}
                 />
               </div>
 

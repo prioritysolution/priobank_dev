@@ -206,7 +206,8 @@ import {
   setPolicyReceipt,
 } from "./ApprovedListReducer";
 import { format } from "date-fns";
-import { policyPlanApi } from "../newPolicy/NewPolicyApi";
+import { getnomRelationApi, policyPlanApi } from "../newPolicy/NewPolicyApi";
+import { setRelationData } from "../newPolicy/NewPolicyReducer";
 import { useSearchParams } from "next/navigation";
 import { updatePolicyApi } from "../pendingList/pendingListApi";
 import toast from "react-hot-toast";
@@ -282,6 +283,17 @@ export const useApprovedList = () => {
       dispatch(setActivepolType([]));
     }
   }, []);
+
+  const getnomRelationApiCall = useCallback(async () => {
+    try {
+      const res = await getnomRelationApi();
+      if (res.status === 200) {
+        dispatch(setRelationData(res.data.details));
+      }
+    } catch (error) {
+      dispatch(setRelationData([]));
+    }
+  }, [dispatch]);
 
   const getActivePolListApiCall = useCallback(
     async (
@@ -399,6 +411,7 @@ export const useApprovedList = () => {
     form,
     onSubmit,
     getActivepolTypeApiCall,
+    getnomRelationApiCall,
     getActivePolListApiCall,
     orgBranchId,
     genPolicyReceiptApiCall,

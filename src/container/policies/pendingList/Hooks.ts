@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import * as yup from "yup";
 
 import getCookieData from "@/src/utils/getCookieData";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 // import { getActivePolListApi, getActivepolTypeApi } from "./ApprovedListApi";?
 import { useDispatch } from "react-redux";
 import {
@@ -34,6 +34,7 @@ export const usePendingList = () => {
   const [loading, setLoading] = useState(false);
 
   const [loadingUpdate, setLoadingUpdate] = useState(false);
+  const pendingListRequestSeq = useRef(0);
 
   useEffect(() => {
     if (typeof window !== undefined) {
@@ -116,6 +117,7 @@ export const usePendingList = () => {
       pageno: string,
     ) => {
       // console.log("getPendingListApiCall id=", branchid);
+      const requestId = ++pendingListRequestSeq.current;
       setLoading(true);
 
       try {
@@ -131,16 +133,18 @@ export const usePendingList = () => {
 
         // console.log("res=", res.data);
 
+        if (requestId !== pendingListRequestSeq.current) return;
         if (res.status === 200) {
           dispatch(setPendingListData(res.data.data));
           dispatch(setPendingListPagination(res.data.pagination));
         }
       } catch (error) {
+        if (requestId !== pendingListRequestSeq.current) return;
         console.error("Error fetching pending list:", error);
         dispatch(setPendingListData([]));
         dispatch(setPendingListPagination(null));
       } finally {
-        setLoading(false);
+        if (requestId === pendingListRequestSeq.current) setLoading(false);
       }
     },
     [dispatch],

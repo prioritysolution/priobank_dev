@@ -14,6 +14,17 @@ export const getLoanTypeApi = async () => {
   return await cachedGet(endPoints.getLoanType);
 };
 
+const DURA_UNIT_OPT_GRP_ID = 21;
+const CHARGE_TYPE_OPT_GRP_ID = 27;
+
+export const getDuraUnitApi = async () => {
+  return await cachedGet(endPoints.getApplOptions(DURA_UNIT_OPT_GRP_ID));
+};
+
+export const getChargeTypeApi = async () => {
+  return await cachedGet(endPoints.getApplOptions(CHARGE_TYPE_OPT_GRP_ID));
+};
+
 export const addLoanSchemeApi = async (body: any) => {
   const res = await doPostApiCall({
     url: endPoints.addProdLoan,

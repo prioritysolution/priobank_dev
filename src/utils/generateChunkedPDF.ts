@@ -1525,6 +1525,7 @@ type PDF = {
   rect(x: number, y: number, w: number, h: number, style?: string): void;
   line(x1: number, y1: number, x2: number, y2: number): void;
   save(filename: string): void;
+  getTextWidth(text: string): number;
   internal: { pageSize: { getWidth(): number; getHeight(): number } };
   addImage(
     imageData: string | HTMLImageElement | HTMLCanvasElement | Uint8Array,
@@ -2414,15 +2415,36 @@ function drawAgentSection(
 
   const nameText = `${agent.name.toUpperCase()} (${agent.agent_code}) · ${agent.rank}`;
 
+  const branchName = String(
+    (agent as any).branch_name ??
+      (agent as any).Branch_Name ??
+      (agent as any).branch ??
+      (agent as any).Branch ??
+      "",
+  ).trim();
+
   drawText(
     pdf,
-    trunc(nameText, 70),
+    trunc(nameText, branchName ? 55 : 70),
     MARGIN_X + 4,
     y + 6,
     9,
     [30, 58, 95],
     true,
   );
+
+  if (branchName) {
+    drawText(
+      pdf,
+      `Branch: ${trunc(branchName.toUpperCase(), 30)}`,
+      MARGIN_X + CONTENT_W - 4,
+      y + 6,
+      8,
+      [30, 41, 59],
+      false,
+      "right",
+    );
+  }
 
   pdf.setDrawColor(191, 219, 254);
   pdf.setLineWidth(0.2);
@@ -2975,6 +2997,344 @@ export async function generatePDF(
 // Keep old export name for backward compat — it now delegates to generatePDF
 export { generatePDF as generateChunkedPDF };
 export type { GeneratePDFOptions as ChunkedPDFOptions };
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Collector Payout Voucher PDF
+// Mirrors the Collector Payout preview: agent banner (with branch) followed by
+// Self / Team business summary tables side by side.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface PayoutVoucherPDFOptions {
+  onProgress?: (percent: number) => void;
+  title?: string;
+  baseTitle?: string;
+  orgName?: string;
+  orgAddress?: string;
+  orgEmail?: string;
+}
+
+const PAYOUT_BORDER: [number, number, number] = [203, 213, 225];
+const PAYOUT_HEAD_BG: [number, number, number] = [248, 250, 252];
+const PAYOUT_ROW_EVEN: [number, number, number] = [248, 250, 255];
+const PAYOUT_ROW_ODD: [number, number, number] = [255, 255, 255];
+const PAYOUT_NAVY: [number, number, number] = [30, 58, 95];
+const PAYOUT_TEXT: [number, number, number] = [51, 65, 85];
+const PAYOUT_DARK: [number, number, number] = [30, 41, 59];
+const PAYOUT_GREEN: [number, number, number] = [5, 150, 105];
+const PAYOUT_MUTED: [number, number, number] = [148, 163, 184];
+
+const payoutSum = (rows: any[], key: "amount" | "commission") =>
+  rows.reduce((total, row) => total + (Number(row?.[key]) || 0), 0);
+
+function drawLabelValue(
+  pdf: PDF,
+  label: string,
+  value: string,
+  x: number,
+  y: number,
+  highlight = false,
+): void {
+  drawText(pdf, label, x, y, 8, PAYOUT_DARK, true);
+  pdf.setFontSize(8);
+  pdf.setFont("helvetica", "bold");
+  const labelW = pdf.getTextWidth(label);
+  drawText(
+    pdf,
+    value,
+    x + labelW + 1.2,
+    y,
+    8,
+    highlight ? PAYOUT_GREEN : PAYOUT_DARK,
+    highlight,
+  );
+}
+
+function drawPayoutCell(
+  pdf: PDF,
+  text: string,
+  x: number,
+  y: number,
+  w: number,
+  align: "left" | "right",
+  fill: [number, number, number],
+  color: [number, number, number],
+  bold = false,
+  italic = false,
+): void {
+  drawFilledRect(pdf, x, y, w, ROW_H, fill, PAYOUT_BORDER);
+  const maxChars = Math.max(4, Math.floor(w / 1.7));
+  pdf.setFontSize(7.5);
+  pdf.setFont("helvetica", italic ? "italic" : bold ? "bold" : "normal");
+  pdf.setTextColor(...color);
+  pdf.text(
+    trunc(text, maxChars),
+    align === "right" ? x + w - CELL_PAD : x + CELL_PAD,
+    y + ROW_H - CELL_PAD - 1,
+    align === "right" ? { align: "right" } : undefined,
+  );
+}
+
+function drawPayoutAgentSection(
+  pdf: PDF,
+  agent: any,
+  y: number,
+  onNewPage: () => number,
+): number {
+  const selfRows: any[] = Array.isArray(agent?.self_business_summary)
+    ? agent.self_business_summary
+    : [];
+  const teamRows: any[] = Array.isArray(agent?.team_business_summary)
+    ? agent.team_business_summary
+    : [];
+
+  const selfAmount = payoutSum(selfRows, "amount");
+  const selfCommission = payoutSum(selfRows, "commission");
+  const teamAmount = payoutSum(teamRows, "amount");
+  const teamCommission = payoutSum(teamRows, "commission");
+
+  const grandTotal =
+    agent?.grand_total !== undefined
+      ? Number(agent.grand_total)
+      : Number(agent?.self_business || 0) + Number(agent?.team_business || 0);
+
+  const bannerSelfComm = agent?.self_commission ?? selfCommission;
+  const bannerTeamComm = agent?.team_commission ?? teamCommission;
+  const bannerTotalComm =
+    agent?.total_commission ?? selfCommission + teamCommission;
+
+  const branchName = String(
+    agent?.branch_name ?? agent?.Branch_Name ?? agent?.branch ?? agent?.Branch ?? "",
+  ).trim();
+
+  const BANNER_H = 23;
+  const GAP = 4;
+  const halfW = (CONTENT_W - GAP) / 2;
+  const leftX = MARGIN_X;
+  const rightX = MARGIN_X + halfW + GAP;
+  const colW = [halfW * 0.44, halfW * 0.28, halfW * 0.28];
+
+  // Keep banner + table headers + first rows together
+  if (y + BANNER_H + 8 + ROW_H * 3 > PAGE_H - MARGIN_Y) {
+    pdf.addPage();
+    y = onNewPage();
+  }
+
+  // ── Banner ──
+  drawFilledRect(
+    pdf,
+    MARGIN_X,
+    y,
+    CONTENT_W,
+    BANNER_H,
+    [239, 246, 255],
+    [147, 197, 253],
+  );
+
+  const nameText = `${String(agent?.name ?? "").toUpperCase()} (${
+    agent?.agent_code ?? "-"
+  }) · ${agent?.rank ?? "-"}`;
+
+  drawText(
+    pdf,
+    trunc(nameText, branchName ? 58 : 80),
+    MARGIN_X + 4,
+    y + 6.5,
+    10,
+    PAYOUT_NAVY,
+    true,
+  );
+
+  if (branchName) {
+    pdf.setFontSize(8);
+    pdf.setFont("helvetica", "normal");
+    const branchValue = trunc(branchName.toUpperCase(), 30);
+    const valueW = pdf.getTextWidth(branchValue);
+    const rightEdge = MARGIN_X + CONTENT_W - 4;
+    drawText(pdf, branchValue, rightEdge, y + 6.5, 8, PAYOUT_DARK, false, "right");
+    drawText(
+      pdf,
+      "Branch:",
+      rightEdge - valueW - 1.2,
+      y + 6.5,
+      8,
+      PAYOUT_DARK,
+      true,
+      "right",
+    );
+  }
+
+  pdf.setDrawColor(191, 219, 254);
+  pdf.setLineWidth(0.2);
+  pdf.line(MARGIN_X + 3, y + 9.5, MARGIN_X + CONTENT_W - 3, y + 9.5);
+
+  const c1 = MARGIN_X + 4;
+  const c2 = MARGIN_X + CONTENT_W / 3 + 2;
+  const c3 = MARGIN_X + (CONTENT_W * 2) / 3 + 2;
+
+  drawLabelValue(pdf, "Self Business:", fmt(agent?.self_business), c1, y + 14.5);
+  drawLabelValue(pdf, "Team Business:", fmt(agent?.team_business), c2, y + 14.5);
+  drawLabelValue(pdf, "Grand Total:", fmt(grandTotal), c3, y + 14.5, true);
+
+  drawLabelValue(pdf, "Self Commission:", fmt(bannerSelfComm), c1, y + 19.5);
+  drawLabelValue(pdf, "Team Commission:", fmt(bannerTeamComm), c2, y + 19.5);
+  drawLabelValue(pdf, "Total Commission:", fmt(bannerTotalComm), c3, y + 19.5, true);
+
+  y += BANNER_H + 6;
+
+  // ── Summary tables (side by side) ──
+  const drawTableHeads = (atY: number) => {
+    drawText(pdf, "SELF BUSINESS SUMMARY", leftX, atY, 9, PAYOUT_NAVY, true);
+    drawText(pdf, "TEAM BUSINESS SUMMARY", rightX, atY, 9, PAYOUT_NAVY, true);
+    const headY = atY + 2;
+    for (const baseX of [leftX, rightX]) {
+      drawPayoutCell(pdf, "Plan Name", baseX, headY, colW[0], "left", PAYOUT_HEAD_BG, PAYOUT_NAVY, true);
+      drawPayoutCell(pdf, "Amount", baseX + colW[0], headY, colW[1], "right", PAYOUT_HEAD_BG, PAYOUT_NAVY, true);
+      drawPayoutCell(pdf, "Commission", baseX + colW[0] + colW[1], headY, colW[2], "right", PAYOUT_HEAD_BG, PAYOUT_NAVY, true);
+    }
+    return headY + ROW_H;
+  };
+
+  const drawSideRow = (
+    baseX: number,
+    rows: any[],
+    index: number,
+    atY: number,
+    totals: { amount: number; commission: number },
+    emptyText: string,
+  ) => {
+    if (rows.length === 0) {
+      if (index === 0) {
+        drawFilledRect(pdf, baseX, atY, halfW, ROW_H, PAYOUT_ROW_ODD, PAYOUT_BORDER);
+        pdf.setFontSize(7.5);
+        pdf.setFont("helvetica", "italic");
+        pdf.setTextColor(...PAYOUT_MUTED);
+        pdf.text(emptyText, baseX + halfW / 2, atY + ROW_H - CELL_PAD - 1, {
+          align: "center",
+        });
+      }
+      return;
+    }
+
+    if (index < rows.length) {
+      const row = rows[index];
+      const fill = index % 2 === 0 ? PAYOUT_ROW_EVEN : PAYOUT_ROW_ODD;
+      drawPayoutCell(pdf, String(row?.plan_name ?? "-"), baseX, atY, colW[0], "left", fill, PAYOUT_TEXT);
+      drawPayoutCell(pdf, fmt(row?.amount), baseX + colW[0], atY, colW[1], "right", fill, PAYOUT_TEXT);
+      drawPayoutCell(pdf, fmt(row?.commission), baseX + colW[0] + colW[1], atY, colW[2], "right", fill, PAYOUT_TEXT);
+      return;
+    }
+
+    if (index === rows.length) {
+      drawPayoutCell(pdf, "Total", baseX, atY, colW[0], "left", PAYOUT_ROW_EVEN, PAYOUT_NAVY, true);
+      drawPayoutCell(pdf, fmt(totals.amount), baseX + colW[0], atY, colW[1], "right", PAYOUT_ROW_EVEN, PAYOUT_GREEN, true);
+      drawPayoutCell(pdf, fmt(totals.commission), baseX + colW[0] + colW[1], atY, colW[2], "right", PAYOUT_ROW_EVEN, PAYOUT_GREEN, true);
+    }
+  };
+
+  y = drawTableHeads(y);
+
+  const selfCount = selfRows.length > 0 ? selfRows.length + 1 : 1;
+  const teamCount = teamRows.length > 0 ? teamRows.length + 1 : 1;
+  const rowCount = Math.max(selfCount, teamCount);
+
+  for (let i = 0; i < rowCount; i++) {
+    if (y + ROW_H > PAGE_H - MARGIN_Y) {
+      pdf.addPage();
+      y = drawTableHeads(onNewPage() + 2);
+    }
+
+    drawSideRow(
+      leftX,
+      selfRows,
+      i,
+      y,
+      { amount: selfAmount, commission: selfCommission },
+      "No self business summary",
+    );
+    drawSideRow(
+      rightX,
+      teamRows,
+      i,
+      y,
+      { amount: teamAmount, commission: teamCommission },
+      "No team business summary",
+    );
+
+    y += ROW_H;
+  }
+
+  return y + 8;
+}
+
+export async function generatePayoutVoucherPDF(
+  agents: any[],
+  options: PayoutVoucherPDFOptions = {},
+): Promise<void> {
+  const {
+    onProgress,
+    title = "Collector_Payout_Report",
+    baseTitle = "PAYOUT VOUCHER",
+    orgName = "",
+    orgAddress = "",
+    orgEmail = "",
+  } = options;
+
+  const logoBase64 = await loadLogoBase64();
+  const { default: jsPDF } = await import("jspdf");
+
+  const pdf = new jsPDF({
+    unit: "mm",
+    format: "a4",
+    orientation: "portrait",
+  }) as unknown as PDF;
+
+  const resetPageY = () =>
+    drawPageHeader(
+      pdf,
+      MARGIN_Y,
+      orgName,
+      orgAddress,
+      orgEmail,
+      logoBase64,
+      "",
+      "",
+      baseTitle,
+    );
+
+  let y = resetPageY();
+
+  if (agents.length === 0) {
+    drawText(
+      pdf,
+      "No business details data available.",
+      MARGIN_X + CONTENT_W / 2,
+      y + 10,
+      9,
+      PAYOUT_MUTED,
+      false,
+      "center",
+    );
+  }
+
+  for (let i = 0; i < agents.length; i++) {
+    y = drawPayoutAgentSection(pdf, agents[i], y, resetPageY);
+
+    if (i < agents.length - 1 && y - 4 < PAGE_H - MARGIN_Y) {
+      pdf.setDrawColor(148, 163, 184);
+      pdf.setLineWidth(0.4);
+      pdf.line(MARGIN_X, y - 4, MARGIN_X + CONTENT_W, y - 4);
+      y += 2;
+    }
+
+    onProgress?.(Math.round(((i + 1) / agents.length) * 100));
+
+    if ((i + 1) % 10 === 0) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    }
+  }
+
+  pdf.save(`${title}.pdf`);
+}
 
 
 // ─────────────────────────────────────────────────────────────────────────────

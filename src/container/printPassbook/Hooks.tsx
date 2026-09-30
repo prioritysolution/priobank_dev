@@ -9,8 +9,11 @@ import {
   getConfigApi,
   getOptionsApi,
   getPrintDataApi,
+  getSbPrintDataApi,
+  getSbTransDataApi,
   getTransDataApi,
   pushLogApi,
+  sbPushLogApi,
 } from "./printPassbookApis";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -107,23 +110,35 @@ export const usePrintPassbook = () => {
 
   const poliDate = form.watch("poliDate");
   const prevPoliDate = useRef(poliDate);
+  /** Print position from GetPrintData / PushLog — a date equal to this is not a user edit. */
+  const savedPrintPosition = useRef<{ date: any; sl: any }>({
+    date: "",
+    sl: "",
+  });
 
   useEffect(() => {
     if (prevPoliDate.current && prevPoliDate.current !== poliDate) {
-      form.setValue("Last_Trans_Sl", "");
+      const saved = savedPrintPosition.current;
+      const isSavedDate =
+        !!saved.date && toApiDate(poliDate) === toApiDate(saved.date);
+      form.setValue("Last_Trans_Sl", isSavedDate ? (saved.sl ?? "") : "");
     }
     prevPoliDate.current = poliDate;
   }, [poliDate, form]);
 
-  /** Apply GetPrintData header into form — same for policy and savings (shape matches). */
+  const isSbType = () => String(form.getValues("type")) === "3";
+
+  /** Apply GetPrintData header into form — policy uses Policy_Id, SB/Current uses Account_Id. */
   const applyPrintDataHeader = (detail: any) => {
-    dispatch(setPassbookData(detail));
-    form.setValue("poliId", detail.Policy_Id);
+    const isSb = isSbType();
+    dispatch(setPassbookData(isSb ? { ...detail, Is_Savings: 1 } : detail));
+    form.setValue("poliId", isSb ? detail.Account_Id : detail.Policy_Id);
     form.setValue("Last_Trans_Sl", detail.Last_Trans_Sl);
     const date =
       detail.Last_Trans_Date === null || detail.Last_Trans_Date === undefined
         ? detail.Policy_Date
         : detail.Last_Trans_Date;
+    savedPrintPosition.current = { date, sl: detail.Last_Trans_Sl };
     form.setValue("poliDate", date);
 
     const LNo =
@@ -137,6 +152,7 @@ export const usePrintPassbook = () => {
   };
 
   const clearPrintDataHeader = () => {
+    savedPrintPosition.current = { date: "", sl: "" };
     form.setValue("poliId", "");
     form.setValue("poliDate", "");
     form.setValue("lineNo", "");
@@ -151,14 +167,14 @@ export const usePrintPassbook = () => {
         return;
       }
 
-      // SB / Current — same GetPrintData / GetTransData / PushLog flow via account_no
+      // SB / Current — SBPassbook GetPrintData / GetTransData / PushLog keyed by Account_Id
       if (data.type === "3") {
         const accountNo = String(data.accountNo || "").trim();
         if (!accountNo) {
           toast.error("Please enter account number");
           return;
         }
-        const res = await getPrintDataApi(undefined, accountNo);
+        const res = await getSbPrintDataApi(accountNo);
         if (res.data.message === "Success") {
           applyPrintDataHeader(res.data.details[0]);
         } else {
@@ -220,37 +236,6 @@ export const usePrintPassbook = () => {
     }
   };
 
-  const getTransDataApiCall = async (pol_id: string, date: string) => {
-    const last_sl = form.getValues("Last_Trans_Sl")
-      ? form.getValues("Last_Trans_Sl")
-      : null;
-    try {
-      const res = await getTransDataApi(pol_id, date, last_sl);
-      if (res.data.message === "Success") {
-        dispatch(setInnerData(res.data.details));
-      } else {
-        dispatch(setInnerData([]));
-      }
-    } catch (error) {
-      console.log("getTransData error=", error);
-      dispatch(setInnerData([]));
-    }
-  };
-
-  const handlePassbook = async (data: any) => {
-    const { option, lastSi } = data;
-    try {
-      console.log("handlePassbook=", data);
-      setPrintDialogOpen(true);
-      const selectOption =
-        option === "1" ? "FIRST" : option === "2" ? "INNER" : "TRANS";
-      setShowPage(selectOption);
-      setShowLine(lastSi || "1");
-    } catch (error) {
-      console.log("handlePassbook error=", error);
-    }
-  };
-
   /** Calendar YYYY-MM-DD without timezone shift (policy + savings PushLog). */
   const toApiDate = (value: any) => {
     if (value === null || value === undefined || value === "") return "";
@@ -265,8 +250,107 @@ export const usePrintPassbook = () => {
     return `${y}-${m}-${day}`;
   };
 
+  /** Latest request wins — the auto-load effect and Next can overlap. */
+  const transRequestSeq = useRef(0);
+
+  const getTransDataApiCall = async (
+    pol_id: string,
+    date: string,
+  ): Promise<{ rows: any[]; message: string }> => {
+    const requestId = ++transRequestSeq.current;
+    const last_sl = form.getValues("Last_Trans_Sl")
+      ? form.getValues("Last_Trans_Sl")
+      : null;
+    const apiDate = toApiDate(date) || date;
+    try {
+      const res = isSbType()
+        ? await getSbTransDataApi(pol_id, apiDate, last_sl ?? "")
+        : await getTransDataApi(pol_id, apiDate, last_sl);
+      const message = res?.data?.message;
+      const payload = res?.data?.details ?? res?.data?.Data;
+      const rows =
+        (message === "Success" || message === "Data Found") &&
+        Array.isArray(payload)
+          ? payload
+          : [];
+      if (requestId === transRequestSeq.current) {
+        dispatch(setInnerData(rows));
+      }
+      return {
+        rows,
+        message:
+          typeof payload === "string" ? payload : String(message || ""),
+      };
+    } catch (error: any) {
+      console.log("getTransData error=", error);
+      if (requestId === transRequestSeq.current) {
+        dispatch(setInnerData([]));
+      }
+      return {
+        rows: [],
+        message:
+          error?.response?.data?.details ||
+          error?.response?.data?.message ||
+          "Failed to fetch transaction data",
+      };
+    }
+  };
+
+  const handlePassbook = async (data: any) => {
+    const { option, lastSi } = data;
+    try {
+      console.log("handlePassbook=", data);
+      const selectOption =
+        option === "1" ? "FIRST" : option === "2" ? "INNER" : "TRANS";
+      setShowPage(selectOption);
+      setShowLine(lastSi || "1");
+      setPrintDialogOpen(true);
+
+      if (selectOption === "FIRST") return;
+
+      const isSb = isSbType();
+      const pol_id =
+        form.getValues("poliId") ||
+        (isSb ? passbookData?.Account_Id : passbookData?.Policy_Id);
+      const date =
+        toApiDate(form.getValues("poliDate")) ||
+        toApiDate(passbookData?.Policy_Date);
+      if (!pol_id || !date) {
+        toast.error(
+          isSb
+            ? "Account id or last print date is missing"
+            : "Policy id or last print date is missing",
+        );
+        return;
+      }
+
+      setPrintLoading(true);
+      const { rows, message } = await getTransDataApiCall(
+        String(pol_id),
+        date,
+      );
+      if (rows.length === 0) {
+        const isEmptyResult =
+          !message ||
+          ["Success", "Data Found", "No Data Found"].includes(message);
+        toast.error(
+          isEmptyResult
+            ? "No new approved transactions to print after the last printed entry"
+            : message,
+        );
+      }
+    } catch (error) {
+      console.log("handlePassbook error=", error);
+    } finally {
+      setPrintLoading(false);
+    }
+  };
+
   const pushLogApiCall = async (data: any) => {
-    const polIdRaw = form.getValues("poliId") ?? passbookData?.Policy_Id;
+    const isSb = isSbType();
+    const polIdRaw =
+      form.getValues("poliId") ||
+      (isSb ? passbookData?.Account_Id : passbookData?.Policy_Id);
     const pol_id = Number(polIdRaw);
     const branch_id = Number(orgBranchId);
     const trans_sl = Number(data.trans_sl);
@@ -295,18 +379,12 @@ export const usePrintPassbook = () => {
       return;
     }
 
-    // Same payload for policy + savings; backend routes by pol_id (>= 1000000000 = savings)
-    const payload = {
-      pol_id,
-      date,
-      trans_date,
-      trans_sl,
-      line_no,
-      branch_id,
-    };
+    const logFields = { date, trans_date, trans_sl, line_no, branch_id };
 
     try {
-      const res = await pushLogApi(payload);
+      const res = isSb
+        ? await sbPushLogApi({ account_id: pol_id, ...logFields })
+        : await pushLogApi({ pol_id, ...logFields });
       if (res?.data?.message === "Success") {
         toast.success(
           res.data.details || "Passbook print log saved successfully",
@@ -317,18 +395,16 @@ export const usePrintPassbook = () => {
           res.data.last_line_no !== undefined && res.data.last_line_no !== null
             ? String(Number(res.data.last_line_no) + 1)
             : String(line_no + 1);
-        form.setValue(
-          "Last_Trans_Sl",
+        const nextSl =
           res.data.last_trans_sl !== undefined && res.data.last_trans_sl !== null
             ? res.data.last_trans_sl
-            : trans_sl,
-        );
-        form.setValue(
-          "poliDate",
-          res.data.last_trans_date
-            ? toApiDate(res.data.last_trans_date)
-            : trans_date,
-        );
+            : trans_sl;
+        const nextDate = res.data.last_trans_date
+          ? toApiDate(res.data.last_trans_date)
+          : trans_date;
+        savedPrintPosition.current = { date: nextDate, sl: nextSl };
+        form.setValue("Last_Trans_Sl", nextSl);
+        form.setValue("poliDate", nextDate);
         form.setValue("lineNo", nextLine);
 
         if (passbookData) {

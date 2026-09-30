@@ -34,6 +34,8 @@ export const endPoints = {
 
   addProfile: `${createApi}Org/MemberShip/AddProfile`,
   getRank: `${createApi}Org/MasterSetup/GetRank`,
+  getApplOptions: (optGrpId: string | number) =>
+    `${createApi}Org/MasterSetup/GetApplOptions?Opt_Grp_Id=${encodeURIComponent(String(optGrpId))}`,
   getPlan: `${createApi}Org/MasterSetup/GetPlan`,
   getBusinessRatio: (params?: {
     ratio_id?: string | number;
@@ -151,8 +153,31 @@ export const endPoints = {
   genCollectReceipt: (memid: string) =>
     `${createApi}Org/MemberShip/GenCollectReceipt?mem_id=${memid}`,
 
-  getSelfBusiness: (agent_code: string, from_date: string, to_date: string) =>
-    `${createApi}Org/MemberShip/GetSelfBusiness?agent_code=${agent_code}&frm_date=${from_date}&to_date=${to_date}`,
+  getSelfBusiness: ({
+    assocId,
+    agentCode,
+    fromDate,
+    toDate,
+  }: {
+    assocId?: number | string | null;
+    agentCode?: string;
+    fromDate: string;
+    toDate: string;
+  }) => {
+    const params = new URLSearchParams();
+
+    // agent_code is only a legacy fallback when assoc_id cannot be resolved
+    if (assocId) {
+      params.append("assoc_id", String(assocId));
+    } else if (agentCode) {
+      params.append("agent_code", agentCode);
+    }
+
+    params.append("frm_date", fromDate);
+    params.append("to_date", toDate);
+
+    return `${createApi}Org/MemberShip/GetSelfBusiness?${params.toString()}`;
+  },
 
   teamBusiness: (
     agentCode: string,
@@ -424,6 +449,17 @@ export const endPoints = {
     return `${createApi}Org/ProcessDeposit/Passbook/GetTransData?${qs.toString()}`;
   },
   pushLog: `${createApi}Org/ProcessDeposit/Passbook/PushLog`,
+  sbGetPrintData: (account_no: string) =>
+    `${createApi}Org/ProcessDeposit/SBPassbook/GetPrintData?${new URLSearchParams({ account_no: String(account_no) }).toString()}`,
+  /** `last_sl` is sent empty for a first print. */
+  sbGetTransData: (account_id: string, date: string, last_sl?: string | null) =>
+    `${createApi}Org/ProcessDeposit/SBPassbook/GetTransData?${new URLSearchParams({
+      account_id: String(account_id),
+      date: String(date),
+      last_sl:
+        last_sl === undefined || last_sl === null ? "" : String(last_sl).trim(),
+    }).toString()}`,
+  sbPushLog: `${createApi}Org/ProcessDeposit/SBPassbook/PushLog`,
   getApprvReceipt: (type: string, type_id: string, rec_id: string) =>
     `${createApi}Org/Approvel/GetApprvReceipt?type=${type}&type_id=${type_id}&rec_id=${rec_id}`,
   getProfile: () => `${createApi}Org/User/GetProfile`,
@@ -488,8 +524,22 @@ export const endPoints = {
 
   // /HO/collectorPayout
 
-  getAgentPayoutList: (branch_id: string, search: string, page_no: string) =>
-    `${createApi}Org/MemberShip/GetAgentPayoutList?branch_id=${branch_id}&search=${search}&page_no=${page_no}`,
+  getAgentPayoutList: (
+    branch_id: string,
+    search: string,
+    page_no: string,
+    from_date?: string,
+    to_date?: string,
+  ) => {
+    const params = new URLSearchParams({
+      branch_id,
+      search,
+      page_no,
+    });
+    if (from_date) params.append("from_date", from_date);
+    if (to_date) params.append("to_date", to_date);
+    return `${createApi}Org/MemberShip/GetAgentPayoutList?${params.toString()}`;
+  },
   getPayoutDetails: (assoc_id: string, month: string, year: string) =>
     `${createApi}Org/MemberShip/GetPayoutDetails?assoc_id=${assoc_id}&month=${month}&year=${year}`,
 

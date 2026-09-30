@@ -407,7 +407,7 @@ const PolicyCard = ({
                   fontSize: 12,
                   fontWeight: 600,
                   color: label === "Amount" ? "#059669" : "#334155",
-                  fontFamily: mono ? "ui-monospace, monospace" : undefined,
+                  fontVariantNumeric: mono ? "tabular-nums" : undefined,
                   overflow: "hidden",
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
@@ -584,7 +584,7 @@ const PoliciesTable = ({
                 <td
                   style={{
                     padding: "11px 10px",
-                    fontFamily: "monospace",
+                    fontVariantNumeric: "tabular-nums",
                     color: "#94a3b8",
                     fontSize: 11,
                   }}
@@ -606,7 +606,7 @@ const PoliciesTable = ({
                 <td style={{ padding: "11px 10px" }}>
                   <span
                     style={{
-                      fontFamily: "monospace",
+                      fontVariantNumeric: "tabular-nums",
                       fontSize: 11,
                       color: "#64748b",
                     }}
@@ -624,7 +624,7 @@ const PoliciesTable = ({
                 <td style={{ padding: "11px 10px" }}>
                   <span
                     style={{
-                      fontFamily: "monospace",
+                      fontVariantNumeric: "tabular-nums",
                       fontSize: 11,
                       color: "#64748b",
                     }}
@@ -642,7 +642,7 @@ const PoliciesTable = ({
                 <td style={{ padding: "11px 10px" }}>
                   <span
                     style={{
-                      fontFamily: "monospace",
+                      fontVariantNumeric: "tabular-nums",
                       fontSize: 11,
                       fontWeight: 600,
                       color: "#059669",
@@ -803,6 +803,7 @@ const PoliciesTable = ({
         policy={updatePolicy}
         onSubmit={handleUpdate}
         loadingUpdate={loadingUpdate}
+        lockAmount
       />
     </>
   );

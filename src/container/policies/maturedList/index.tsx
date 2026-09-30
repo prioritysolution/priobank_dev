@@ -14,6 +14,7 @@ function MaturedListContainer() {
     form,
     onSubmit,
     getActivepolTypeApiCall,
+    getnomRelationApiCall,
     getMaturedPolListApiCall,
     orgBranchId,
     genPolicyReceiptApiCall,
@@ -33,6 +34,7 @@ function MaturedListContainer() {
 
   useEffect(() => {
     getActivepolTypeApiCall();
+    getnomRelationApiCall();
   }, []);
 
   useEffect(() => {

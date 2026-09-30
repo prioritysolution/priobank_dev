@@ -5,9 +5,11 @@ export const getAgentPayoutListApi = async (
   branchid: string,
   search: string,
   pageNo: string,
+  fromDate?: string,
+  toDate?: string,
 ) => {
   let data = {
-    url: endPoints.getAgentPayoutList(branchid, search, pageNo),
+    url: endPoints.getAgentPayoutList(branchid, search, pageNo, fromDate, toDate),
   };
   const res = await doGetApiCall(data);
   return res;

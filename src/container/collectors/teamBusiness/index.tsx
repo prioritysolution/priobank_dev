@@ -15,6 +15,7 @@ const TeamBusinessContainer = () => {
     loading,
     detailsLoading,
     loadAgentBusiness,
+    handleAgentSelect,
   } = useTeamBusinessHook();
 
   return (
@@ -24,6 +25,7 @@ const TeamBusinessContainer = () => {
       loading={loading}
       detailsLoading={detailsLoading}
       loadAgentBusiness={loadAgentBusiness}
+      onAgentSelect={handleAgentSelect}
     />
   );
 };

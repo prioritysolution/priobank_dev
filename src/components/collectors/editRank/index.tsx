@@ -2,7 +2,6 @@
 import { Form } from "@/src/components/ui/form";
 import { Textarea } from "@/src/components/ui/textarea";
 import { Badge } from "@/src/components/ui/badge";
-import { Separator } from "@/src/components/ui/separator";
 import { Button } from "@/src/components/ui/button";
 import InputField from "@/src/common/formFields/InputField";
 import {
@@ -172,22 +171,15 @@ const EditRankComponent = ({ form, handleSubmit }: any) => {
                 </div>
               </div>
 
-              <Separator />
-
               {/* Footer */}
-              <div className="flex justify-end ">
+              <div className="mx-6 mt-4 flex flex-col-reverse gap-2 border-t border-border py-4 sm:flex-row sm:justify-end">
                 <Button
                   type="submit"
-                  size="sm"
-                  className={`gap-1.5 py-6 px-6 ${
-                    isDisabledState
-                      ? "bg-gray-400 cursor-not-allowed opacity-50 pointer-events-none"
-                      : "bg-[#6B1E2E] hover:bg-[#5a1826]"
-                  }`}
                   disabled={isDisabledState}
-                  // onClick={handleButtonClick}
+                  className="h-9 w-full gap-2 bg-[#00264D] px-4 text-sm font-semibold text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 >
-                  <Save className="h-3.5 w-3.5" /> {"Update"}
+                  <Save className="h-4 w-4" />
+                  Update
                 </Button>
               </div>
             </form>

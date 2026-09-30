@@ -226,7 +226,7 @@ export function DatePicker<T extends FieldValues>({
   return (
     <div className="grid w-full gap-1.5">
       {label && (
-        <label className="text-[13px] text-[#00264D] tracking-widest font-medium px-1 flex items-center">
+        <label className="text-sm font-medium text-foreground flex items-center">
           {label}
           {isRequired && <span className="text-red-500 ml-1">*</span>}
         </label>

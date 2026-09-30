@@ -117,8 +117,19 @@ const getMonthName = (month: number | string | undefined | null): string => {
   return months[monthNum - 1];
 };
 
+const getAgentBranch = (agent: any): string =>
+  String(
+    agent?.branch_name ??
+      agent?.Branch_Name ??
+      agent?.branch ??
+      agent?.Branch ??
+      "",
+  ).trim();
+
 // ── Agent Section ─────────────────────────────────────────────────────────────
 const AgentSection = ({ agent }: { agent: any }) => {
+  const branchName = getAgentBranch(agent);
+
   const grandTotal = useMemo(
     () =>
       agent.grand_total !== undefined
@@ -195,9 +206,25 @@ const AgentSection = ({ agent }: { agent: any }) => {
             marginBottom: 12,
           }}
         >
-          <div style={{ fontSize: 15, fontWeight: 700, color: "#1e3a5f" }}>
-            <span style={{ textTransform: "uppercase" }}>{agent.name}</span> (
-            {agent.agent_code}) · {agent.rank}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: "4px 12px",
+            }}
+          >
+            <div style={{ fontSize: 15, fontWeight: 700, color: "#1e3a5f" }}>
+              <span style={{ textTransform: "uppercase" }}>{agent.name}</span> (
+              {agent.agent_code}) · {agent.rank}
+            </div>
+            {branchName && (
+              <div style={{ fontSize: 12, color: "#1e293b" }}>
+                <strong>Branch:</strong>{" "}
+                <span style={{ textTransform: "uppercase" }}>{branchName}</span>
+              </div>
+            )}
           </div>
           <div style={{ height: "1px", background: "#bfdbfe" }} />
           <div
@@ -471,21 +498,21 @@ const PreviewReport = ({
     setPrintProgress(0);
     setPrintError(null);
     try {
-      const { generatePDF } = await import("@/src/utils/generateChunkedPDF");
-      await generatePDF(data, {
+      const { generatePayoutVoucherPDF } = await import(
+        "@/src/utils/generateChunkedPDF"
+      );
+      const monthLabel = `${getMonthName(forMonth)} ${forYear || ""}`.trim();
+      await generatePayoutVoucherPDF(data, {
         onProgress: setPrintProgress,
         title: "Collector_Payout_Report",
         orgName: orgName ?? "",
         orgAddress: orgAddress ?? "",
         orgEmail: orgEmail ?? "",
-        fromDate: "",
-        toDate: "",
-        hideDetails: true,
-        baseTitle: `Payout Voucher ${
-          forMonth || forYear
-            ? `(For The month of ${getMonthName(forMonth)} ${forYear || ""})`
-            : ""
-        }`,
+        baseTitle: `PAYOUT VOUCHER ${
+          forMonth || forYear ? `(FOR THE MONTH - ${monthLabel})` : ""
+        }`
+          .trim()
+          .toUpperCase(),
       });
     } catch (err) {
       console.error("PDF generation failed:", err);

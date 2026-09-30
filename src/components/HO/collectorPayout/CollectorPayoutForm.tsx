@@ -73,6 +73,20 @@ const CollectorPayoutForm = ({ form, onSubmit }: PendingFormProps) => {
               label="Search Member"
               placeholder="Enter Keyword"
             />
+            <DatePicker
+              control={form.control}
+              name="fromDate"
+              label="From Date"
+              placeholder="Select from date"
+              disableFuture
+            />
+            <DatePicker
+              control={form.control}
+              name="toDate"
+              label="To Date"
+              placeholder="Select to date"
+              disableFuture
+            />
           </div>
         </div>
       </form>

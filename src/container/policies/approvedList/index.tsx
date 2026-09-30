@@ -91,6 +91,7 @@ function ApprovedListContainer() {
     form,
     onSubmit,
     getActivepolTypeApiCall,
+    getnomRelationApiCall,
     getActivePolListApiCall,
     orgBranchId,
     genPolicyReceiptApiCall,
@@ -112,6 +113,7 @@ function ApprovedListContainer() {
 
   useEffect(() => {
     getActivepolTypeApiCall();
+    getnomRelationApiCall();
   }, []);
 
   useEffect(() => {

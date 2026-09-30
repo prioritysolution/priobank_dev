@@ -8,6 +8,9 @@ export type LoanSchemeRow = {
   Dura_Unit?: string | number;
   Loan_Type?: string | number;
   Charges_Amount?: string | number;
+  Charge_Type?: string | number | null;
+  Insurance_Charge?: string | number | null;
+  Insurance_Charge_Type?: string | number | null;
   Is_Active?: number | string | null;
 };
 
@@ -20,6 +23,9 @@ export type LoanSchemeFormValues = {
   dura_unit: string;
   loan_type: string;
   charges_amount: string;
+  charge_type: string;
+  insurance_charge: string;
+  insurance_charge_type: string;
   is_active: string;
 };
 
@@ -27,3 +33,7 @@ export type LoanTypeOption = {
   Opt_Code: number | string;
   Opt_Description: string;
 };
+
+export type DuraUnitOption = LoanTypeOption;
+
+export type ChargeTypeOption = LoanTypeOption;

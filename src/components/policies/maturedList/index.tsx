@@ -129,9 +129,6 @@ const MaturedListComponent = ({
   return (
     <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
-        .matured-root { font-family: 'Sora', sans-serif; }
-
         .no-scrollbar::-webkit-scrollbar {
           display: none;
         }

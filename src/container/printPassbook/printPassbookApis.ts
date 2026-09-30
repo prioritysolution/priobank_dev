@@ -47,3 +47,29 @@ export const pushLogApi = async (data: any) => {
   });
   return res;
 };
+
+export const getSbPrintDataApi = async (account_no: string) => {
+  const res = await doGetApiCall({
+    url: endPoints.sbGetPrintData(account_no),
+  });
+  return res;
+};
+
+export const getSbTransDataApi = async (
+  account_id: string,
+  date: string,
+  last_sl?: string | null,
+) => {
+  const res = await doGetApiCall({
+    url: endPoints.sbGetTransData(account_id, date, last_sl),
+  });
+  return res;
+};
+
+export const sbPushLogApi = async (data: any) => {
+  const res = await doPostApiCall({
+    url: endPoints.sbPushLog,
+    bodyData: data,
+  });
+  return res;
+};

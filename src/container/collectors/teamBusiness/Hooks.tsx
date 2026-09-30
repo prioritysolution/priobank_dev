@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { useForm, type Resolver } from "react-hook-form";
 
@@ -27,12 +27,16 @@ import {
   setSelectedAgent,
   setDetailsLoading,
   setTeamBusinessError,
+  type GetSelfBusinessResponse,
+  type TeamBusinessData,
+  type TeamBusinessReport,
 } from "./TeamBusinessReducer";
 
 import {
   getSelfBusinessApi,
-  getTeamBusinessApi,
 } from "./TeamBusinessApi";
+
+import { searchAgentApi } from "@/src/common/form/IntroducerSearchForm/IntroducerSearchFormApi";
 
 /* ============================================================
    FORM TYPE
@@ -133,6 +137,71 @@ const formSchema = yup.object({
 });
 
 /* ============================================================
+   RESPONSE HELPERS
+============================================================ */
+
+const normalizeAgentCode = (
+  value: unknown,
+): string =>
+  String(value ?? "")
+    .trim()
+    .toUpperCase();
+
+const toAssocId = (
+  value: unknown,
+): number | null => {
+  const id = Number(value);
+
+  return Number.isFinite(id) && id > 0
+    ? id
+    : null;
+};
+
+const isSelfBusinessSuccess = (
+  response: any,
+): boolean => {
+  const body: GetSelfBusinessResponse | undefined =
+    response?.data;
+
+  return (
+    response?.status === 200 &&
+    body?.message === "Success" &&
+    Boolean(body?.report)
+  );
+};
+
+const toTeamBusinessData = (
+  report: TeamBusinessReport,
+): TeamBusinessData => {
+  const summary = report.total_summary;
+
+  return {
+    ...report,
+
+    agent_code:
+      report.agent?.agent_code ?? "",
+
+    total_summary: {
+      ...summary,
+
+      Self_Business:
+        summary?.self_business ?? 0,
+      Total_Team_Business:
+        summary?.team_business ?? 0,
+      Total_Business:
+        summary?.total_business ?? 0,
+
+      Self_Commission:
+        summary?.self_commission ?? 0,
+      Total_Team_Commission:
+        summary?.team_commission ?? 0,
+      Total_Commission:
+        summary?.total_commission ?? 0,
+    },
+  };
+};
+
+/* ============================================================
    HOOK
 ============================================================ */
 
@@ -152,6 +221,21 @@ export const useTeamBusinessHook = () => {
     detailsLoading,
     setDetailsLoadingState,
   ] = useState(false);
+
+  /*
+   * Agent picked from the Introducer Search dialog.
+   * Only trusted while the typed code still matches it.
+   */
+  const pickedAgentRef = useRef<{
+    agentCode: string;
+    assocId: number;
+  } | null>(null);
+
+  /*
+   * Ignores stale responses when the user clicks
+   * several tree members quickly.
+   */
+  const detailsRequestRef = useRef(0);
 
   /* ==========================================================
      FORM
@@ -206,19 +290,97 @@ export const useTeamBusinessHook = () => {
   };
 
   /* ==========================================================
-     LOAD BUSINESS FOR SELECTED AGENT
-     
-     IMPORTANT:
-     TeamBusinessTree sends the COMPLETE agent object.
+     AGENT PICKED FROM SEARCH DIALOG
+  ========================================================== */
 
-     Example:
+  const handleAgentSelect =
+    useCallback(
+      (agent: any) => {
+        const agentCode =
+          normalizeAgentCode(
+            agent?.Agent_Code,
+          );
 
-     loadAgentBusiness({
-       assoc_id: 147,
-       agent_code: "CL161",
-       name: "GOUTAMI BURMAN",
-       ...
-     })
+        const assocId =
+          toAssocId(
+            agent?.Assoc_Id,
+          );
+
+        pickedAgentRef.current =
+          agentCode && assocId
+            ? { agentCode, assocId }
+            : null;
+      },
+      [],
+    );
+
+  /* ==========================================================
+     RESOLVE ASSOC_ID FOR TYPED AGENT CODE
+
+     1. Agent picked from the dialog → its Assoc_Id
+     2. Otherwise exact Agent_Code match via SearchAgent
+     3. Otherwise null → API falls back to agent_code
+  ========================================================== */
+
+  const resolveAssocId = async (
+    agentCode: string,
+  ): Promise<number | null> => {
+    const picked =
+      pickedAgentRef.current;
+
+    if (
+      picked &&
+      picked.agentCode === agentCode
+    ) {
+      return picked.assocId;
+    }
+
+    try {
+      const response =
+        await searchAgentApi(
+          encodeURIComponent(agentCode),
+          "1",
+        );
+
+      const rows: any[] =
+        Array.isArray(response?.data?.data)
+          ? response.data.data
+          : [];
+
+      const match = rows.find(
+        (row) =>
+          normalizeAgentCode(
+            row?.Agent_Code,
+          ) === agentCode,
+      );
+
+      const assocId =
+        toAssocId(match?.Assoc_Id);
+
+      if (assocId) {
+        pickedAgentRef.current = {
+          agentCode,
+          assocId,
+        };
+      }
+
+      return assocId;
+    } catch (error) {
+      console.error(
+        "TEAM BUSINESS ASSOC_ID LOOKUP ERROR:",
+        error,
+      );
+
+      return null;
+    }
+  };
+
+  /* ==========================================================
+     LOAD BUSINESS FOR SELECTED AGENT (drill-down)
+
+     TeamBusinessTree sends the COMPLETE node object.
+     GetSelfBusiness is called with that node's assoc_id and
+     only its `report` is used; the loaded tree stays as is.
   ========================================================== */
 
   const loadAgentBusiness =
@@ -230,12 +392,15 @@ export const useTeamBusinessHook = () => {
            Validate selected agent
         ------------------------------------------------------ */
 
-        const normalizedAgentCode =
-          agent?.agent_code
-            ?.trim()
-            ?.toUpperCase();
+        const assocId =
+          toAssocId(agent?.assoc_id);
 
-        if (!normalizedAgentCode) {
+        const agentCode =
+          normalizeAgentCode(
+            agent?.agent_code,
+          );
+
+        if (!assocId && !agentCode) {
           toast.error(
             "Invalid agent selected",
           );
@@ -247,15 +412,12 @@ export const useTeamBusinessHook = () => {
            Get CURRENT reporting dates from form
         ------------------------------------------------------ */
 
-        const formValues =
-          form.getValues();
-
         const {
           fromDate,
           toDate,
         } =
           getFormattedDates(
-            formValues,
+            form.getValues(),
           );
 
         if (
@@ -273,6 +435,9 @@ export const useTeamBusinessHook = () => {
            Start loading
         ------------------------------------------------------ */
 
+        const requestId =
+          ++detailsRequestRef.current;
+
         setDetailsLoadingState(
           true,
         );
@@ -282,18 +447,9 @@ export const useTeamBusinessHook = () => {
         );
 
         /*
-         * Clear old selected agent
-         * business immediately.
-         *
-         * This prevents:
-         *
-         * Agent A selected
-         * ↓
-         * Agent B clicked
-         * ↓
-         * Agent A details still showing
+         * Clear the previous agent's business immediately so
+         * Agent A's details never show while Agent B loads.
          */
-
         dispatch(
           clearSelectedAgentBusiness(),
         );
@@ -303,52 +459,38 @@ export const useTeamBusinessHook = () => {
         );
 
         try {
-          /* ====================================================
-             TEAM BUSINESS API
-             
-             GET:
-             /api/Org/FinancialReporting/TeamBusiness
-             
-             Parameters:
-             agent_code
-             from_date
-             to_date
-          ==================================================== */
-
-          console.log(
-            "Loading Team Business:",
-            {
-              agentCode:
-                normalizedAgentCode,
-              fromDate,
-              toDate,
-            },
-          );
-
           const response =
-            await getTeamBusinessApi(
-              normalizedAgentCode,
+            await getSelfBusinessApi({
+              assocId,
+              agentCode,
               fromDate,
               toDate,
-            );
+            });
 
-          console.log(
-            "TEAM BUSINESS DETAILS RESPONSE:",
-            response,
-          );
+          if (
+            requestId !==
+            detailsRequestRef.current
+          ) {
+            return;
+          }
 
           /* ====================================================
              SUCCESS
           ==================================================== */
 
           if (
-            response?.status === 200 &&
-            response?.data?.status === true &&
-            response?.data?.data
+            isSelfBusinessSuccess(
+              response,
+            )
           ) {
+            const body =
+              response.data as unknown as GetSelfBusinessResponse;
+
             dispatch(
               setSelectedAgentBusiness(
-                response.data.data,
+                toTeamBusinessData(
+                  body.report as TeamBusinessReport,
+                ),
               ),
             );
 
@@ -377,17 +519,21 @@ export const useTeamBusinessHook = () => {
 
           toast.error(message);
         } catch (error: any) {
+          if (
+            requestId !==
+            detailsRequestRef.current
+          ) {
+            return;
+          }
+
           console.error(
             "TEAM BUSINESS DETAILS ERROR:",
             error,
           );
 
-          const backendMessage =
-            error?.response?.data
-              ?.message;
-
           const message =
-            backendMessage ||
+            error?.response?.data
+              ?.message ||
             "Unable to load business details. Please try again.";
 
           dispatch(
@@ -398,29 +544,29 @@ export const useTeamBusinessHook = () => {
 
           toast.error(message);
         } finally {
-          setDetailsLoadingState(
-            false,
-          );
+          if (
+            requestId ===
+            detailsRequestRef.current
+          ) {
+            setDetailsLoadingState(
+              false,
+            );
 
-          dispatch(
-            setDetailsLoading(false),
-          );
+            dispatch(
+              setDetailsLoading(false),
+            );
+          }
         }
       },
       [dispatch, form],
     );
 
   /* ==========================================================
-     INITIAL TREE LOAD
-     
-     getSelfBusinessApi()
-     --------------------
-     ONLY responsible for hierarchy.
+     INITIAL LOAD
 
-     getTeamBusinessApi()
-     --------------------
-     Responsible for selected
-     agent's business details.
+     One GetSelfBusiness call returns:
+       data[0] → searched agent + full downline (tree)
+       report  → summaries, own policies, totals
   ========================================================== */
 
   const onSubmit = async (
@@ -434,9 +580,9 @@ export const useTeamBusinessHook = () => {
       ====================================================== */
 
       const agentCode =
-        data.agentCode
-          ?.trim()
-          .toUpperCase();
+        normalizeAgentCode(
+          data.agentCode,
+        );
 
       if (!agentCode) {
         toast.error(
@@ -512,71 +658,49 @@ export const useTeamBusinessHook = () => {
          CLEAR OLD REPORT
       ====================================================== */
 
+      detailsRequestRef.current += 1;
+
       dispatch(
         clearTeamBusinessData(),
       );
 
       /* ======================================================
-         LOAD HIERARCHY
-         
-         IMPORTANT:
-         This API is ONLY for the tree.
+         LOAD TREE + REPORT
       ====================================================== */
 
-      console.log(
-        "Loading Team Business Tree:",
-        {
+      const assocId =
+        await resolveAssocId(
           agentCode,
-          fromDate,
-          toDate,
-        },
-      );
-
-      const treeResponse =
-        await getSelfBusinessApi(
-          agentCode,
-          fromDate,
-          toDate,
         );
 
-      console.log(
-        "TEAM BUSINESS TREE RESPONSE:",
-        treeResponse,
-      );
-
-      /* ======================================================
-         VALIDATE TREE RESPONSE
-      ====================================================== */
+      const response =
+        await getSelfBusinessApi({
+          assocId,
+          agentCode,
+          fromDate,
+          toDate,
+        });
 
       if (
-        treeResponse?.status !==
-          200 ||
-        treeResponse?.data
-          ?.message !==
-          "Success"
+        !isSelfBusinessSuccess(
+          response,
+        )
       ) {
-        const message =
-          treeResponse?.data
-            ?.message ||
-          "Unable to load team hierarchy";
-
-        toast.error(message);
+        toast.error(
+          response?.data?.message ||
+            "Unable to load Team Business",
+        );
 
         return;
       }
 
-      /* ======================================================
-         EXTRACT TREE
-      ====================================================== */
-
-      const result =
-        treeResponse?.data
-          ?.data;
+      const body =
+        response.data as unknown as GetSelfBusinessResponse;
 
       const root =
-        Array.isArray(result)
-          ? result[0]
-          : result;
+        Array.isArray(body.data)
+          ? body.data[0]
+          : null;
 
       if (!root) {
         toast.error(
@@ -587,7 +711,7 @@ export const useTeamBusinessHook = () => {
       }
 
       /* ======================================================
-         SAVE TREE
+         SAVE TREE + ROOT BUSINESS
       ====================================================== */
 
       dispatch(
@@ -595,23 +719,15 @@ export const useTeamBusinessHook = () => {
       );
 
       dispatch(
-        setSelectedAgent(root),
+        setSelectedAgentBusiness(
+          toTeamBusinessData(
+            body.report as TeamBusinessReport,
+          ),
+        ),
       );
 
-      /* ======================================================
-         LOAD ROOT BUSINESS
-         
-         IMPORTANT:
-         Pass the ROOT NODE.
-         
-         loadAgentBusiness()
-         extracts:
-         
-         root.agent_code
-      ====================================================== */
-
-      await loadAgentBusiness(
-        root,
+      dispatch(
+        setSelectedAgent(root),
       );
 
       toast.success(
@@ -627,12 +743,9 @@ export const useTeamBusinessHook = () => {
         clearTeamBusinessData(),
       );
 
-      const backendMessage =
-        error?.response?.data
-          ?.message;
-
       toast.error(
-        backendMessage ||
+        error?.response?.data
+          ?.message ||
           "Unable to load Team Business. Please try again.",
       );
     } finally {
@@ -654,5 +767,7 @@ export const useTeamBusinessHook = () => {
     detailsLoading,
 
     loadAgentBusiness,
+
+    handleAgentSelect,
   };
 };

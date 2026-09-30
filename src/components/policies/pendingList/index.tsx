@@ -48,7 +48,7 @@ const PendingListComponent = ({
   const [page, setPage] = useState(1);
   const [sortKey, setSortKey] = useState("Created_Date");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
-  const skipPageFetchRef = useRef(true);
+  const lastFetchedPageRef = useRef(page);
 
   const raw: any[] = useSelector(
     (state: any) => state?.pendingListSlice?.pendingListData || [],
@@ -86,10 +86,8 @@ const PendingListComponent = ({
 
   // Fetch data when page changes (skip first mount — container default load handles it)
   useEffect(() => {
-    if (skipPageFetchRef.current) {
-      skipPageFetchRef.current = false;
-      return;
-    }
+    if (lastFetchedPageRef.current === page) return;
+    lastFetchedPageRef.current = page;
 
     const { formDate, toDate, policyType, plan, branch } = form.getValues();
 
@@ -135,15 +133,11 @@ const PendingListComponent = ({
   return (
     <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
-        .pending-root { font-family: 'Sora', sans-serif; }
-
         .search-input {
           padding: 8px 12px 8px 36px;
           border: 1.5px solid #e2e8f0;
           border-radius: 10px;
           font-size: 13px;
-          font-family: 'Sora', sans-serif;
           color: #1e293b;
           background: #fafafa;
           outline: none;

@@ -12,15 +12,18 @@ const IntroducerSearchFormInput = ({
   onOpenModal,
   setonOpenModal,
   isRequired = false,
+  onSelectAgent,
 }: {
   formMethod: any;
   name: string;
   onOpenModal: boolean;
   setonOpenModal: (value: boolean) => void;
   isRequired?: boolean;
+  onSelectAgent?: (data: any) => void;
 }) => {
   const handleSelectData = (data: any) => {
     formMethod.setValue(name, data.Agent_Code);
+    onSelectAgent?.(data);
     setonOpenModal(false);
   };
 

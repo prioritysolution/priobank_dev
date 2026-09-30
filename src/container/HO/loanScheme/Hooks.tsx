@@ -8,17 +8,21 @@ import { useCallback, useEffect } from "react";
 import toast from "react-hot-toast";
 import {
   addLoanSchemeApi,
+  getChargeTypeApi,
+  getDuraUnitApi,
   getLoanSchemeListApi,
   getLoanTypeApi,
   updateLoanSchemeApi,
 } from "./loanSchemeApis";
 import {
   clearLoanSchemeData,
+  setChargeTypeOptions,
+  setDuraUnitOptions,
   setLoading,
   setLoanTypeOptions,
   setSchemeList,
 } from "./loanSchemeReducer";
-import type { LoanSchemeFormValues } from "./loanSchemeTypes";
+import type { LoanSchemeFormValues, LoanTypeOption as ApplOption } from "./loanSchemeTypes";
 
 const defaultValues: LoanSchemeFormValues = {
   prod_name: "",
@@ -29,6 +33,9 @@ const defaultValues: LoanSchemeFormValues = {
   dura_unit: "",
   loan_type: "",
   charges_amount: "",
+  charge_type: "",
+  insurance_charge: "",
+  insurance_charge_type: "",
   is_active: "1",
 };
 
@@ -36,6 +43,36 @@ const toNumberOrNull = (value: any) => {
   if (value === null || value === undefined || value === "") return null;
   const num = Number(value);
   return Number.isNaN(num) ? null : num;
+};
+
+const toApplOption = (row: any): ApplOption => ({
+  Opt_Code: row?.Opt_Code ?? row?.opt_code ?? row?.Opt_Id ?? row?.opt_id ?? "",
+  Opt_Description:
+    row?.Opt_Description ??
+    row?.opt_description ??
+    row?.Opt_Desc ??
+    row?.Opt_Name ??
+    String(row?.Opt_Code ?? ""),
+});
+
+const parseApplOptions = (
+  result: PromiseSettledResult<any>,
+  errorMessage: string,
+): ApplOption[] => {
+  if (result.status === "rejected") {
+    toast.error(
+      result.reason?.response?.data?.details ||
+        result.reason?.response?.data?.message ||
+        errorMessage,
+    );
+    return [];
+  }
+
+  if (result.value?.status !== 200) return [];
+
+  const res = result.value.data;
+  const rows = res?.details || res?.Data || res?.data || [];
+  return Array.isArray(rows) ? rows.map(toApplOption) : [];
 };
 
 export const useLoanSchemeHook = () => {
@@ -50,6 +87,9 @@ export const useLoanSchemeHook = () => {
     dura_unit: yup.string().required("Duration unit is required"),
     loan_type: yup.string().required("Loan type is required"),
     charges_amount: yup.string().required("Charges amount is required"),
+    charge_type: yup.string().required("Charge type is required"),
+    insurance_charge: yup.string().nullable().notRequired(),
+    insurance_charge_type: yup.string().nullable().notRequired(),
     is_active: yup.string().required("Status is required"),
   });
 
@@ -64,10 +104,13 @@ export const useLoanSchemeHook = () => {
     const load = async () => {
       try {
         dispatch(setLoading(true));
-        const [schemeRes, loanTypeRes] = await Promise.allSettled([
-          getLoanSchemeListApi(),
-          getLoanTypeApi(),
-        ]);
+        const [schemeRes, loanTypeRes, duraUnitRes, chargeTypeRes] =
+          await Promise.allSettled([
+            getLoanSchemeListApi(),
+            getLoanTypeApi(),
+            getDuraUnitApi(),
+            getChargeTypeApi(),
+          ]);
 
         if (cancelled) return;
 
@@ -99,6 +142,18 @@ export const useLoanSchemeHook = () => {
             );
           }
         }
+
+        dispatch(
+          setDuraUnitOptions(
+            parseApplOptions(duraUnitRes, "Failed to load duration units"),
+          ),
+        );
+
+        dispatch(
+          setChargeTypeOptions(
+            parseApplOptions(chargeTypeRes, "Failed to load charge types"),
+          ),
+        );
       } finally {
         if (!cancelled) dispatch(setLoading(false));
       }
@@ -143,6 +198,9 @@ export const useLoanSchemeHook = () => {
       dura_unit: toNumberOrNull(data.dura_unit),
       loan_type: toNumberOrNull(data.loan_type),
       charges_amount: toNumberOrNull(data.charges_amount),
+      charge_type: toNumberOrNull(data.charge_type),
+      insurance_charge: toNumberOrNull(data.insurance_charge),
+      insurance_charge_type: toNumberOrNull(data.insurance_charge_type),
       is_active: toNumberOrNull(data.is_active) ?? 1,
     };
 

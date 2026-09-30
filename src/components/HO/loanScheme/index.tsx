@@ -39,8 +39,14 @@ const emptyFormValues: LoanSchemeFormValues = {
   dura_unit: "",
   loan_type: "",
   charges_amount: "",
+  charge_type: "",
+  insurance_charge: "",
+  insurance_charge_type: "",
   is_active: "1",
 };
+
+const toFormString = (value: unknown) =>
+  value === null || value === undefined ? "" : String(value);
 
 const LoanSchemeComponent = ({
   form,
@@ -59,6 +65,12 @@ const LoanSchemeComponent = ({
   );
   const loanTypeOptions = useSelector(
     (state: any) => state.loanSchemeSlice?.loanTypeOptions || [],
+  );
+  const duraUnitOptions = useSelector(
+    (state: any) => state.loanSchemeSlice?.duraUnitOptions || [],
+  );
+  const chargeTypeOptions = useSelector(
+    (state: any) => state.loanSchemeSlice?.chargeTypeOptions || [],
   );
   const loading = useSelector(
     (state: any) => state.loanSchemeSlice?.loading || false,
@@ -100,6 +112,9 @@ const LoanSchemeComponent = ({
           selectedRow.Charges_Amount !== undefined
             ? String(selectedRow.Charges_Amount)
             : "",
+        charge_type: toFormString(selectedRow.Charge_Type),
+        insurance_charge: toFormString(selectedRow.Insurance_Charge),
+        insurance_charge_type: toFormString(selectedRow.Insurance_Charge_Type),
         is_active:
           selectedRow.Is_Active === 0 || selectedRow.Is_Active === "0"
             ? "0"
@@ -205,6 +220,9 @@ const LoanSchemeComponent = ({
               onSort={handleSort}
               onEdit={handleEdit}
               loading={loading}
+              duraUnitOptions={duraUnitOptions}
+              loanTypeOptions={loanTypeOptions}
+              chargeTypeOptions={chargeTypeOptions}
             />
 
             {sortedRows.length > PAGE_SIZE && (
@@ -310,12 +328,15 @@ const LoanSchemeComponent = ({
                     isRequired
                   />
 
-                  <InputField
+                  <DropdownField
                     control={form.control}
                     name="dura_unit"
                     label="Duration Unit"
-                    placeholder="Enter duration unit"
-                    type="number"
+                    options={duraUnitOptions}
+                    optionLabelKey="Opt_Description"
+                    optionValueKey="Opt_Code"
+                    sortValue="Opt_Code"
+                    isSearch
                     isRequired
                   />
 
@@ -338,6 +359,37 @@ const LoanSchemeComponent = ({
                     placeholder="Enter charges amount"
                     type="number"
                     isRequired
+                  />
+
+                  <DropdownField
+                    control={form.control}
+                    name="charge_type"
+                    label="Charge Type"
+                    options={chargeTypeOptions}
+                    optionLabelKey="Opt_Description"
+                    optionValueKey="Opt_Code"
+                    sortValue="Opt_Code"
+                    isSearch
+                    isRequired
+                  />
+
+                  <InputField
+                    control={form.control}
+                    name="insurance_charge"
+                    label="Insurance Charge"
+                    placeholder="Enter insurance charge"
+                    type="number"
+                  />
+
+                  <DropdownField
+                    control={form.control}
+                    name="insurance_charge_type"
+                    label="Insurance Charge Type"
+                    options={chargeTypeOptions}
+                    optionLabelKey="Opt_Description"
+                    optionValueKey="Opt_Code"
+                    sortValue="Opt_Code"
+                    isSearch
                   />
 
                   <div className="sm:col-span-2">
