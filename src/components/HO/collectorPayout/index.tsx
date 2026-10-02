@@ -78,14 +78,14 @@ const CollectorPayoutComponent = ({
 
   // Fetch data when page changes
   useEffect(() => {
-    const { branchId, search: searchVal, fromDate, toDate } = form.getValues();
+    const { branchId, search: searchVal, forMonth, forYear } = form.getValues();
 
     onSubmit(
       {
         branchId: branchId || "",
         search: searchVal || "",
-        fromDate: fromDate || "",
-        toDate: toDate || "",
+        forMonth: forMonth || "",
+        forYear: forYear || "",
       },
       page.toString(),
     );

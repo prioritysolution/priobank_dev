@@ -9,6 +9,7 @@ export const getActivePolListApi = async (
   type: string,
   plan: string,
   page_no: string,
+  exclude_matured: boolean = false,
 ) => {
   let data = {
     url: endPoints.getActivePolList(
@@ -19,6 +20,7 @@ export const getActivePolListApi = async (
       type,
       plan,
       page_no,
+      exclude_matured,
     ),
   };
   const res = await doGetApiCall(data);

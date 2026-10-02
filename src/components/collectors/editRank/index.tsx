@@ -1,17 +1,10 @@
 "use client";
 import { Form } from "@/src/components/ui/form";
-import { Textarea } from "@/src/components/ui/textarea";
 import { Badge } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
 import InputField from "@/src/common/formFields/InputField";
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/src/components/ui/form";
-import { User, Phone, Star, Hash, MessageSquare, Save } from "lucide-react";
+import TextareaField from "@/src/common/formFields/TextareaField";
+import { Save } from "lucide-react";
 import { ScrollArea } from "@/src/components/ui/scroll-area";
 import { PageHeader } from "@/src/components/shared";
 import { useSelector } from "react-redux";
@@ -93,7 +86,6 @@ const EditRankComponent = ({ form, handleSubmit }: any) => {
                     name="collName"
                     label="Collector Name"
                     placeholder="Enter collector name"
-                    startContent={<User className="h-3.5 w-3.5" />}
                     disabled
                   />
                   <InputField
@@ -101,7 +93,6 @@ const EditRankComponent = ({ form, handleSubmit }: any) => {
                     name="mobile"
                     label="Mobile No"
                     placeholder="Enter mobile number"
-                    startContent={<Phone className="h-3.5 w-3.5" />}
                     disabled
                   />
                   <InputField
@@ -109,7 +100,6 @@ const EditRankComponent = ({ form, handleSubmit }: any) => {
                     name="rank"
                     label="Rank"
                     placeholder="Enter rank"
-                    startContent={<Star className="h-3.5 w-3.5" />}
                     disabled
                   />
                   <InputField
@@ -117,7 +107,6 @@ const EditRankComponent = ({ form, handleSubmit }: any) => {
                     name="refId"
                     label="Reference ID"
                     placeholder="Enter reference ID"
-                    startContent={<Hash className="h-3.5 w-3.5" />}
                     disabled
                   />
                   <InputField
@@ -125,7 +114,6 @@ const EditRankComponent = ({ form, handleSubmit }: any) => {
                     name="refName"
                     label="Reference Name"
                     placeholder="Enter reference name"
-                    startContent={<User className="h-3.5 w-3.5" />}
                     disabled
                   />
                   <InputField
@@ -133,7 +121,6 @@ const EditRankComponent = ({ form, handleSubmit }: any) => {
                     name="refRank"
                     label="Reference Rank"
                     placeholder="Enter reference rank"
-                    startContent={<Star className="h-3.5 w-3.5" />}
                     disabled
                   />
 
@@ -149,24 +136,12 @@ const EditRankComponent = ({ form, handleSubmit }: any) => {
                     sortValue="Rank_Id"
                   />
 
-                  <FormField
+                  <TextareaField
                     control={form.control}
                     name="remarks"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-[13px] font-medium text-[#00264D] flex items-center gap-1.5 uppercase tracking-wide">
-                          <MessageSquare className="h-3 w-3" /> Remarks
-                        </FormLabel>
-                        <FormControl>
-                          <Textarea
-                            placeholder="Enter any remarks or notes"
-                            rows={3}
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
+                    label="Remarks"
+                    placeholder="Enter any remarks or notes"
+                    rows={3}
                   />
                 </div>
               </div>

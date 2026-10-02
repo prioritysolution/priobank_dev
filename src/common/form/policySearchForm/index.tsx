@@ -6,7 +6,7 @@ import { IoSearch } from "react-icons/io5";
 import MemberSearchDialog from "./PolicySearchDialog";
 // import { useMemberSearchForm } from "./Hooks";
 import InputField from "@/src/common/formFields/InputField";
-import { usePolicySearchForm } from "./Hooks";
+import { PolicySearchMode, usePolicySearchForm } from "./Hooks";
 
 const PolicySearchFormInput = ({
   formMethod,
@@ -21,7 +21,7 @@ const PolicySearchFormInput = ({
   onOpenModal: boolean;
   setonOpenModal: (value: boolean) => void;
   isRequired?: boolean;
-  searchMode?: "active" | "maturity";
+  searchMode?: PolicySearchMode;
 }) => {
   const handleSelectData = (data: any) => {
     formMethod.setValue(name, data.Policy_No);

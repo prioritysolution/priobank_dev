@@ -23,7 +23,28 @@ import {
   setPolicyType,
 } from "./PolicySearchFormReducer";
 
-export type PolicySearchMode = "active" | "maturity";
+// "installment" = active policies whose Maturity_Date has not passed yet.
+export type PolicySearchMode = "active" | "maturity" | "installment";
+
+// Accepts "yyyy-MM-dd", "yyyy-MM-ddTHH:mm:ss", "dd-MM-yyyy" or "dd/MM/yyyy".
+// Builds a local-noon Date so the calendar day never shifts with timezone.
+const parseCalendarDate = (value: unknown): Date | null => {
+  if (!value || typeof value !== "string") return null;
+  const raw = value.trim();
+  let m = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (m) return new Date(+m[1], +m[2] - 1, +m[3], 12);
+  m = raw.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+  if (m) return new Date(+m[3], +m[2] - 1, +m[1], 12);
+  return null;
+};
+
+export const isMaturityPassed = (maturityDate: unknown): boolean => {
+  const date = parseCalendarDate(maturityDate);
+  if (!date) return false;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+  return date.getTime() < today.getTime();
+};
 
 export const usePolicySearchForm = (searchMode: PolicySearchMode = "active") => {
   const dispatch = useDispatch();
@@ -129,10 +150,18 @@ export const usePolicySearchForm = (searchMode: PolicySearchMode = "active") => 
                 type,
                 plan,
                 page_no,
+                searchMode === "installment",
               );
 
         if (res.status === 200) {
-          dispatch(setActivePolList(res.data.data || []));
+          const rows = Array.isArray(res.data.data) ? res.data.data : [];
+          dispatch(
+            setActivePolList(
+              searchMode === "installment"
+                ? rows.filter((row: any) => !isMaturityPassed(row?.Maturity_Date))
+                : rows,
+            ),
+          );
           const requestedPage = parseInt(page_no);
 
           if (

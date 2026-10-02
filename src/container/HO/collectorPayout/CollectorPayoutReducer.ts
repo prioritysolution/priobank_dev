@@ -5,6 +5,7 @@ const initialState = {
   agentPayoutListPagination: null,
   payoutDetails: [],
   OperateBranch: [],
+  payoutYears: [] as number[],
 };
 
 const collectorPayoutSlice = createSlice({
@@ -23,6 +24,9 @@ const collectorPayoutSlice = createSlice({
     setOperateBranch: (state, action) => {
       state.OperateBranch = action.payload;
     },
+    setPayoutYears: (state, action) => {
+      state.payoutYears = action.payload;
+    },
   },
 });
 
@@ -31,5 +35,6 @@ export const {
   setAgentPayoutListPagination,
   setPayoutDetails,
   setOperateBranch,
+  setPayoutYears,
 } = collectorPayoutSlice.actions;
 export default collectorPayoutSlice.reducer;

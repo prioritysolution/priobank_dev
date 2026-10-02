@@ -10,6 +10,7 @@ import {
   getAgentPayoutListApi,
   getOperateBranchApi,
   getPayoutDetailsApi,
+  getPayoutYearsApi,
   postAgentPayoutApi,
 } from "./CollectorPayoutApi";
 import {
@@ -17,8 +18,9 @@ import {
   setAgentPayoutListPagination,
   setOperateBranch,
   setPayoutDetails,
+  setPayoutYears,
 } from "./CollectorPayoutReducer";
-import { format, isValid, startOfDay } from "date-fns";
+import { format } from "date-fns";
 import toast from "react-hot-toast";
 
 export const CollectorPayoutHooks = () => {
@@ -36,36 +38,15 @@ export const CollectorPayoutHooks = () => {
   const formSchema = yup.object({
     branchId: yup.string(),
     search: yup.string(),
-    fromDate: yup
-      .mixed<Date | string>()
+    forMonth: yup.mixed<number | string>().nullable(),
+    forYear: yup
+      .mixed<number | string>()
       .nullable()
       .test(
-        "from-required-with-to",
-        "From Date is required when To Date is selected",
+        "year-required-with-month",
+        "Year is required when Month is selected",
         function (value) {
-          return !!value || !this.parent.toDate;
-        },
-      ),
-    toDate: yup
-      .mixed<Date | string>()
-      .nullable()
-      .test(
-        "to-required-with-from",
-        "To Date is required when From Date is selected",
-        function (value) {
-          return !!value || !this.parent.fromDate;
-        },
-      )
-      .test(
-        "to-after-from",
-        "To Date must be on or after From Date",
-        function (value) {
-          const { fromDate } = this.parent;
-          if (!value || !fromDate) return true;
-          return (
-            startOfDay(new Date(value)).getTime() >=
-            startOfDay(new Date(fromDate)).getTime()
-          );
+          return !!value || !this.parent.forMonth;
         },
       ),
   });
@@ -75,31 +56,48 @@ export const CollectorPayoutHooks = () => {
     defaultValues: {
       branchId: "",
       search: "",
-      fromDate: "",
-      toDate: "",
+      forMonth: "",
+      forYear: "",
     },
   });
 
-  const toApiDate = (value: unknown) => {
-    if (!value) return "";
-    const date = new Date(value as any);
-    return isValid(date) ? format(date, "yyyy-MM-dd") : "";
+  const toParam = (value: unknown) =>
+    value === null || value === undefined ? "" : String(value);
+
+  const getPayoutYearsApiCall = async () => {
+    const currentYear = new Date().getFullYear();
+    // Used until GetPayoutYears is available on the backend.
+    const fallback = Array.from({ length: 5 }, (_, i) => currentYear - i);
+    try {
+      const res = await getPayoutYearsApi();
+      const list = res?.data?.details ?? res?.data?.data ?? res?.data?.Data;
+      const years: number[] = Array.isArray(list)
+        ? list
+            .map((item: any) =>
+              Number(typeof item === "object" ? item?.For_Year : item),
+            )
+            .filter((y: number) => Number.isInteger(y) && y > 0)
+        : [];
+      dispatch(setPayoutYears(years.length ? years : fallback));
+    } catch (error) {
+      dispatch(setPayoutYears(fallback));
+    }
   };
 
   const getAgentPayoutListApiCall = async (
     branchid: string,
     search: string,
     pageNo: string,
-    fromDate?: string,
-    toDate?: string,
+    forMonth?: string,
+    forYear?: string,
   ) => {
     try {
       const res = await getAgentPayoutListApi(
         branchid,
         search,
         pageNo,
-        fromDate,
-        toDate,
+        forMonth,
+        forYear,
       );
       if (res.status === 200) {
         dispatch(setAgentPayoutList(res.data.data));
@@ -169,8 +167,8 @@ export const CollectorPayoutHooks = () => {
             filters.branchId || orgBranchId.toString(),
             filters.search || "",
             "1",
-            toApiDate(filters.fromDate),
-            toApiDate(filters.toDate),
+            toParam(filters.forMonth),
+            toParam(filters.forYear),
           );
         }
       } else {
@@ -204,8 +202,8 @@ export const CollectorPayoutHooks = () => {
           data.branchId || orgBranchId.toString(),
           data.search ?? "",
           currentPage,
-          toApiDate(data.fromDate),
-          toApiDate(data.toDate),
+          toParam(data.forMonth),
+          toParam(data.forYear),
         );
       } catch (error) {
         console.error("Error submitting form:", error);
@@ -222,5 +220,6 @@ export const CollectorPayoutHooks = () => {
     handelpostAgentPayoutApiCall,
     orgBranchId,
     getOperateBranchApiCall,
+    getPayoutYearsApiCall,
   };
 };

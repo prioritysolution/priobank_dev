@@ -13,6 +13,7 @@ const CollectorPayoutContainer = () => {
     getAgentPayoutListApiCall,
     handelpostAgentPayoutApiCall,
     getOperateBranchApiCall,
+    getPayoutYearsApiCall,
     orgBranchId,
   } = CollectorPayoutHooks();
 
@@ -22,6 +23,7 @@ const CollectorPayoutContainer = () => {
     if (orgBranchId && !initialLoaded) {
       getAgentPayoutListApiCall(orgBranchId.toString(), "", "1");
       getOperateBranchApiCall(orgBranchId.toString());
+      getPayoutYearsApiCall();
       setInitialLoaded(true);
     }
   }, [orgBranchId, initialLoaded]);

@@ -2748,6 +2748,1048 @@ function buildMainPersonPDFAgent(
   } as FlatAgent;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Team Business report renderer — mirrors the on-screen preview in
+// components/collectors/teamBusiness/PreviewReport.tsx. All sizes are the
+// preview's CSS pixel values scaled from its 730px content width to CONTENT_W.
+// ─────────────────────────────────────────────────────────────────────────────
+
+type RGB = [number, number, number];
+
+type TBPDF = PDF & {
+  roundedRect(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    rx: number,
+    ry: number,
+    style?: string,
+  ): void;
+  circle(x: number, y: number, r: number, style?: string): void;
+  splitTextToSize(text: string, maxWidth: number): string[];
+};
+
+const TB_PX = CONTENT_W / 730;
+const tbPx = (n: number) => n * TB_PX;
+const tbPt = (n: number) => (n * TB_PX) / 0.3528;
+
+const TB_C: Record<string, RGB> = {
+  navy: [30, 58, 95],
+  text: [51, 65, 85],
+  dark: [30, 41, 59],
+  green: [5, 150, 105],
+  muted: [148, 163, 184],
+  slate: [100, 116, 139],
+  white: [255, 255, 255],
+  border: [203, 213, 225],
+  headBg: [248, 250, 252],
+  rowEven: [248, 250, 255],
+  rowOdd: [255, 255, 255],
+  bannerBg: [239, 246, 255],
+  bannerBorder: [147, 197, 253],
+  bannerDivider: [191, 219, 254],
+  newBg: [248, 251, 255],
+  newBorder: [191, 219, 254],
+  renewalBg: [247, 255, 251],
+  renewalBorder: [167, 243, 208],
+  renewalTitle: [6, 95, 70],
+};
+
+const TB_FS = {
+  cell: tbPt(12),
+  label: tbPt(13),
+  name: tbPt(15),
+  org: tbPt(18),
+  orgSub: tbPt(13),
+  title: tbPt(12),
+  mainLabel: tbPt(11),
+};
+
+const TB_CELL_PX = tbPx(8);
+const TB_CELL_PY = tbPx(6);
+const TB_LINE_H = tbPx(18);
+const TB_ROW_H = TB_CELL_PY * 2 + TB_LINE_H;
+const TB_BORDER_W = tbPx(1);
+const TB_LABEL_H = tbPx(13 * 1.5);
+const TB_LABEL_GAP = tbPx(4);
+
+const tbBaseline = (top: number, lineH: number, sizePt: number) =>
+  top + lineH / 2 + sizePt * 0.3528 * 0.35;
+
+function tbFit(pdf: PDF, text: string, maxW: number): string {
+  if (pdf.getTextWidth(text) <= maxW) return text;
+  let t = text;
+  while (t.length > 1 && pdf.getTextWidth(`${t}…`) > maxW) t = t.slice(0, -1);
+  return `${t}…`;
+}
+
+const tbRupeeCache = new Map<
+  string,
+  { data: string; ratio: number; alias: string }
+>();
+
+// Standard PDF fonts have no ₹ glyph, so it is rasterised once per colour.
+function tbRupeeGlyph(color: RGB, bold: boolean) {
+  const key = `${color.join("-")}-${bold ? "b" : "n"}`;
+  const cached = tbRupeeCache.get(key);
+  if (cached) return cached;
+  if (typeof document === "undefined") return null;
+
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  const size = 200;
+  const font = `${bold ? "bold " : ""}${size}px monospace`;
+  ctx.font = font;
+  const w = Math.ceil(ctx.measureText("₹").width) + 4;
+  canvas.width = w;
+  canvas.height = size;
+  ctx.font = font;
+  ctx.fillStyle = `rgb(${color.join(",")})`;
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText("₹", 2, size * 0.78);
+
+  const glyph = {
+    data: canvas.toDataURL("image/png"),
+    ratio: w / size,
+    alias: `tb-rupee-${key}`,
+  };
+  tbRupeeCache.set(key, glyph);
+  return glyph;
+}
+
+function tbMoney(
+  pdf: PDF,
+  value: string | number | undefined | null,
+  x: number,
+  baseline: number,
+  sizePt: number,
+  color: RGB,
+  bold: boolean,
+  align: "left" | "right",
+): void {
+  const raw = typeof value === "string" ? parseFloat(value) : Number(value);
+  const num = isNaN(raw) ? 0 : raw;
+  const numStr = num.toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
+  pdf.setFont("courier", bold ? "bold" : "normal");
+  pdf.setFontSize(sizePt);
+  pdf.setTextColor(...color);
+
+  const numW = pdf.getTextWidth(numStr);
+  const em = sizePt * 0.3528;
+  const glyph = tbRupeeGlyph(color, bold);
+  const prefix = glyph ? "" : "Rs.";
+  const prefixW = glyph ? em * glyph.ratio : pdf.getTextWidth(prefix);
+
+  const numX = align === "right" ? x - numW : x + prefixW;
+  const symX = numX - prefixW;
+
+  if (glyph) {
+    pdf.addImage(
+      glyph.data,
+      "PNG",
+      symX,
+      baseline - em * 0.78,
+      prefixW,
+      em,
+      glyph.alias,
+    );
+  } else {
+    pdf.text(prefix, symX, baseline);
+  }
+  pdf.text(numStr, numX, baseline);
+}
+
+interface TBContainer {
+  x: number;
+  w: number;
+  startY: number;
+  first: boolean;
+  fill: RGB;
+  stroke: RGB;
+  radius: number;
+  layer: number;
+}
+
+/**
+ * Lays content out top-to-bottom, buffering draw calls per page so container
+ * backgrounds (cards / business boxes) are painted beneath their content even
+ * when a container spans several pages.
+ */
+class TBLayout {
+  y: number;
+  readonly bottom = PAGE_H - MARGIN_Y;
+  private layers: Array<Array<() => void>> = [[], [], []];
+  private containers: TBContainer[] = [];
+
+  constructor(
+    readonly pdf: TBPDF,
+    startY: number,
+  ) {
+    this.y = startY;
+  }
+
+  add(layer: number, fn: () => void) {
+    this.layers[layer].push(fn);
+  }
+
+  fits(h: number) {
+    return this.y + h <= this.bottom;
+  }
+
+  ensure(h: number) {
+    if (!this.fits(h)) this.newPage();
+  }
+
+  newPage() {
+    const segEnd = Math.min(this.y + 1.5, this.bottom + 2);
+    for (const c of this.containers) this.emitSegment(c, segEnd, false);
+    this.flush();
+    this.pdf.addPage();
+    this.y = MARGIN_Y;
+    for (const c of this.containers) {
+      c.startY = this.y;
+      c.first = false;
+    }
+    this.y += this.containers.length * 2.5;
+  }
+
+  flush() {
+    for (const layer of this.layers) {
+      for (const fn of layer) fn();
+      layer.length = 0;
+    }
+  }
+
+  open(x: number, w: number, fill: RGB, stroke: RGB, radius: number) {
+    this.containers.push({
+      x,
+      w,
+      startY: this.y,
+      first: true,
+      fill,
+      stroke,
+      radius,
+      layer: Math.min(this.containers.length, 1),
+    });
+  }
+
+  close() {
+    const c = this.containers.pop();
+    if (c) this.emitSegment(c, this.y, true);
+  }
+
+  private emitSegment(c: TBContainer, endY: number, last: boolean) {
+    const { x, w, startY, first, fill, stroke, radius } = c;
+    const pdf = this.pdf;
+    this.add(c.layer, () => {
+      const h = endY - startY;
+      if (h <= 0) return;
+      pdf.setLineWidth(TB_BORDER_W);
+      if (first && last) {
+        pdf.setFillColor(...fill);
+        pdf.setDrawColor(...stroke);
+        pdf.roundedRect(x, startY, w, h, radius, radius, "FD");
+        return;
+      }
+      drawFilledRect(pdf, x, startY, w, h, fill);
+      pdf.setDrawColor(...stroke);
+      pdf.setLineWidth(TB_BORDER_W);
+      pdf.line(x, startY, x, endY);
+      pdf.line(x + w, startY, x + w, endY);
+      if (first) pdf.line(x, startY, x + w, startY);
+      if (last) pdf.line(x, endY, x + w, endY);
+    });
+  }
+}
+
+function tbCellBox(
+  pdf: PDF,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  fill: RGB,
+): void {
+  pdf.setLineWidth(TB_BORDER_W);
+  drawFilledRect(pdf, x, y, w, h, fill, TB_C.border);
+}
+
+function tbCellText(
+  pdf: PDF,
+  lines: string[],
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  align: "left" | "right" | "center",
+  opts: {
+    font?: "helvetica" | "courier";
+    style?: "normal" | "bold" | "italic";
+    color?: RGB;
+  } = {},
+): void {
+  pdf.setFont(opts.font ?? "helvetica", opts.style ?? "normal");
+  pdf.setFontSize(TB_FS.cell);
+  pdf.setTextColor(...(opts.color ?? TB_C.text));
+  const top = y + (h - lines.length * TB_LINE_H) / 2;
+  lines.forEach((line, i) => {
+    const base = tbBaseline(top + i * TB_LINE_H, TB_LINE_H, TB_FS.cell);
+    if (align === "right") {
+      pdf.text(line, x + w - TB_CELL_PX, base, { align: "right" });
+    } else if (align === "center") {
+      pdf.text(line, x + w / 2, base, { align: "center" });
+    } else {
+      pdf.text(line, x + TB_CELL_PX, base);
+    }
+  });
+}
+
+function tbHeaderRow(
+  pdf: PDF,
+  x: number,
+  y: number,
+  widths: number[],
+  headers: string[],
+  aligns: Array<"left" | "right">,
+): void {
+  let cx = x;
+  headers.forEach((header, i) => {
+    tbCellBox(pdf, cx, y, widths[i], TB_ROW_H, TB_C.headBg);
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(TB_FS.cell);
+    const text = tbFit(pdf, header, widths[i] - TB_CELL_PX * 2);
+    tbCellText(pdf, [text], cx, y, widths[i], TB_ROW_H, aligns[i], {
+      style: "bold",
+      color: TB_C.navy,
+    });
+    cx += widths[i];
+  });
+}
+
+function tbEmptyRow(pdf: PDF, x: number, y: number, w: number): void {
+  tbCellBox(pdf, x, y, w, TB_ROW_H, TB_C.white);
+  tbCellText(pdf, ["No data available"], x, y, w, TB_ROW_H, "center", {
+    style: "italic",
+    color: TB_C.muted,
+  });
+}
+
+function tbMoneyCell(
+  pdf: PDF,
+  value: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  fill: RGB,
+  total = false,
+): void {
+  tbCellBox(pdf, x, y, w, h, fill);
+  tbMoney(
+    pdf,
+    value,
+    x + w - TB_CELL_PX,
+    tbBaseline(y, h, TB_FS.cell),
+    TB_FS.cell,
+    total ? TB_C.green : TB_C.text,
+    total,
+    "right",
+  );
+}
+
+function tbSectionLabel(
+  pdf: PDF,
+  text: string,
+  x: number,
+  y: number,
+  color: RGB = TB_C.navy,
+  sizePt: number = TB_FS.label,
+  lineH: number = TB_LABEL_H,
+  letterSpacingEm = 0.03,
+): void {
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(sizePt);
+  pdf.setTextColor(...color);
+  pdf.text(text.toUpperCase(), x, tbBaseline(y, lineH, sizePt), {
+    charSpace: sizePt * 0.3528 * letterSpacingEm,
+  });
+}
+
+function tbSummaryPair(
+  L: TBLayout,
+  x: number,
+  w: number,
+  left: { title: string; rows: any[] },
+  right: { title: string; rows: any[] },
+): void {
+  const pdf = L.pdf;
+  const gap = tbPx(12);
+  const halfW = (w - gap) / 2;
+  const xs = [x, x + halfW + gap];
+  const widths = [halfW * 0.36, halfW * 0.31, halfW * 0.33];
+
+  const sides = [left, right].map((s) => ({
+    ...s,
+    amount: reportRowsAmount(s.rows),
+    commission: reportRowsCommission(s.rows),
+    count: s.rows.length > 0 ? s.rows.length + 1 : 1,
+  }));
+
+  L.ensure(TB_LABEL_H + TB_LABEL_GAP + TB_ROW_H * 3);
+
+  const labelY = L.y;
+  L.add(2, () =>
+    sides.forEach((s, i) => tbSectionLabel(pdf, s.title, xs[i], labelY)),
+  );
+  L.y += TB_LABEL_H + TB_LABEL_GAP;
+
+  const drawHead = () => {
+    const hy = L.y;
+    L.add(2, () =>
+      xs.forEach((bx) =>
+        tbHeaderRow(
+          pdf,
+          bx,
+          hy,
+          widths,
+          ["Plan Name", "Amount", "Commission"],
+          ["left", "right", "right"],
+        ),
+      ),
+    );
+    L.y += TB_ROW_H;
+  };
+
+  drawHead();
+
+  const rowCount = Math.max(...sides.map((s) => s.count));
+  for (let i = 0; i < rowCount; i++) {
+    if (!L.fits(TB_ROW_H)) {
+      L.newPage();
+      drawHead();
+    }
+
+    const ry = L.y;
+    sides.forEach((s, si) => {
+      const bx = xs[si];
+
+      if (s.rows.length === 0) {
+        if (i === 0) L.add(2, () => tbEmptyRow(pdf, bx, ry, halfW));
+        return;
+      }
+
+      if (i < s.rows.length) {
+        const row = s.rows[i];
+        const fill = i % 2 === 0 ? TB_C.rowEven : TB_C.rowOdd;
+        L.add(2, () => {
+          tbCellBox(pdf, bx, ry, widths[0], TB_ROW_H, fill);
+          pdf.setFont("helvetica", "normal");
+          pdf.setFontSize(TB_FS.cell);
+          const plan = tbFit(
+            pdf,
+            reportRowPlan(row),
+            widths[0] - TB_CELL_PX * 2,
+          );
+          tbCellText(pdf, [plan], bx, ry, widths[0], TB_ROW_H, "left");
+          tbMoneyCell(
+            pdf,
+            reportRowAmount(row),
+            bx + widths[0],
+            ry,
+            widths[1],
+            TB_ROW_H,
+            fill,
+          );
+          tbMoneyCell(
+            pdf,
+            reportRowCommission(row),
+            bx + widths[0] + widths[1],
+            ry,
+            widths[2],
+            TB_ROW_H,
+            fill,
+          );
+        });
+        return;
+      }
+
+      if (i === s.rows.length) {
+        L.add(2, () => {
+          tbCellBox(pdf, bx, ry, widths[0], TB_ROW_H, TB_C.rowEven);
+          tbCellText(pdf, ["Total"], bx, ry, widths[0], TB_ROW_H, "left", {
+            style: "bold",
+            color: TB_C.navy,
+          });
+          tbMoneyCell(
+            pdf,
+            s.amount,
+            bx + widths[0],
+            ry,
+            widths[1],
+            TB_ROW_H,
+            TB_C.rowEven,
+            true,
+          );
+          tbMoneyCell(
+            pdf,
+            s.commission,
+            bx + widths[0] + widths[1],
+            ry,
+            widths[2],
+            TB_ROW_H,
+            TB_C.rowEven,
+            true,
+          );
+        });
+      }
+    });
+
+    L.y += TB_ROW_H;
+  }
+}
+
+function tbDetailsTable(
+  L: TBLayout,
+  x: number,
+  w: number,
+  title: string,
+  rows: any[],
+): void {
+  const pdf = L.pdf;
+  const headers = [
+    "Plan Name",
+    "Trans. Date",
+    "Policy No",
+    "Member Name",
+    "Amount",
+    "Commission",
+  ];
+  const aligns: Array<"left" | "right"> = [
+    "left",
+    "left",
+    "left",
+    "left",
+    "right",
+    "right",
+  ];
+  const widths = [0.2, 0.13, 0.17, 0.22, 0.14, 0.14].map((p) => w * p);
+  const colX = widths.map(
+    (_, i) => x + widths.slice(0, i).reduce((a, b) => a + b, 0),
+  );
+
+  L.y += tbPx(12);
+  L.ensure(TB_LABEL_H + TB_LABEL_GAP + TB_ROW_H * 3);
+
+  const labelY = L.y;
+  L.add(2, () => tbSectionLabel(pdf, title, x, labelY));
+  L.y += TB_LABEL_H + TB_LABEL_GAP;
+
+  const drawHead = () => {
+    const hy = L.y;
+    L.add(2, () => tbHeaderRow(pdf, x, hy, widths, headers, aligns));
+    L.y += TB_ROW_H;
+  };
+
+  drawHead();
+
+  if (rows.length === 0) {
+    const ry = L.y;
+    L.add(2, () => tbEmptyRow(pdf, x, ry, w));
+    L.y += TB_ROW_H;
+    return;
+  }
+
+  const wrap = (
+    text: string,
+    colW: number,
+    font: "helvetica" | "courier",
+  ): string[] => {
+    pdf.setFont(font, "normal");
+    pdf.setFontSize(TB_FS.cell);
+    const lines = pdf.splitTextToSize(text, colW - TB_CELL_PX * 2);
+    return lines.length > 0 ? lines : [""];
+  };
+
+  rows.forEach((row, idx) => {
+    const plan = wrap(reportRowPlan(row), widths[0], "helvetica");
+    const policy = wrap(reportRowPolicy(row), widths[2], "courier");
+    const member = wrap(
+      reportRowMember(row).toUpperCase(),
+      widths[3],
+      "helvetica",
+    );
+    const h =
+      TB_CELL_PY * 2 +
+      TB_LINE_H * Math.max(plan.length, policy.length, member.length, 1);
+
+    if (!L.fits(h)) {
+      L.newPage();
+      drawHead();
+    }
+
+    const ry = L.y;
+    const fill = idx % 2 === 0 ? TB_C.rowEven : TB_C.rowOdd;
+    const date = row ? reportRowDate(row) : "";
+
+    L.add(2, () => {
+      tbCellBox(pdf, colX[0], ry, widths[0], h, fill);
+      tbCellText(pdf, plan, colX[0], ry, widths[0], h, "left");
+
+      tbCellBox(pdf, colX[1], ry, widths[1], h, fill);
+      tbCellText(
+        pdf,
+        [date ? fmtDate(date).replace(/^-$/, "—") : "—"],
+        colX[1],
+        ry,
+        widths[1],
+        h,
+        "left",
+      );
+
+      tbCellBox(pdf, colX[2], ry, widths[2], h, fill);
+      tbCellText(pdf, policy, colX[2], ry, widths[2], h, "left", {
+        font: "courier",
+      });
+
+      tbCellBox(pdf, colX[3], ry, widths[3], h, fill);
+      tbCellText(pdf, member, colX[3], ry, widths[3], h, "left");
+
+      tbMoneyCell(pdf, reportRowAmount(row), colX[4], ry, widths[4], h, fill);
+      tbMoneyCell(
+        pdf,
+        reportRowCommission(row),
+        colX[5],
+        ry,
+        widths[5],
+        h,
+        fill,
+      );
+    });
+
+    L.y += h;
+  });
+
+  if (!L.fits(TB_ROW_H)) {
+    L.newPage();
+    drawHead();
+  }
+
+  const ty = L.y;
+  const amount = reportRowsAmount(rows);
+  const commission = reportRowsCommission(rows);
+  const labelW = widths[0] + widths[1] + widths[2] + widths[3];
+
+  L.add(2, () => {
+    tbCellBox(pdf, x, ty, labelW, TB_ROW_H, TB_C.rowEven);
+    tbCellText(pdf, ["Total"], x, ty, labelW, TB_ROW_H, "left", {
+      style: "bold",
+      color: TB_C.navy,
+    });
+    tbMoneyCell(
+      pdf,
+      amount,
+      colX[4],
+      ty,
+      widths[4],
+      TB_ROW_H,
+      TB_C.rowEven,
+      true,
+    );
+    tbMoneyCell(
+      pdf,
+      commission,
+      colX[5],
+      ty,
+      widths[5],
+      TB_ROW_H,
+      TB_C.rowEven,
+      true,
+    );
+  });
+
+  L.y += TB_ROW_H;
+}
+
+const TB_BANNER = {
+  padX: tbPx(12),
+  padY: tbPx(10),
+  gap: tbPx(6),
+  nameLH: tbPx(15 * 1.5),
+  rowLH: tbPx(18),
+  rowGap: tbPx(8),
+};
+
+const TB_BANNER_H =
+  TB_BANNER.padY * 2 +
+  TB_BANNER.nameLH +
+  TB_BANNER.gap * 2 +
+  TB_BORDER_W +
+  TB_BANNER.rowLH * 2 +
+  TB_BANNER.rowGap;
+
+function tbBanner(
+  L: TBLayout,
+  x: number,
+  w: number,
+  agent: any,
+  values: {
+    self: number | string;
+    team: number | string;
+    total: number;
+    selfComm: number;
+    teamComm: number;
+  },
+): void {
+  const pdf = L.pdf;
+  const top = L.y;
+  const { padX, padY, gap, nameLH, rowLH, rowGap } = TB_BANNER;
+
+  L.add(2, () => {
+    pdf.setLineWidth(TB_BORDER_W);
+    pdf.setFillColor(...TB_C.bannerBg);
+    pdf.setDrawColor(...TB_C.bannerBorder);
+    pdf.roundedRect(x, top, w, TB_BANNER_H, tbPx(6), tbPx(6), "FD");
+
+    const nameTop = top + padY;
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(TB_FS.name);
+    pdf.setTextColor(...TB_C.navy);
+    const nameText = tbFit(
+      pdf,
+      `${String(agent?.name ?? "").toUpperCase()} (${
+        agent?.agent_code ?? "—"
+      }) · ${agent?.rank ?? "—"}`,
+      w - padX * 2,
+    );
+    pdf.text(nameText, x + padX, tbBaseline(nameTop, nameLH, TB_FS.name));
+
+    const dividerY = nameTop + nameLH + gap;
+    pdf.setDrawColor(...TB_C.bannerDivider);
+    pdf.setLineWidth(TB_BORDER_W);
+    pdf.line(x + padX, dividerY, x + w - padX, dividerY);
+
+    const gridTop = dividerY + TB_BORDER_W + gap;
+    const colGap = tbPx(16);
+    const colW = (w - padX * 2 - colGap * 2) / 3;
+
+    const cells: Array<[string, number | string, boolean]> = [
+      ["Self Business:", values.self, false],
+      ["Team Business:", values.team, false],
+      ["Total Business:", values.total, true],
+      ["Self Commission:", values.selfComm, false],
+      ["Team Commission:", values.teamComm, false],
+      ["Total Commission:", values.selfComm + values.teamComm, true],
+    ];
+
+    cells.forEach(([label, value, highlight], i) => {
+      const cx = x + padX + (i % 3) * (colW + colGap);
+      const base = tbBaseline(
+        gridTop + Math.floor(i / 3) * (rowLH + rowGap),
+        rowLH,
+        TB_FS.cell,
+      );
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(TB_FS.cell);
+      pdf.setTextColor(...TB_C.dark);
+      pdf.text(label, cx, base);
+      const labelW = pdf.getTextWidth(`${label} `);
+      tbMoney(
+        pdf,
+        value,
+        cx + labelW,
+        base,
+        TB_FS.cell,
+        highlight ? TB_C.green : TB_C.dark,
+        highlight,
+        "left",
+      );
+    });
+  });
+
+  L.y += TB_BANNER_H;
+}
+
+function tbBusinessBox(
+  L: TBLayout,
+  x: number,
+  w: number,
+  cfg: {
+    heading: string;
+    headingColor: RGB;
+    fill: RGB;
+    stroke: RGB;
+    selfTitle: string;
+    selfRows: any[];
+    teamTitle: string;
+    teamRows: any[];
+    detailTitle: string;
+    detailRows: any[];
+    showDetails: boolean;
+  },
+): void {
+  const pdf = L.pdf;
+  const pad = tbPx(10);
+  const headingH = tbPx(13 * 1.5);
+
+  L.ensure(pad + headingH + tbPx(8) + TB_LABEL_H + TB_LABEL_GAP + TB_ROW_H * 3);
+  L.open(x, w, cfg.fill, cfg.stroke, tbPx(6));
+  L.y += pad;
+
+  const headingY = L.y;
+  L.add(2, () =>
+    tbSectionLabel(
+      pdf,
+      cfg.heading,
+      x + pad,
+      headingY,
+      cfg.headingColor,
+      TB_FS.label,
+      headingH,
+      0,
+    ),
+  );
+  L.y += headingH + tbPx(8);
+
+  tbSummaryPair(
+    L,
+    x + pad,
+    w - pad * 2,
+    { title: cfg.selfTitle, rows: cfg.selfRows },
+    { title: cfg.teamTitle, rows: cfg.teamRows },
+  );
+
+  if (cfg.showDetails) {
+    tbDetailsTable(L, x + pad, w - pad * 2, cfg.detailTitle, cfg.detailRows);
+  }
+
+  L.y += pad;
+  L.close();
+  L.y += tbPx(12);
+}
+
+function tbAgentSection(
+  L: TBLayout,
+  agent: FlatAgent,
+  fullDetails: boolean,
+  hideDetails: boolean,
+): void {
+  const report = getPDFReportBusinessData(agent);
+  const a: any = agent;
+
+  const grandTotal =
+    a.grand_total !== undefined
+      ? Number(a.grand_total)
+      : Number(a.self_business || 0) + Number(a.team_business || 0);
+
+  const cardPad = tbPx(16);
+  const innerX = MARGIN_X + cardPad;
+  const innerW = CONTENT_W - cardPad * 2;
+
+  L.y += tbPx(8);
+  L.ensure(
+    cardPad +
+      TB_BANNER_H +
+      tbPx(12) +
+      TB_LABEL_H +
+      TB_LABEL_GAP +
+      TB_ROW_H * 3,
+  );
+
+  L.open(MARGIN_X, CONTENT_W, TB_C.white, TB_C.border, tbPx(8));
+  L.y += cardPad;
+
+  tbBanner(L, innerX, innerW, a, {
+    self: a.self_business ?? 0,
+    team: a.team_business ?? 0,
+    total: isNaN(grandTotal) ? 0 : grandTotal,
+    selfComm: reportRowsCommission(report.totalSelfSummary),
+    teamComm: reportRowsCommission(report.totalTeamSummary),
+  });
+  L.y += tbPx(12);
+
+  tbSummaryPair(
+    L,
+    innerX,
+    innerW,
+    { title: "Total Self Business Summary", rows: report.totalSelfSummary },
+    { title: "Total Team Business Summary", rows: report.totalTeamSummary },
+  );
+  L.y += tbPx(12);
+
+  if (fullDetails) {
+    tbBusinessBox(L, innerX, innerW, {
+      heading: "NEW BUSINESS",
+      headingColor: TB_C.navy,
+      fill: TB_C.newBg,
+      stroke: TB_C.newBorder,
+      selfTitle: "New Self Business Summary",
+      selfRows: report.newSelfSummary,
+      teamTitle: "New Team Business Summary",
+      teamRows: report.newTeamSummary,
+      detailTitle: "New Business Details",
+      detailRows: report.newBusiness,
+      showDetails: !hideDetails,
+    });
+
+    tbBusinessBox(L, innerX, innerW, {
+      heading: "RENEWAL BUSINESS",
+      headingColor: TB_C.renewalTitle,
+      fill: TB_C.renewalBg,
+      stroke: TB_C.renewalBorder,
+      selfTitle: "Renewal Self Business Summary",
+      selfRows: report.renewalSelfSummary,
+      teamTitle: "Renewal Team Business Summary",
+      teamRows: report.renewalTeamSummary,
+      detailTitle: "Renewal Business Details",
+      detailRows: report.renewalBusiness,
+      showDetails: !hideDetails,
+    });
+  }
+
+  if (
+    !hideDetails &&
+    report.totalDetails.length > 0 &&
+    report.newBusiness.length === 0 &&
+    report.renewalBusiness.length === 0
+  ) {
+    L.y += tbPx(12);
+    tbDetailsTable(L, innerX, innerW, "Business Details", report.totalDetails);
+  }
+
+  L.y += cardPad;
+  L.close();
+  L.y += tbPx(12);
+}
+
+async function tbLoadRoundLogo(): Promise<string | null> {
+  const src = await loadLogoBase64();
+  if (!src || typeof document === "undefined") return src;
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const size = 240;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(src);
+        return;
+      }
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+      const scale = Math.max(size / img.width, size / img.height);
+      const dw = img.width * scale;
+      const dh = img.height * scale;
+      ctx.drawImage(img, (size - dw) / 2, (size - dh) / 2, dw, dh);
+      resolve(canvas.toDataURL("image/png"));
+    };
+    img.onerror = () => resolve(src);
+    img.src = src;
+  });
+}
+
+function tbPageHeader(
+  pdf: TBPDF,
+  logo: string | null,
+  orgName: string,
+  orgAddress: string,
+  orgEmail: string,
+  fromDate: string,
+  toDate: string,
+): number {
+  const y0 = MARGIN_Y;
+  const circleD = tbPx(75);
+  const gap = tbPx(20);
+  const maxTextW = CONTENT_W - (logo ? circleD + gap : 0);
+
+  pdf.setFont("times", "bold");
+  pdf.setFontSize(TB_FS.org);
+  const nameText = tbFit(pdf, orgName, maxTextW);
+  const nameW = pdf.getTextWidth(nameText);
+
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(TB_FS.orgSub);
+  const addrText = tbFit(pdf, orgAddress, maxTextW);
+  const emailText = tbFit(pdf, `Email: ${orgEmail}`, maxTextW);
+  const textW = Math.max(
+    nameW,
+    pdf.getTextWidth(addrText),
+    pdf.getTextWidth(emailText),
+  );
+
+  const groupW = (logo ? circleD + gap : 0) + textW;
+  const gx = MARGIN_X + (CONTENT_W - groupW) / 2;
+
+  const nameLH = tbPx(18 * 1.2);
+  const subLH = tbPx(13 * 1.5);
+  const textH = nameLH + tbPx(2) + subLH * 2;
+  const blockH = Math.max(logo ? circleD : 0, textH);
+
+  if (logo) {
+    const cx = gx + circleD / 2;
+    const cy = y0 + blockH / 2;
+    pdf.setFillColor(...TB_C.white);
+    pdf.setDrawColor(...TB_C.bannerBorder);
+    pdf.setLineWidth(tbPx(1.5));
+    pdf.circle(cx, cy, circleD / 2 - tbPx(0.75), "FD");
+    const imgD = tbPx(60);
+    try {
+      pdf.addImage(logo, "PNG", cx - imgD / 2, cy - imgD / 2, imgD, imgD, "tb-logo");
+    } catch (err) {
+      console.error("Error drawing logo", err);
+    }
+  }
+
+  const tx = logo ? gx + circleD + gap : gx;
+  let ty = y0 + (blockH - textH) / 2;
+
+  pdf.setFont("times", "bold");
+  pdf.setFontSize(TB_FS.org);
+  pdf.setTextColor(...TB_C.navy);
+  pdf.text(nameText, tx, tbBaseline(ty, nameLH, TB_FS.org));
+  ty += nameLH + tbPx(2);
+
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(TB_FS.orgSub);
+  pdf.setTextColor(...TB_C.slate);
+  pdf.text(addrText, tx, tbBaseline(ty, subLH, TB_FS.orgSub));
+  ty += subLH;
+  pdf.text(emailText, tx, tbBaseline(ty, subLH, TB_FS.orgSub));
+
+  let y = y0 + blockH + tbPx(15);
+
+  drawFilledRect(pdf, MARGIN_X, y, CONTENT_W, tbPx(3), TB_C.navy);
+  y += tbPx(3) + tbPx(1);
+  drawFilledRect(pdf, MARGIN_X, y, CONTENT_W, tbPx(1), TB_C.bannerBorder);
+  y += tbPx(1) + tbPx(12);
+
+  const title = `COLLECTOR TEAM BUSINESS REPORT ( ${fromDate} TO ${toDate})`;
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(TB_FS.title);
+  pdf.setTextColor(...TB_C.navy);
+  const charSpace = tbPx(12 * 0.15);
+  const titleW = pdf.getTextWidth(title) + charSpace * (title.length - 1);
+  pdf.text(
+    title,
+    MARGIN_X + (CONTENT_W - titleW) / 2,
+    tbBaseline(y, TB_LINE_H, TB_FS.title),
+    { charSpace },
+  );
+
+  return y + TB_LINE_H + tbPx(14);
+}
+
 export interface CombinedTeamBusinessPDFOptions {
   mainPersonBusinessData: any;
   mainPersonAgent?: FlatAgent | null;
@@ -2779,7 +3821,7 @@ export async function generateTeamBusinessWithMainPersonPDF(
     hideDetails = false,
   } = options;
 
-  const logoBase64 = await loadLogoBase64();
+  const logo = await tbLoadRoundLogo();
 
   const { default: jsPDF } = await import("jspdf");
 
@@ -2787,22 +3829,12 @@ export async function generateTeamBusinessWithMainPersonPDF(
     unit: "mm",
     format: "a4",
     orientation: "portrait",
-  }) as unknown as PDF;
+  }) as unknown as TBPDF;
 
-  const resetPageY = () =>
-    drawPageHeader(
-      pdf,
-      MARGIN_Y,
-      orgName,
-      orgAddress,
-      orgEmail,
-      logoBase64,
-      fromDate,
-      toDate,
-      "COLLECTOR TEAM BUSINESS REPORT",
-    );
-
-  let y = resetPageY();
+  const L = new TBLayout(
+    pdf,
+    tbPageHeader(pdf, logo, orgName, orgAddress, orgEmail, fromDate, toDate),
+  );
 
   const mainAgent =
     mainPersonAgent ??
@@ -2812,55 +3844,30 @@ export async function generateTeamBusinessWithMainPersonPDF(
 
   // Main member: full total + New + Renewal + transaction details.
   if (mainAgent) {
-    drawFilledRect(
-      pdf,
-      MARGIN_X,
-      y,
-      CONTENT_W,
-      10,
-      [239, 246, 255],
-      [147, 197, 253],
+    const labelH = tbPx(11 * 1.5);
+    L.ensure(labelH + tbPx(6) + TB_BANNER_H + TB_ROW_H * 4);
+    const labelY = L.y;
+    L.add(2, () =>
+      tbSectionLabel(
+        pdf,
+        "Main Member — Full Business Details",
+        MARGIN_X,
+        labelY,
+        TB_C.navy,
+        TB_FS.mainLabel,
+        labelH,
+        0.08,
+      ),
     );
+    L.y += labelH + tbPx(6);
 
-    drawText(
-      pdf,
-      "MAIN MEMBER — FULL BUSINESS DETAILS",
-      MARGIN_X + 3,
-      y + 6.5,
-      8.5,
-      [30, 58, 95],
-      true,
-    );
-
-    y += 14;
-
-    y = drawAgentSection(
-      pdf,
-      mainAgent,
-      y,
-      resetPageY,
-      hideDetails,
-      true,
-    );
+    tbAgentSection(L, mainAgent, true, hideDetails);
+    L.y += tbPx(16);
   }
 
   // Team members: standard/normal details only.
   for (let i = 0; i < teamAgents.length; i++) {
-    const agent = teamAgents[i];
-
-    if (y + 70 > PAGE_H - MARGIN_Y) {
-      pdf.addPage();
-      y = resetPageY();
-    }
-
-    y = drawAgentSection(
-      pdf,
-      agent,
-      y,
-      resetPageY,
-      hideDetails,
-      false,
-    );
+    tbAgentSection(L, teamAgents[i], false, hideDetails);
 
     const completed =
       i + 1 + (mainAgent ? 1 : 0);
@@ -2884,6 +3891,7 @@ export async function generateTeamBusinessWithMainPersonPDF(
     }
   }
 
+  L.flush();
   pdf.save(`${title}.pdf`);
 }
 

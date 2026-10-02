@@ -6,12 +6,44 @@ import { Button } from "@/src/components/ui/button";
 import { PendingFormProps } from "@/src/container/members/pending/PendingTypes";
 import { useSelector } from "react-redux";
 import { Search, RotateCcw } from "lucide-react";
-import { DatePicker } from "@/src/common/formFields/DatePicker";
+import { useMemo } from "react";
+
+const MONTH_OPTIONS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+].map((name, i) => ({ Id: i + 1, Month_Name: name }));
 
 const CollectorPayoutForm = ({ form, onSubmit }: PendingFormProps) => {
   const OperateBranch = useSelector(
     (state: RootState) => state.collectorPayoutSlice.OperateBranch,
   );
+  const payoutYears = useSelector(
+    (state: RootState) => state.collectorPayoutSlice.payoutYears,
+  );
+  const agentPayoutList = useSelector(
+    (state: RootState) => state.collectorPayoutSlice.agentPayoutList,
+  );
+
+  const yearOptions = useMemo(() => {
+    const years = new Set<number>(payoutYears || []);
+    (agentPayoutList || []).forEach((row: any) => {
+      const y = Number(row?.For_Year);
+      if (Number.isInteger(y) && y > 0) years.add(y);
+    });
+    return Array.from(years)
+      .sort((a, b) => b - a)
+      .map((y) => ({ Id: y, Year: String(y) }));
+  }, [payoutYears, agentPayoutList]);
 
   const handleSubmit = (data: any) => {
     onSubmit(data);
@@ -73,19 +105,21 @@ const CollectorPayoutForm = ({ form, onSubmit }: PendingFormProps) => {
               label="Search Member"
               placeholder="Enter Keyword"
             />
-            <DatePicker
+            <DropdownField
               control={form.control}
-              name="fromDate"
-              label="From Date"
-              placeholder="Select from date"
-              disableFuture
+              name="forMonth"
+              label="Month"
+              options={MONTH_OPTIONS}
+              optionLabelKey="Month_Name"
+              disableSorting
             />
-            <DatePicker
+            <DropdownField
               control={form.control}
-              name="toDate"
-              label="To Date"
-              placeholder="Select to date"
-              disableFuture
+              name="forYear"
+              label="Year"
+              options={yearOptions}
+              optionLabelKey="Year"
+              disableSorting
             />
           </div>
         </div>

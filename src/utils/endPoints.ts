@@ -250,8 +250,9 @@ export const endPoints = {
     type: string,
     plan: string,
     pageno: string,
+    excludeMatured: boolean = false,
   ) =>
-    `${createApi}Org/ProcessDeposit/GetActivePolList?branch_id=${branchid}&search=${search}&from_date=${fromdate}&to_date=${todate}&type=${type}&plan=${plan}&page_no=${pageno}`,
+    `${createApi}Org/ProcessDeposit/GetActivePolList?branch_id=${branchid}&search=${search}&from_date=${fromdate}&to_date=${todate}&type=${type}&plan=${plan}&page_no=${pageno}${excludeMatured ? "&exclude_matured=1" : ""}`,
 
   // maturedList
   getMaturedPolList: (
@@ -528,18 +529,19 @@ export const endPoints = {
     branch_id: string,
     search: string,
     page_no: string,
-    from_date?: string,
-    to_date?: string,
+    for_month?: string,
+    for_year?: string,
   ) => {
     const params = new URLSearchParams({
       branch_id,
       search,
       page_no,
     });
-    if (from_date) params.append("from_date", from_date);
-    if (to_date) params.append("to_date", to_date);
+    if (for_month) params.append("for_month", for_month);
+    if (for_year) params.append("for_year", for_year);
     return `${createApi}Org/MemberShip/GetAgentPayoutList?${params.toString()}`;
   },
+  getPayoutYears: `${createApi}Org/MemberShip/GetPayoutYears`,
   getPayoutDetails: (assoc_id: string, month: string, year: string) =>
     `${createApi}Org/MemberShip/GetPayoutDetails?assoc_id=${assoc_id}&month=${month}&year=${year}`,
 

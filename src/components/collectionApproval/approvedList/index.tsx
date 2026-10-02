@@ -27,6 +27,7 @@ import MembersTable from "./Memberstable";
 import { ScrollArea } from "@/src/components/ui/scroll-area";
 import PreviewReport from "./PreviewReport";
 import PaymentReceipt from "./ReportPdf";
+import TransactionReceipt from "./TransactionReceipt";
 import { PageHeader } from "@/src/components/shared";
 
 const CollectionApprovedListComponent = ({
@@ -51,9 +52,11 @@ const CollectionApprovedListComponent = ({
   const [sortKey, setSortKey] = useState("Rec_Date");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const skipPageFetchRef = useRef(true);
+  const [printPayFor, setPrintPayFor] = useState("");
 
   // Handle print action
   const handlePrint = (row: ReceiptRow) => {
+    setPrintPayFor(row.Pay_For || "");
     getApprvReceiptApiCall({
       type: row.Type_Cd.toString(),
       type_id: row.Type_Id.toString(),
@@ -148,6 +151,40 @@ const CollectionApprovedListComponent = ({
     GenCollectReceiptData?.pol_recpt &&
       GenCollectReceiptData.pol_recpt.length > 0,
   );
+
+  // Receipt types other than membership/policy come back under their own key
+  // (or as a bare array/object), so pick the first non-empty receipt payload.
+  const otherReceipt = useMemo(() => {
+    if (hasMemberReceipt || hasPolicyReceipt || !GenCollectReceiptData) {
+      return null;
+    }
+    if (Array.isArray(GenCollectReceiptData)) {
+      return GenCollectReceiptData[0] ?? null;
+    }
+    if (typeof GenCollectReceiptData !== "object") return null;
+
+    const values = Object.values(GenCollectReceiptData);
+    const firstArray = values.find(
+      (v) => Array.isArray(v) && v.length > 0,
+    ) as any[] | undefined;
+    if (firstArray) return firstArray[0];
+
+    const isFlatRecord = values.some(
+      (v) => v !== null && v !== undefined && typeof v !== "object",
+    );
+    if (isFlatRecord) return GenCollectReceiptData;
+
+    return (
+      values.find((v) => v && typeof v === "object" && !Array.isArray(v)) ??
+      null
+    );
+  }, [GenCollectReceiptData, hasMemberReceipt, hasPolicyReceipt]);
+
+  const otherReceiptTitle = printPayFor
+    ? /receipt/i.test(printPayFor)
+      ? printPayFor
+      : `${printPayFor} Receipt`
+    : "Payment Receipt";
 
   return (
     <>
@@ -320,6 +357,14 @@ const CollectionApprovedListComponent = ({
               setOpenDialog={setPreviewReceiptOpen}
               receiptType="policy"
               data={GenCollectReceiptData.pol_recpt[0]}
+            />
+          )}
+          {otherReceipt && (
+            <TransactionReceipt
+              openDialog={previewReceiptOpen}
+              setOpenDialog={setPreviewReceiptOpen}
+              title={otherReceiptTitle}
+              data={otherReceipt}
             />
           )}
         </>

@@ -25,6 +25,7 @@ import {
 } from "./AddInstallmentReducer";
 import toast from "react-hot-toast";
 import { format } from "date-fns";
+import { isMaturityPassed } from "@/src/common/form/policySearchForm/Hooks";
 
 export const useAddInstallment = () => {
   const dispatch = useDispatch();
@@ -210,7 +211,10 @@ export const useAddInstallment = () => {
     const fetchInstallmentData = async () => {
       try {
         const res = await getInstallmentDataApi(poliNo);
-        if (res.data.message === "Success") {
+        const matured =
+          res.data.message === "Success" &&
+          isMaturityPassed(res.data.details?.[0]?.Maturity_Date);
+        if (res.data.message === "Success" && !matured) {
           const data = res.data.details[0];
           form.setValue("poliType", data.Pol_Type);
           form.setValue("Policy_Id", data.Policy_Id);
@@ -229,7 +233,11 @@ export const useAddInstallment = () => {
         } else {
           // console.log("res.data.details", res.data.details);
 
-          toast.error(res.data.details);
+          toast.error(
+            matured
+              ? "This policy has already matured. Installment cannot be added."
+              : res.data.details,
+          );
           form.setValue("poliType", "");
           form.setValue("Policy_Id", "");
           form.setValue("policyPlan", "");

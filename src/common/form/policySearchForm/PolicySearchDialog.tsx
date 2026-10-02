@@ -15,13 +15,13 @@ import MemberSearchForm from "./PolicySearchForm";
 import MemberSearchFormTable from "./PolicySearchFormTable";
 import { useDispatch } from "react-redux";
 import { setActivePolList, setPagination } from "./PolicySearchFormReducer";
-import { usePolicySearchForm } from "./Hooks";
+import { PolicySearchMode, usePolicySearchForm } from "./Hooks";
 
 interface PolicySearchProps {
   isMemberModalOpen: boolean;
   setIsMemberModalOpen: (open: boolean) => void;
   handleSelectData: (data: PolicyData) => void;
-  searchMode?: "active" | "maturity";
+  searchMode?: PolicySearchMode;
 }
 
 const PolicySearchDialog: FC<PolicySearchProps> = ({

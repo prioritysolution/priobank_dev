@@ -263,6 +263,7 @@ const AddInstallmentComponent = ({
                         onOpenModal={isSearchDialogOpen}
                         setonOpenModal={setIsSearchDialogOpen}
                         isRequired={true}
+                        searchMode="installment"
                       />
 
                       {/* Auto-filled policy fields */}

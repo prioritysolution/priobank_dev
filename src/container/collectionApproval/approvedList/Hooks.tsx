@@ -6,6 +6,7 @@ import * as yup from "yup";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useDispatch } from "react-redux";
 import getCookieData from "@/src/utils/getCookieData";
+import toast from "react-hot-toast";
 
 import { format, isValid, parseISO } from "date-fns";
 import {
@@ -154,14 +155,28 @@ export const useCollectionapprovedList = () => {
         data.type_id,
         data.rec_id,
       );
-      if (res.data.message === "Success") {
-        dispatch(setGenReceiptData(res?.data?.details));
+      const details = res?.data?.details ?? res?.data?.Data ?? null;
+      const hasDetails = Array.isArray(details)
+        ? details.length > 0
+        : !!details &&
+          typeof details === "object" &&
+          Object.values(details).some((v) =>
+            Array.isArray(v) ? v.length > 0 : v !== null && v !== undefined,
+          );
+
+      if (res?.status === 200 && hasDetails) {
+        dispatch(setGenReceiptData(details));
         setPreviewReceiptOpen(true);
+      } else {
+        dispatch(setGenReceiptData([]));
+        toast.error(res?.data?.message || "Receipt data not found");
       }
     } catch (error) {
       console.error("Error getting apprv receipt:", error);
       dispatch(setGenReceiptData([]));
-      throw error;
+      toast.error(
+        (error as any)?.response?.data?.message || "Failed to load receipt",
+      );
     }
   };
 
