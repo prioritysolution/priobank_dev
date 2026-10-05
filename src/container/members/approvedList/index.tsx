@@ -19,10 +19,14 @@ const ApprovedListContainer = () => {
     loading,
   } = useApprovedListHooks();
 
-  const { getOperateBranchApiCALL } = useAddNew();
+  const { getOperateBranchApiCALL, getnomRelationApiCALL } = useAddNew();
 
   // Use ref to track if branch data has been fetched
   const branchDataFetchedRef = useRef(false);
+
+  useEffect(() => {
+    getnomRelationApiCALL();
+  }, []);
 
   // const { formDate, toDate, branchId, search } = form.watch();
 

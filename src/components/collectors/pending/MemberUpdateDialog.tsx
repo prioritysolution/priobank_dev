@@ -51,6 +51,12 @@ import {
 import getCookieData from "@/src/utils/getCookieData";
 import { cn } from "@/src/lib/utils";
 import toast from "react-hot-toast";
+import {
+  IFSC_LENGTH,
+  isValidIfsc,
+  normalizeIfsc,
+} from "@/src/utils/bankDetails";
+import { getApiErrorMessage } from "@/src/utils/getApiErrorMessage";
 import IntroducerSearchFormInput from "@/src/common/form/IntroducerSearchForm";
 import { DatePicker } from "@/src/common/formFields/DatePicker";
 
@@ -286,7 +292,7 @@ const IdentityBanner = ({ member }: { member: CollectorRow }) => {
 
   return (
     <div
-      className="relative rounded-2xl overflow-hidden border border-indigo-100/80 md:w-1/2"
+      className="relative rounded-2xl overflow-hidden border border-indigo-100/80 w-full"
       style={{
         background:
           "linear-gradient(135deg, #eef2ff 0%, #f0f4ff 40%, #f7f8ff 100%)",
@@ -585,35 +591,52 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate, loadingUpdate }: 
   // 🏦 BANK SEARCH
   // =========================
   useEffect(() => {
-    if (!bankIfsc || bankIfsc.length < 10) return;
+    const ifsc = normalizeIfsc(bankIfsc);
+    const isUserEdit = ifsc !== normalizeIfsc(member?.Bank_IFSC);
+
+    if (!isValidIfsc(ifsc)) {
+      if (isUserEdit && ifsc.length >= IFSC_LENGTH) {
+        form.setValue("Bank_Name", "");
+        form.setValue("Bank_Branch", "");
+        toast.error("Enter a valid 11-character IFSC code", { id: "ifsc-error" });
+      }
+      return;
+    }
 
     // ❌ prevent duplicate calls
-    if (lastBankIfsc.current === bankIfsc) return;
-    lastBankIfsc.current = bankIfsc;
+    if (lastBankIfsc.current === ifsc) return;
+    lastBankIfsc.current = ifsc;
 
-    // Cancel previous request (for future API enhancement)
-    const bankController = new AbortController();
+    let cancelled = false;
 
     const fetchBank = async () => {
       try {
-        const res = await getBankDetailsApi(bankIfsc);
+        const res = await getBankDetailsApi(ifsc);
+        if (cancelled) return;
 
         if (res?.status === 200) {
           form.setValue("Bank_Name", (res?.data as any)?.bank_name || "");
           form.setValue("Bank_Branch", (res?.data as any)?.branch_name || "");
         }
-      } catch (err: any) {
-        if (err.name !== "AbortError") {
-          console.error("Bank API error:", err);
+      } catch (err) {
+        if (cancelled) return;
+        lastBankIfsc.current = "";
+        if (isUserEdit) {
           form.setValue("Bank_Name", "");
           form.setValue("Bank_Branch", "");
+          toast.error(getApiErrorMessage(err, "Invalid IFSC code"), {
+            id: "ifsc-error",
+          });
         }
       }
     };
 
     fetchBank();
 
-    return () => bankController.abort();
+    return () => {
+      cancelled = true;
+      lastBankIfsc.current = "";
+    };
   }, [bankIfsc]);
 
   const fetchNomRelations = async () => {
@@ -662,6 +685,8 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate, loadingUpdate }: 
   const onSubmit = (data: DialogFormValues) => {
     const submitData = {
       ...data,
+      State_Cd: data.stateId,
+      Dist_Cd: data.distId,
       Gender:
         data.Gender === "Male"
           ? 1
@@ -806,6 +831,35 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate, loadingUpdate }: 
                 {/* ── ✨ Identity Banner — polished glassmorphic chip row ── */}
                 <IdentityBanner member={member} />
 
+                {/* ── Membership Details ── */}
+                <SectionCard
+                  icon={Calendar}
+                  label="Membership Details"
+                  color="indigo"
+                >
+                  <DatePicker
+                    control={form.control}
+                    name="Adm_Date"
+                    label="Membership Date"
+                    disabled={disabled}
+                    placeholder="Select membership date"
+                    disablePastAndFuture={true}
+                    isRequired={true}
+                  />
+                  <DropdownField
+                    control={form.control}
+                    name="Branch_Id"
+                    label="Branch"
+                    disabled={disabled}
+                    options={OperateBranch}
+                    optionLabelKey="Branch_Name"
+                    optionValueKey="Branch_Id"
+                    sortValue="Branch_Id"
+                    isSearch
+                    isRequired={true}
+                  />
+                </SectionCard>
+
                 {/* ── Personal ── */}
                 <SectionCard
                   icon={User}
@@ -819,6 +873,7 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate, loadingUpdate }: 
                     disabled={disabled}
                     placeholder="Enter full name"
                     isUpper={true}
+                    isRequired={true}
                   />
                   <InputField
                     control={form.control}
@@ -827,6 +882,7 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate, loadingUpdate }: 
                     disabled={disabled}
                     placeholder="Guardian / father name"
                     isUpper={true}
+                    isRequired={true}
                   />
 
                   <DatePicker
@@ -836,6 +892,7 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate, loadingUpdate }: 
                     disabled={disabled}
                     placeholder="Select date of birth"
                     disableFuture={true}
+                    isManualInput={true}
                   />
                   <InputField
                     control={form.control}
@@ -856,6 +913,7 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate, loadingUpdate }: 
                       { value: "Other", label: "Other" },
                     ]}
                     orientation="horizontal"
+                    isRequired={true}
                   />
                   <InputField
                     control={form.control}
@@ -872,14 +930,6 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate, loadingUpdate }: 
                     disabled={disabled}
                     placeholder="Annual income"
                     type="number"
-                  />
-                  <DatePicker
-                    control={form.control}
-                    name="Adm_Date"
-                    label="Admission Date"
-                    disabled={disabled}
-                    placeholder="Select admission date"
-                    disablePastAndFuture={true}
                   />
                 </SectionCard>
 
@@ -901,6 +951,7 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate, loadingUpdate }: 
                     name="Agent_Code"
                     onOpenModal={onOpenModal}
                     setonOpenModal={setOnOpenModal}
+                    isRequired={true}
                   />
                   <InputField
                     control={form.control}
@@ -909,6 +960,7 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate, loadingUpdate }: 
                     disabled={true}
                     placeholder="Introducer name"
                     isUpper={true}
+                    isRequired={true}
                   />
 
                   <DropdownField
@@ -919,18 +971,9 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate, loadingUpdate }: 
                     options={Rank}
                     optionLabelKey="Name"
                     optionValueKey="Rank_Id"
+                    sortValue="Rank_Id"
                     isSearch
-                  />
-
-                  <DropdownField
-                    control={form.control}
-                    name="Branch_Id"
-                    label="Branch"
-                    disabled={disabled}
-                    options={OperateBranch}
-                    optionLabelKey="Branch_Name"
-                    optionValueKey="Branch_Id"
-                    isSearch
+                    isRequired={true}
                   />
                 </SectionCard>
 
@@ -943,6 +986,7 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate, loadingUpdate }: 
                     disabled={disabled}
                     placeholder="10-digit mobile"
                     type="number"
+                    isRequired={true}
                   />
                   <InputField
                     control={form.control}
@@ -959,6 +1003,7 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate, loadingUpdate }: 
                     disabled={disabled}
                     placeholder="Village / locality"
                     isUpper={true}
+                    isRequired={true}
                   />
                   <InputField
                     control={form.control}
@@ -984,6 +1029,7 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate, loadingUpdate }: 
                     optionLabelKey="State_Name"
                     optionValueKey="State_Id"
                     isSearch
+                    isRequired={true}
                   />
                   <DropdownField
                     control={form.control}
@@ -994,6 +1040,7 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate, loadingUpdate }: 
                     optionLabelKey="Dist_Name"
                     optionValueKey="Dist_Id"
                     isSearch
+                    isRequired={true}
                   />
                 </SectionCard>
 
@@ -1116,7 +1163,7 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate, loadingUpdate }: 
                   />
                 </SectionCard>
 
-                {/* ── Payment Details ── */}
+                {/* ── Payment Details (read-only) ── */}
                 <SectionCard
                   icon={CreditCard}
                   label="Payment Details"
@@ -1133,8 +1180,8 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate, loadingUpdate }: 
                         label="UPI"
                         icon={QrCode}
                         activeClass="border-violet-400 bg-violet-50 text-violet-700 shadow-sm"
-                        onChange={(v) => form.setValue("paidMode", v)}
-                        disabled={disabled}
+                        onChange={() => {}}
+                        disabled={true}
                       />
                       <PillRadio
                         value="Cash"
@@ -1142,26 +1189,19 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate, loadingUpdate }: 
                         label="Cash"
                         icon={BadgeIndianRupee}
                         activeClass="border-violet-400 bg-violet-50 text-violet-700 shadow-sm"
-                        onChange={(v) => form.setValue("paidMode", v)}
-                        disabled={disabled}
+                        onChange={() => {}}
+                        disabled={true}
                       />
                     </div>
                   </div>
 
-                  {/* Transaction Number - show only for UPI */}
                   {form.watch("paidMode") === "UPI" && (
                     <InputField
                       control={form.control}
                       name="transNo"
                       label="Transaction Number"
-                      disabled={disabled}
-                      placeholder="Enter UPI transaction number"
-                      rules={{
-                        required:
-                          form.watch("paidMode") === "UPI"
-                            ? "Transaction number is required for UPI payments"
-                            : false,
-                      }}
+                      disabled={true}
+                      placeholder="UPI transaction number"
                     />
                   )}
                 </SectionCard>

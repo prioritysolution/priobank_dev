@@ -29,6 +29,8 @@ import {
 } from "./AddNewReducer";
 import { useEffect, useState, useRef } from "react";
 import toast from "react-hot-toast";
+import { isValidIfsc, normalizeIfsc } from "@/src/utils/bankDetails";
+import { getApiErrorMessage } from "@/src/utils/getApiErrorMessage";
 import getCookieData from "@/src/utils/getCookieData";
 import { format } from "date-fns";
 
@@ -242,35 +244,42 @@ export const useAddNewCollector = () => {
   // 🏦 BANK SEARCH
   // =========================
   useEffect(() => {
-    // if (!bankIfsc || bankIfsc.length < 10) return;
+    const ifsc = normalizeIfsc(bankIfsc);
+    if (!ifsc) return;
 
-    // if (lastIfsc.current === bankIfsc) return;
-    // lastIfsc.current = bankIfsc;
+    if (!isValidIfsc(ifsc)) {
+      form.setValue("bank_name", "");
+      form.setValue("branch_name", "");
+      toast.error("Enter a valid 11-character IFSC code", { id: "ifsc-error" });
+      return;
+    }
 
-    // bankController.current?.abort();
-    // bankController.current = new AbortController();
+    let cancelled = false;
 
     const fetchBank = async () => {
       try {
-        const res = await getBankDetailsApi(bankIfsc || "");
+        const res = await getBankDetailsApi(ifsc);
+        if (cancelled) return;
 
         if (res?.status === 200) {
           form.setValue("bank_name", (res?.data as any)?.bank_name || "");
           form.setValue("branch_name", (res?.data as any)?.branch_name || "");
         }
-      } catch (err: any) {
-        toast.error(
-          (err as any)?.response?.data?.message || "Invalid IFSC code",
-        );
-        if (err.name !== "AbortError") {
-          console.error("Bank API error:", err);
-        }
+      } catch (err) {
+        if (cancelled) return;
+        form.setValue("bank_name", "");
+        form.setValue("branch_name", "");
+        toast.error(getApiErrorMessage(err, "Invalid IFSC code"), {
+          id: "ifsc-error",
+        });
       }
     };
 
     fetchBank();
 
-    // return () => bankController.current?.abort();
+    return () => {
+      cancelled = true;
+    };
   }, [bankIfsc]);
 
   const getOperateBranchApiCALL = async (orgBranchId: string) => {

@@ -4,8 +4,15 @@ import AccountStatementComponent from "@/src/components/loanServices/accountStat
 import { useAccountStatementHook } from "./Hooks";
 
 const AccountStatementContainer = () => {
-  const { form, resetForm, fetchStatement, handleSelectAccount, loading } =
-    useAccountStatementHook();
+  const {
+    form,
+    resetForm,
+    fetchStatement,
+    handleSelectAccount,
+    searchTransAccounts,
+    accountListLoading,
+    loading,
+  } = useAccountStatementHook();
 
   return (
     <AccountStatementComponent
@@ -13,6 +20,8 @@ const AccountStatementContainer = () => {
       resetForm={resetForm}
       fetchStatement={fetchStatement}
       onSelectAccount={handleSelectAccount}
+      onSearchAccounts={searchTransAccounts}
+      accountListLoading={accountListLoading}
       loading={loading}
     />
   );

@@ -7,11 +7,10 @@ import { Button } from "@/src/components/ui/button";
 import { Loader2, RefreshCcw, Search, UserRound } from "lucide-react";
 import { useState } from "react";
 import { IoSearch } from "react-icons/io5";
-import ApplSearchDialog, {
-  type LoanApplRow,
-} from "@/src/components/loanServices/groupFormation/ApplSearchDialog";
 import { useSelector } from "react-redux";
+import type { TransAccountRow } from "@/src/container/loanServices/accountStatement/AccountStatementReducer";
 import LoanStatementTable from "./LoanStatementTable";
+import TransAccountSearchDialog from "./TransAccountSearchDialog";
 
 const SectionCard = ({
   icon,
@@ -57,15 +56,22 @@ const AccountStatementComponent = ({
   resetForm,
   fetchStatement,
   onSelectAccount,
+  onSearchAccounts,
+  accountListLoading,
   loading,
 }: {
   form: any;
   resetForm: () => void;
   fetchStatement: () => void;
-  onSelectAccount: (row: LoanApplRow) => void;
+  onSelectAccount: (row: TransAccountRow) => void;
+  onSearchAccounts: (keyword: string) => void;
+  accountListLoading: boolean;
   loading: boolean;
 }) => {
   const [openAcSearch, setOpenAcSearch] = useState(false);
+  const transAccountList = useSelector(
+    (state: any) => state.loanAccountStatementSlice?.transAccountList || [],
+  );
   const accountInfo = useSelector(
     (state: any) => state.loanAccountStatementSlice?.accountInfo || null,
   );
@@ -125,7 +131,7 @@ const AccountStatementComponent = ({
                     type="button"
                     variant="outline"
                     onClick={() => setOpenAcSearch(true)}
-                    title="Search application"
+                    title="Search accounts with repayments"
                     className="mb-0.5 h-10 w-10 shrink-0 border-[#d0e4f5] bg-white p-0 hover:border-[#1560bd] hover:bg-[#eaf3ff]"
                   >
                     <IoSearch className="h-4 w-4 text-[#1560bd]" />
@@ -176,9 +182,12 @@ const AccountStatementComponent = ({
         )}
       </div>
 
-      <ApplSearchDialog
+      <TransAccountSearchDialog
         open={openAcSearch}
         setOpen={setOpenAcSearch}
+        rows={transAccountList}
+        loading={accountListLoading}
+        onSearch={onSearchAccounts}
         onSelect={onSelectAccount}
       />
     </div>

@@ -42,6 +42,7 @@ const emptyFormValues: LoanSchemeFormValues = {
   charge_type: "",
   insurance_charge: "",
   insurance_charge_type: "",
+  per_hundred_ewi: "",
   is_active: "1",
 };
 
@@ -52,8 +53,10 @@ const LoanSchemeComponent = ({
   form,
   onSubmitAdd,
   onSubmitUpdate,
+  isEwiLoanType = false,
 }: {
   form: any;
+  isEwiLoanType?: boolean;
   onSubmitAdd: (data: LoanSchemeFormValues) => Promise<boolean>;
   onSubmitUpdate: (
     data: LoanSchemeFormValues,
@@ -115,6 +118,7 @@ const LoanSchemeComponent = ({
         charge_type: toFormString(selectedRow.Charge_Type),
         insurance_charge: toFormString(selectedRow.Insurance_Charge),
         insurance_charge_type: toFormString(selectedRow.Insurance_Charge_Type),
+        per_hundred_ewi: toFormString(selectedRow.Per_Hundred_Ewi),
         is_active:
           selectedRow.Is_Active === 0 || selectedRow.Is_Active === "0"
             ? "0"
@@ -392,7 +396,18 @@ const LoanSchemeComponent = ({
                     isSearch
                   />
 
-                  <div className="sm:col-span-2">
+                  {isEwiLoanType && (
+                    <InputField
+                      control={form.control}
+                      name="per_hundred_ewi"
+                      label="Per 100 EWI Amount"
+                      placeholder="Enter per 100 EWI amount"
+                      type="number"
+                      isRequired
+                    />
+                  )}
+
+                  <div className={isEwiLoanType ? "" : "sm:col-span-2"}>
                     <RadioField
                       control={form.control}
                       name="is_active"

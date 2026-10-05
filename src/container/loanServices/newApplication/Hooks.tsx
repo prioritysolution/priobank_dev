@@ -8,6 +8,12 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { format } from "date-fns";
 import getCookieData from "@/src/utils/getCookieData";
+import {
+  IFSC_LENGTH,
+  isValidIfsc,
+  normalizeIfsc,
+} from "@/src/utils/bankDetails";
+import { getApiErrorMessage } from "@/src/utils/getApiErrorMessage";
 
 import {
   addLoanApplicationApi,
@@ -70,8 +76,7 @@ const defaultValues = {
   bank_branch: "",
   bank_ifsc: "",
   bank_ac_no: "",
-  receipt_mode: "",
-  transaction_no: "",
+  confirm_bank_ac_no: "",
 };
 
 const toNumberOrNull = (value: any) => {
@@ -154,6 +159,21 @@ export const useNewApplicationHook = () => {
     }
   }, []);
 
+  const productList = useSelector(
+    (state: any) => state.loanNewApplicationSlice?.productList || [],
+  );
+
+  const getMaxSancAmt = (selectedProductId: unknown) => {
+    const product = productList.find(
+      (item: any) => String(item.Product_Id) === String(selectedProductId),
+    );
+    const max = Number(product?.Max_Sanc_Amt);
+    return Number.isFinite(max) && max > 0 ? max : null;
+  };
+
+  const maxSancAmtError = (max: number) =>
+    `Amount cannot exceed ₹${max.toLocaleString("en-IN")} for this product`;
+
   const formSchema = yup.object({
     application_for: yup.string().required("Application type is required"),
     appl_date: yup.mixed().required("Application date is required"),
@@ -185,24 +205,60 @@ export const useNewApplicationHook = () => {
     relation_id: yup.string().notRequired(),
     mortgage_details: yup.string().notRequired(),
     purpose_id: yup.string().required("Loan purpose is required"),
-    loan_duration: yup.string().required("Duration is required"),
-    appl_amount: yup.string().required("Application amount is required"),
+    loan_duration: yup
+      .string()
+      .required("Duration is required")
+      .test("max-duration", function (value) {
+        const product = productList.find(
+          (item: any) => String(item.Product_Id) === String(this.parent.product_id),
+        );
+        const max = Number(product?.Max_Duration);
+        if (!value || !max || Number(value) <= max) return true;
+        return this.createError({
+          message: `Duration cannot exceed ${max} for this product`,
+        });
+      }),
+    appl_amount: yup
+      .string()
+      .required("Application amount is required")
+      .test("max-sanc-amt", function (value) {
+        if (String(this.parent.application_for) === APPLICATION_FOR.GROUP) {
+          return true;
+        }
+        const max = getMaxSancAmt(this.parent.product_id);
+        if (!value || max === null || Number(value) <= max) return true;
+        return this.createError({ message: maxSancAmtError(max) });
+      }),
     charges_amount: yup.string().notRequired(),
     roi: yup.string().notRequired(),
-    repay_mode: yup.string().required("Repayment mode is required"),
+    repay_mode: yup.string().required("Disbursement mode is required"),
     internal_sb_ac_no: yup.string().notRequired(),
     bank_name: yup.string().notRequired(),
     bank_branch: yup.string().notRequired(),
     bank_ifsc: yup.string().notRequired(),
-    bank_ac_no: yup.string().notRequired(),
-    receipt_mode: yup.string().notRequired(),
-    transaction_no: yup.string().when(["repay_mode", "receipt_mode"], {
-      is: (repayMode: string, receiptMode: string) =>
-        String(repayMode) === "88" && String(receiptMode) === "2",
-      then: (schema) =>
-        schema.required("Transaction number is required for Online/UPI"),
+    bank_ac_no: yup.string().when("repay_mode", {
+      is: (repayMode: string) => String(repayMode) === "88",
+      then: (schema) => schema.trim().required("Bank account number is required"),
       otherwise: (schema) => schema.notRequired(),
     }),
+    confirm_bank_ac_no: yup
+      .string()
+      .test("match-bank-ac-no", function (value) {
+        if (String(this.parent.repay_mode) !== "88") return true;
+        const accountNo = String(this.parent.bank_ac_no ?? "").trim();
+        const confirmNo = String(value ?? "").trim();
+        if (!confirmNo) {
+          return this.createError({
+            message: "Please confirm the bank account number",
+          });
+        }
+        if (accountNo !== confirmNo) {
+          return this.createError({
+            message: "Bank account numbers do not match",
+          });
+        }
+        return true;
+      }),
   });
 
   const form = useForm<any>({
@@ -227,22 +283,37 @@ export const useNewApplicationHook = () => {
     name: "guarantor_code",
   });
   const bankIfsc = useWatch({ control: form.control, name: "bank_ifsc" });
+  const bankAcNo = useWatch({ control: form.control, name: "bank_ac_no" });
+
+  useEffect(() => {
+    if (form.getValues("confirm_bank_ac_no")) {
+      form.trigger("confirm_bank_ac_no");
+    }
+  }, [bankAcNo, form]);
   const productId = useWatch({ control: form.control, name: "product_id" });
   const repayMode = useWatch({ control: form.control, name: "repay_mode" });
-  const productList = useSelector(
-    (state: any) => state.loanNewApplicationSlice?.productList || [],
-  );
 
   useEffect(() => {
     if (!productId) {
       form.setValue("roi", "");
       form.setValue("charges_amount", "");
+      form.setValue("loan_duration", "");
       return;
     }
 
     const product = productList.find(
       (item: any) => String(item.Product_Id) === String(productId),
     );
+
+    const maxDuration = product?.Max_Duration;
+    if (maxDuration !== undefined && maxDuration !== null && maxDuration !== "") {
+      form.setValue("loan_duration", String(maxDuration), {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+    } else {
+      form.setValue("loan_duration", "");
+    }
 
     if (product?.RoI !== undefined && product?.RoI !== null) {
       form.setValue("roi", String(product.RoI), {
@@ -275,8 +346,8 @@ export const useNewApplicationHook = () => {
       form.setValue("bank_branch", "");
       form.setValue("bank_ifsc", "");
       form.setValue("bank_ac_no", "");
-      form.setValue("receipt_mode", "");
-      form.setValue("transaction_no", "");
+      form.setValue("confirm_bank_ac_no", "");
+      form.clearErrors("confirm_bank_ac_no");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [repayMode, applicationFor]);
@@ -380,28 +451,50 @@ export const useNewApplicationHook = () => {
   }, [guarantorCode, applicationFor]);
 
   useEffect(() => {
-    const ifsc = String(bankIfsc || "").trim();
-    if (ifsc.length < 11) return;
+    const ifsc = normalizeIfsc(bankIfsc);
+    if (ifsc.length < IFSC_LENGTH) return;
+
+    if (!isValidIfsc(ifsc)) {
+      form.setValue("bank_name", "");
+      form.setValue("bank_branch", "");
+      toast.error("Enter a valid 11-character IFSC code", { id: "ifsc-error" });
+      return;
+    }
+
+    let cancelled = false;
 
     const fetchBank = async () => {
       try {
         const res = await getLoanBankDetailsApi(ifsc);
-        if (res?.status === 200 && res?.data?.details) {
-          const bank = Array.isArray(res.data.details)
-            ? res.data.details[0]
-            : res.data.details;
-          form.setValue("bank_name", bank?.BANK || bank?.Bank_Name || "");
-          form.setValue(
-            "bank_branch",
-            bank?.BRANCH || bank?.Bank_Branch || "",
-          );
+        if (cancelled) return;
+
+        const data = res?.data as any;
+        const bankName = data?.bank_name || "";
+        const branchName = data?.branch_name || "";
+
+        if (res?.status === 200 && bankName) {
+          form.setValue("bank_name", bankName, { shouldValidate: true });
+          form.setValue("bank_branch", branchName, { shouldValidate: true });
+        } else {
+          form.setValue("bank_name", "");
+          form.setValue("bank_branch", "");
+          toast.error("No bank found for this IFSC code", { id: "ifsc-error" });
         }
-      } catch {
-        toast.error("Invalid IFSC code");
+      } catch (err) {
+        if (cancelled) return;
+        form.setValue("bank_name", "");
+        form.setValue("bank_branch", "");
+        toast.error(getApiErrorMessage(err, "Invalid IFSC code"), {
+          id: "ifsc-error",
+        });
       }
     };
 
     fetchBank();
+
+    return () => {
+      cancelled = true;
+    };
   }, [bankIfsc, form]);
 
   useEffect(() => {
@@ -540,6 +633,16 @@ export const useNewApplicationHook = () => {
     });
   };
 
+  const validateMemberAmountWithMax = (
+    value: string | number | null | undefined,
+  ) => {
+    const baseError = validateMemberAmount(value);
+    if (baseError) return baseError;
+    const max = getMaxSancAmt(form.getValues("product_id"));
+    if (max !== null && Number(value) > max) return maxSancAmtError(max);
+    return "";
+  };
+
   const handleMemberAmountChange = (index: number, value: string) => {
     const current = groupMembers[index];
     if (current && memberHasLoanAccount(current)) {
@@ -557,7 +660,7 @@ export const useNewApplicationHook = () => {
 
     setMemberAmountErrors((prev) => {
       const next = { ...prev };
-      const error = validateMemberAmount(sanitized);
+      const error = validateMemberAmountWithMax(sanitized);
       if (error) next[index] = error;
       else delete next[index];
       return next;
@@ -570,6 +673,26 @@ export const useNewApplicationHook = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupMembers, applicationFor]);
 
+  useEffect(() => {
+    if (applicationFor === APPLICATION_FOR.GROUP) {
+      setMemberAmountErrors(() => {
+        const next: Record<number, string> = {};
+        groupMembers.forEach((member, index) => {
+          if (memberHasLoanAccount(member)) return;
+          if (!String(member.Appl_Amount ?? "").trim()) return;
+          const error = validateMemberAmountWithMax(member.Appl_Amount);
+          if (error) next[index] = error;
+        });
+        return next;
+      });
+      return;
+    }
+    if (form.getValues("appl_amount")) {
+      form.trigger("appl_amount");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [productId, productList]);
+
   const validateGroupMemberAmounts = () => {
     const errors: Record<number, string> = {};
     const freshMembers = groupMembers.filter((m) => !memberHasLoanAccount(m));
@@ -581,7 +704,7 @@ export const useNewApplicationHook = () => {
 
     groupMembers.forEach((member, index) => {
       if (memberHasLoanAccount(member)) return;
-      const error = validateMemberAmount(member.Appl_Amount);
+      const error = validateMemberAmountWithMax(member.Appl_Amount);
       if (error) errors[index] = error;
     });
     setMemberAmountErrors(errors);
@@ -719,11 +842,8 @@ export const useNewApplicationHook = () => {
         branch_name: showBank ? data.bank_branch || null : null,
         ifsc_code: showBank ? data.bank_ifsc || null : null,
         bank_ac_no: showBank ? data.bank_ac_no || null : null,
-        receipt_mode: showBank ? toNumberOrNull(data.receipt_mode) : null,
-        trans_no:
-          showBank && String(data.receipt_mode) === "2"
-            ? data.transaction_no || null
-            : null,
+        receipt_mode: null,
+        trans_no: null,
         mortgage_details: isGroup ? null : data.mortgage_details || null,
         branch_id: orgBranchId,
       };

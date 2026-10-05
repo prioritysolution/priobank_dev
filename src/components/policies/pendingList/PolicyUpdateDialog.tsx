@@ -16,7 +16,9 @@ import {
   X,
   Pencil,
   ChevronRight,
+  Info,
 } from "lucide-react";
+import { isAfter, isSameMonth, isValid, parseISO, startOfDay } from "date-fns";
 
 import {
   Dialog,
@@ -109,7 +111,24 @@ interface PolicyUpdateDialogProps {
   onSubmit: (data: any) => void;
   loadingUpdate: boolean;
   lockAmount?: boolean;
+  lockPolicyDate?: boolean;
+  // Allows any date from the 1st of this month up to today instead of today only.
+  policyDateCurrentMonth?: boolean;
+  lockNotice?: string;
+  // Unlocks the auto-filled fields (member info, term, ROI, maturity) in edit mode
+  // and allows any policy date up to today.
+  allowFullEdit?: boolean;
 }
+
+const validateCurrentMonthDate = (value: unknown) => {
+  if (!value) return true;
+  const date = value instanceof Date ? value : parseISO(String(value));
+  if (!isValid(date)) return "Select a valid policy date";
+  const today = new Date();
+  if (!isSameMonth(date, today) || isAfter(startOfDay(date), startOfDay(today)))
+    return "Policy date must be within the current month";
+  return true;
+};
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 
@@ -160,9 +179,14 @@ export default function PolicyUpdateDialog({
   onSubmit,
   loadingUpdate,
   lockAmount = false,
+  lockPolicyDate = false,
+  policyDateCurrentMonth = false,
+  lockNotice,
+  allowFullEdit = false,
 }: PolicyUpdateDialogProps) {
   const [editEnabled, setEditEnabled] = useState(false);
   const disabled = !editEnabled;
+  const autoFilledDisabled = allowFullEdit ? disabled : true;
 
   const form = useForm<PolicyFormData>({
     defaultValues: {
@@ -287,9 +311,20 @@ export default function PolicyUpdateDialog({
   const onFormSubmit = (data: any) => {
     if (!policy) return;
 
+    const memberChanged = form.getFieldState("memberNo").isDirty;
+    const collectorChanged = form.getFieldState("collId").isDirty;
+    if (memberChanged && !data.memberId) {
+      toast.error("Enter a valid member number");
+      return;
+    }
+    if (collectorChanged && !data.collAssocId) {
+      toast.error("Enter a valid collector ID");
+      return;
+    }
+
     const updatedPolicyData = {
       policyId: policy.Policy_Id,
-      memberId: policy.Member_Id, // Add member ID from the original policy data
+      memberId: memberChanged ? data.memberId : policy.Member_Id,
       // Member Details
       memberNo: data.memberNo,
       memberName: data.memberName,
@@ -311,7 +346,7 @@ export default function PolicyUpdateDialog({
       branch: data.branch,
       // Collector Details
       collId: data.collId,
-      Collector_Id: data.Collector_Id,
+      Collector_Id: collectorChanged ? data.collAssocId : data.Collector_Id,
       collName: data.collName,
       collMobile: data.collMobile,
       collRank: data.collRank,
@@ -783,14 +818,14 @@ export default function PolicyUpdateDialog({
                       name="memberName"
                       label="Member Name"
                       placeholder="Enter member name"
-                      disabled={true}
+                      disabled={autoFilledDisabled}
                     />
                     <InputField
                       control={form.control}
                       name="membergurdainName"
                       label="Guardian Name"
                       placeholder="Enter guardian name"
-                      disabled={true}
+                      disabled={autoFilledDisabled}
                     />
                     <TextareaField
                       control={form.control}
@@ -798,14 +833,14 @@ export default function PolicyUpdateDialog({
                       label="Address"
                       placeholder="Enter address"
                       rows={3}
-                      disabled={true}
+                      disabled={autoFilledDisabled}
                     />
                     <InputField
                       control={form.control}
                       name="membermobile"
                       label="Mobile"
                       placeholder="Enter mobile number"
-                      disabled={true}
+                      disabled={autoFilledDisabled}
                     />
 
                     <InputField
@@ -813,7 +848,7 @@ export default function PolicyUpdateDialog({
                       name="memberAge"
                       label="Age"
                       placeholder="Enter age"
-                      disabled={true}
+                      disabled={autoFilledDisabled}
                     />
 
                     <InputField
@@ -821,14 +856,14 @@ export default function PolicyUpdateDialog({
                       name="memberrefCode"
                       label="Reference Code"
                       placeholder="Enter reference code"
-                      disabled={true}
+                      disabled={autoFilledDisabled}
                     />
                     <InputField
                       control={form.control}
                       name="memberrefName"
                       label="Reference Name"
                       placeholder="Enter reference name"
-                      disabled={true}
+                      disabled={autoFilledDisabled}
                     />
                   </div>
                 </SectionCard>
@@ -841,14 +876,28 @@ export default function PolicyUpdateDialog({
                   title="Plan Details"
                   subtitle="Policy Information"
                 >
+                  {editEnabled && (lockAmount || lockPolicyDate) && lockNotice && (
+                    <div className="mb-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] font-medium text-amber-700">
+                      <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      <span>{lockNotice}</span>
+                    </div>
+                  )}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <DatePicker
                       control={form.control}
                       name="policyDate"
                       label="Policy Date"
                       placeholder="Select policy date"
-                      disabled={disabled}
-                      disablePastAndFuture={true}
+                      disabled={disabled || lockPolicyDate}
+                      disablePastAndFuture={
+                        !policyDateCurrentMonth && !allowFullEdit
+                      }
+                      disableFuture={policyDateCurrentMonth || allowFullEdit}
+                      rules={
+                        policyDateCurrentMonth && !lockPolicyDate
+                          ? { validate: validateCurrentMonthDate }
+                          : undefined
+                      }
                     />
                     <DropdownField
                       control={form.control}
@@ -875,14 +924,14 @@ export default function PolicyUpdateDialog({
                       name="term"
                       label="Term"
                       placeholder="Enter term"
-                      disabled={true}
+                      disabled={autoFilledDisabled}
                     />
                     <InputField
                       control={form.control}
                       name="roi"
                       label="ROI"
                       placeholder="Enter ROI"
-                      disabled={true}
+                      disabled={autoFilledDisabled}
                     />
                     <InputField
                       control={form.control}
@@ -899,7 +948,7 @@ export default function PolicyUpdateDialog({
                       label="Maturity Amount"
                       type="number"
                       placeholder="Enter maturity amount"
-                      disabled={true}
+                      disabled={autoFilledDisabled}
                     />
                     <DropdownField
                       control={form.control}

@@ -648,6 +648,20 @@ export const endPoints = {
   // 5. Account Statement
   getLoanStatement: (account_no: string) => 
     `${createApi}Org/ProcessLoan/GetLoanStatement?account_no=${account_no}`,
+  getLoanTransAccountList: (params?: {
+    keyword?: string;
+    branch_id?: string | number | null;
+  }) => {
+    const query = new URLSearchParams();
+    const keyword = params?.keyword?.trim();
+    if (keyword) query.set("keyword", keyword);
+    const branchId = String(params?.branch_id ?? "").trim();
+    if (branchId && branchId !== "0") query.set("branch_id", branchId);
+    const qs = query.toString();
+    return qs
+      ? `${createApi}Org/ProcessLoan/GetLoanTransAccountList?${qs}`
+      : `${createApi}Org/ProcessLoan/GetLoanTransAccountList`;
+  },
 
   // 6. Loan Reports
   getLoanReportType: `${createApi}Org/ProcessLoan/GetLoanReportType`,

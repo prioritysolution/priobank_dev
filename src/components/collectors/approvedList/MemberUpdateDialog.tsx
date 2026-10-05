@@ -25,13 +25,39 @@ import {
   GitBranch,
   Calendar,
   Fingerprint,
+  BadgeIndianRupee,
+  QrCode,
 } from "lucide-react";
 import InputField from "@/src/common/formFields/InputField";
 import DropdownField from "@/src/common/formFields/DropdownField";
 import dayjs from "dayjs";
 import RadioField from "@/src/common/formFields/RadioFields";
-import { getBankDetailsApi } from "@/src/container/collectors/addNew/AddNewApi";
+import { useSelector, useDispatch } from "react-redux";
+import {
+  getAgentNameApi,
+  getBankDetailsApi,
+} from "@/src/container/collectors/addNew/AddNewApi";
+import {
+  getDistListApi,
+  getStateListApi,
+  getnomRelationApi,
+} from "@/src/container/members/addNew/AddNewApi";
+import {
+  setDistList,
+  setStateList,
+  setNomRelation,
+} from "@/src/container/members/addNew/AddNewReducer";
 import { DatePicker } from "@/src/common/formFields/DatePicker";
+import getCookieData from "@/src/utils/getCookieData";
+import { cn } from "@/src/lib/utils";
+import toast from "react-hot-toast";
+import {
+  IFSC_LENGTH,
+  isValidIfsc,
+  normalizeIfsc,
+} from "@/src/utils/bankDetails";
+import { getApiErrorMessage } from "@/src/utils/getApiErrorMessage";
+import IntroducerSearchFormInput from "@/src/common/form/IntroducerSearchForm";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 export interface MemberRow {
@@ -67,6 +93,13 @@ export interface MemberRow {
   Bank_Branch?: string;
   Holder_Name?: string;
   Account_No?: string | null;
+  Join_Fees?: number | null;
+  Rank_Id?: number | null;
+  Dist_Cd?: number;
+  State_Cd?: number;
+  Relation_Cd?: number | null;
+  Trans_Mode?: number | string;
+  Ref_TNo?: string;
   [key: string]: any;
 }
 
@@ -92,6 +125,19 @@ interface DialogFormValues {
   Bank_Branch: string;
   Holder_Name: string;
   Account_No: string;
+  Mem_Fees: string;
+  Join_Fees: string;
+  Age: string;
+  Relation_Cd: string;
+  distId: string;
+  stateId: string;
+  Branch_Id: string;
+  Agent_Code: string;
+  Agent_Name: string;
+  Rank_Id: string;
+  Ref_Id: string;
+  paidMode: string;
+  transNo: string;
 }
 
 interface Props {
@@ -204,6 +250,42 @@ const SectionCard = ({
   );
 };
 
+// ─── PillRadio (read-only) ───────────────────────────────────────────────────
+function PillRadio({
+  value,
+  currentValue,
+  label,
+  icon: Icon,
+  activeClass,
+}: {
+  value: string;
+  currentValue: string;
+  label: string;
+  icon: React.ElementType;
+  activeClass: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex flex-1 items-center justify-center gap-2 rounded-xl border-2 px-4 py-2.5 text-sm font-semibold cursor-not-allowed select-none",
+        value === currentValue
+          ? activeClass
+          : "border-slate-100 bg-slate-50 text-slate-300",
+      )}
+    >
+      <Icon className="h-4 w-4" />
+      {label}
+    </div>
+  );
+}
+
+const toPaidMode = (mode: unknown) => {
+  const m = String(mode ?? "").toUpperCase();
+  if (m === "1" || m === "CASH") return "Cash";
+  if (m === "2" || m === "UPI") return "UPI";
+  return "";
+};
+
 // ─── Identity Banner ──────────────────────────────────────────────────────────
 // Polished glassmorphic card with 4 stat chips — mobile stacks 2×2, desktop 4×1
 const IdentityBanner = ({ member }: { member: MemberRow }) => {
@@ -244,7 +326,7 @@ const IdentityBanner = ({ member }: { member: MemberRow }) => {
 
   return (
     <div
-      className="relative rounded-2xl overflow-hidden border border-indigo-100/80 md:w-1/2"
+      className="relative rounded-2xl overflow-hidden border border-indigo-100/80 w-full"
       style={{
         background:
           "linear-gradient(135deg, #eef2ff 0%, #f0f4ff 40%, #f7f8ff 100%)",
@@ -262,7 +344,7 @@ const IdentityBanner = ({ member }: { member: MemberRow }) => {
       />
 
       {/* Chips grid */}
-      <div className="relative grid grid-cols-2 sm:grid-cols-4 gap-px p-0.5 pt-[calc(0.125rem+2.5px)]">
+      <div className="relative grid grid-cols-2 sm:grid-cols-3 gap-px p-0.5 pt-[calc(0.125rem+2.5px)]">
         {chips.map(
           ({ icon: Icon, label, value, accent, iconBg, iconColor }, idx) => (
             <div
@@ -332,7 +414,19 @@ const MemberAvatar = ({ name }: { name?: string }) => {
 
 // ─── Main Dialog ──────────────────────────────────────────────────────────────
 const MemberUpdateDialog = ({ open, onClose, member, onUpdate }: Props) => {
+  const StateList = useSelector((state: any) => state.addNewSlice.StateList);
+  const DistList = useSelector((state: any) => state.addNewSlice.DistList);
+  const NomRelation = useSelector(
+    (state: any) => state.addNewSlice.NomRelation,
+  );
+  const OperateBranch = useSelector(
+    (state: any) => state.addNewSlice.OperateBranch,
+  );
+  const Rank = useSelector((state: any) => state.collectorPendingSlice.Rank);
+
+  const dispatch = useDispatch();
   const [editEnabled, setEditEnabled] = useState(false);
+  const [onOpenModal, setOnOpenModal] = useState(false);
 
   const form = useForm<DialogFormValues>({
     defaultValues: {
@@ -357,6 +451,19 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate }: Props) => {
       Bank_Branch: "",
       Holder_Name: "",
       Account_No: "",
+      Mem_Fees: "",
+      Join_Fees: "",
+      Age: "",
+      Relation_Cd: "",
+      distId: "",
+      stateId: "",
+      Branch_Id: "",
+      Agent_Code: "",
+      Agent_Name: "",
+      Rank_Id: "",
+      Ref_Id: "",
+      paidMode: "",
+      transNo: "",
     },
   });
 
@@ -391,10 +498,140 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate }: Props) => {
         Bank_Branch: member.Bank_Branch ?? "",
         Holder_Name: member.Holder_Name ?? "",
         Account_No: member.Account_No ?? "",
+        Mem_Fees: member.Mem_Fees?.toString() ?? "",
+        Join_Fees: member.Join_Fees?.toString() ?? "",
+        Age: member.Age ?? "",
+        Relation_Cd: member.Relation_Cd?.toString() ?? "",
+        distId: member.Dist_Cd?.toString() ?? "",
+        stateId: member.State_Cd?.toString() ?? "",
+        Branch_Id: member.Branch_Id?.toString() ?? "",
+        Agent_Code: member.Agent_Code ?? "",
+        Agent_Name: member.Agent_Name ?? "",
+        Rank_Id: member.Rank_Id?.toString() ?? "",
+        Ref_Id: member.Ref_Id?.toString() ?? "",
+        paidMode: toPaidMode(member.Trans_Mode ?? member.paid_mode),
+        transNo: member.Ref_TNo ?? member.ref_no ?? "",
       });
       setEditEnabled(false);
     }
   }, [member, form]);
+
+  useEffect(() => {
+    if (open) {
+      fetchStates();
+      fetchNomRelations();
+    }
+  }, [open]);
+
+  const [orgBranchId, setOrgBranchId] = useState<number | null>(null);
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setOrgBranchId(getCookieData<number | null>("PrioBankBranchId"));
+    }
+  }, []);
+
+  const agentCode = useWatch({
+    control: form.control,
+    name: "Agent_Code",
+  });
+
+  const stateId = useWatch({
+    control: form.control,
+    name: "stateId",
+  });
+
+  useEffect(() => {
+    if (stateId) {
+      fetchDistricts(stateId);
+    } else {
+      dispatch(setDistList([]));
+    }
+  }, [stateId, dispatch]);
+
+  useEffect(() => {
+    if (!agentCode || !orgBranchId || !member) return;
+
+    const fetchAgent = async () => {
+      try {
+        const res = await getAgentNameApi(agentCode, orgBranchId.toString());
+        if (res?.data?.message === "Success") {
+          form.setValue(
+            "Ref_Id",
+            res?.data?.details?.[0]?.Assoc_Id?.toString() || "",
+          );
+          form.setValue("Agent_Name", res?.data?.details?.[0]?.Name || "");
+        } else {
+          toast.error(res?.data?.details);
+          form.setValue("Ref_Id", "");
+          form.setValue("Agent_Name", "");
+        }
+      } catch (err: any) {
+        console.error("Error fetching agent name:", err);
+        form.setValue("Ref_Id", "");
+        form.setValue("Agent_Name", "");
+      }
+    };
+
+    fetchAgent();
+  }, [agentCode, orgBranchId, member]);
+
+  const fetchNomRelations = async () => {
+    try {
+      const res = await getnomRelationApi();
+      if (res?.status === 200) {
+        dispatch(setNomRelation(res?.data.details || []));
+      }
+    } catch (error) {
+      dispatch(setNomRelation([]));
+      console.error("Error fetching nom relations:", error);
+    }
+  };
+
+  const fetchStates = async () => {
+    try {
+      const res = await getStateListApi();
+      if (res?.status === 200) {
+        dispatch(setStateList(res?.data?.details || []));
+      }
+    } catch (error) {
+      dispatch(setStateList([]));
+      console.error("Error fetching states:", error);
+    }
+  };
+
+  const fetchDistricts = async (stateId: string) => {
+    try {
+      const res = await getDistListApi(stateId);
+      if (res?.status === 200) {
+        dispatch(setDistList(res?.data.data || []));
+      }
+    } catch (error) {
+      dispatch(setDistList([]));
+      console.error("Error fetching districts:", error);
+    }
+  };
+
+  useEffect(() => {
+    const subscription = form.watch((value, { name }) => {
+      if (name === "DoB" && value.DoB) {
+        const birthDate = new Date(value.DoB);
+        const today = new Date();
+        let calculatedAge = today.getFullYear() - birthDate.getFullYear();
+        const monthDiff = today.getMonth() - birthDate.getMonth();
+
+        if (
+          monthDiff < 0 ||
+          (monthDiff === 0 && today.getDate() < birthDate.getDate())
+        ) {
+          calculatedAge--;
+        }
+
+        form.setValue("Age", calculatedAge.toString());
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, [form]);
 
   const bankIfsc = useWatch({
     control: form.control,
@@ -405,24 +642,44 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate }: Props) => {
   // 🏦 BANK SEARCH
   // =========================
   useEffect(() => {
-    if (!bankIfsc || bankIfsc.length < 0) return;
+    const ifsc = normalizeIfsc(bankIfsc);
+    const isUserEdit = ifsc !== normalizeIfsc(member?.Bank_IFSC);
+
+    if (!isValidIfsc(ifsc)) {
+      if (isUserEdit && ifsc.length >= IFSC_LENGTH) {
+        form.setValue("Bank_Name", "");
+        form.setValue("Bank_Branch", "");
+        toast.error("Enter a valid 11-character IFSC code", { id: "ifsc-error" });
+      }
+      return;
+    }
+
+    let cancelled = false;
 
     const fetchBank = async () => {
       try {
-        const res = await getBankDetailsApi(bankIfsc);
+        const res = await getBankDetailsApi(ifsc);
+        if (cancelled) return;
 
         if (res?.status === 200) {
           form.setValue("Bank_Name", (res?.data as any)?.bank_name || "");
           form.setValue("Bank_Branch", (res?.data as any)?.branch_name || "");
         }
-      } catch (err: any) {
-        console.error("Bank API error:", err);
+      } catch (err) {
+        if (cancelled || !isUserEdit) return;
         form.setValue("Bank_Name", "");
         form.setValue("Bank_Branch", "");
+        toast.error(getApiErrorMessage(err, "Invalid IFSC code"), {
+          id: "ifsc-error",
+        });
       }
     };
 
     fetchBank();
+
+    return () => {
+      cancelled = true;
+    };
   }, [bankIfsc, form]);
 
   const handleClose = () => {
@@ -433,6 +690,8 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate }: Props) => {
   const onSubmit = (data: DialogFormValues) => {
     const submitData = {
       ...data,
+      State_Cd: data.stateId,
+      Dist_Cd: data.distId,
       Gender:
         data.Gender === "Male"
           ? 1
@@ -448,6 +707,7 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate }: Props) => {
 
   if (!member) return null;
   const disabled = !editEnabled;
+  const paidMode = form.watch("paidMode");
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && handleClose()}>
@@ -557,6 +817,70 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate }: Props) => {
                 {/* ── ✨ Identity Banner — polished glassmorphic chip row ── */}
                 <IdentityBanner member={member} />
 
+                {/* ── Membership Details ── */}
+                <SectionCard
+                  icon={Calendar}
+                  label="Membership Details"
+                  color="indigo"
+                >
+                  <DatePicker
+                    control={form.control}
+                    name="Adm_Date"
+                    label="Membership Date"
+                    disabled={true}
+                    placeholder="Select membership date"
+                    isRequired={true}
+                  />
+                  <DropdownField
+                    control={form.control}
+                    name="Branch_Id"
+                    label="Branch"
+                    disabled={disabled}
+                    options={OperateBranch}
+                    optionLabelKey="Branch_Name"
+                    optionValueKey="Branch_Id"
+                    sortValue="Branch_Id"
+                    isSearch
+                    isRequired={true}
+                  />
+                </SectionCard>
+
+                {/* ── Introducer Details ── */}
+                <SectionCard
+                  icon={Users}
+                  label="Introducer Details"
+                  color="teal"
+                >
+                  <IntroducerSearchFormInput
+                    formMethod={form}
+                    name="Agent_Code"
+                    onOpenModal={onOpenModal}
+                    setonOpenModal={setOnOpenModal}
+                    isRequired={true}
+                  />
+                  <InputField
+                    control={form.control}
+                    name="Agent_Name"
+                    label="Introducer Name"
+                    disabled={true}
+                    placeholder="Introducer name"
+                    isUpper={true}
+                    isRequired={true}
+                  />
+                  <DropdownField
+                    control={form.control}
+                    name="Rank_Id"
+                    label="Rank"
+                    disabled={disabled}
+                    options={Rank}
+                    optionLabelKey="Name"
+                    optionValueKey="Rank_Id"
+                    sortValue="Rank_Id"
+                    isSearch
+                    isRequired={true}
+                  />
+                </SectionCard>
+
                 {/* ── Personal ── */}
                 <SectionCard
                   icon={User}
@@ -569,6 +893,8 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate }: Props) => {
                     label="Full Name"
                     disabled={disabled}
                     placeholder="Enter full name"
+                    isUpper={true}
+                    isRequired={true}
                   />
                   <InputField
                     control={form.control}
@@ -576,6 +902,8 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate }: Props) => {
                     label="Guardian Name"
                     disabled={disabled}
                     placeholder="Guardian / father name"
+                    isUpper={true}
+                    isRequired={true}
                   />
                   <DatePicker
                     control={form.control}
@@ -583,6 +911,15 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate }: Props) => {
                     label="Date of Birth"
                     disabled={disabled}
                     placeholder="Select date of birth"
+                    disableFuture={true}
+                    isManualInput={true}
+                  />
+                  <InputField
+                    control={form.control}
+                    name="Age"
+                    label="Age"
+                    disabled={disabled}
+                    placeholder="Calculated automatically"
                   />
                   {/* <DropdownField
                     control={form.control}
@@ -603,27 +940,22 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate }: Props) => {
                       { value: "Other", label: "Other" },
                     ]}
                     orientation="horizontal"
+                    isRequired={true}
                   />
                   <InputField
                     control={form.control}
                     name="Occupation"
                     label="Occupation"
                     disabled={disabled}
-                    placeholder="Occupation"
+                    placeholder="e.g. Farmer, Teacher"
                   />
                   <InputField
                     control={form.control}
                     name="Annual_Income"
                     label="Annual Income (₹)"
                     disabled={disabled}
-                    placeholder="Annual income"
-                  />
-                  <DatePicker
-                    control={form.control}
-                    name="Adm_Date"
-                    label="Admission Date"
-                    disabled={true}
-                    placeholder="Select admission date"
+                    placeholder="₹ 0.00"
+                    type="number"
                   />
                 </SectionCard>
 
@@ -635,6 +967,7 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate }: Props) => {
                     label="Mobile"
                     disabled={disabled}
                     placeholder="10-digit mobile"
+                    isRequired={true}
                   />
                   <InputField
                     control={form.control}
@@ -650,6 +983,8 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate }: Props) => {
                     label="Village"
                     disabled={disabled}
                     placeholder="Village / locality"
+                    isUpper={true}
+                    isRequired={true}
                   />
                   <InputField
                     control={form.control}
@@ -657,6 +992,7 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate }: Props) => {
                     label="Post Office"
                     disabled={disabled}
                     placeholder="Post office"
+                    isUpper={true}
                   />
                   <InputField
                     control={form.control}
@@ -664,6 +1000,28 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate }: Props) => {
                     label="PIN Code"
                     disabled={disabled}
                     placeholder="6-digit PIN"
+                  />
+                  <DropdownField
+                    control={form.control}
+                    name="stateId"
+                    label="State"
+                    disabled={disabled}
+                    options={StateList}
+                    optionLabelKey="State_Name"
+                    optionValueKey="State_Id"
+                    isSearch
+                    isRequired={true}
+                  />
+                  <DropdownField
+                    control={form.control}
+                    name="distId"
+                    label="District"
+                    disabled={disabled}
+                    options={DistList}
+                    optionLabelKey="Dist_Name"
+                    optionValueKey="Dist_Id"
+                    isSearch
+                    isRequired={true}
                   />
                 </SectionCard>
 
@@ -679,6 +1037,7 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate }: Props) => {
                     label="PAN Number"
                     disabled={disabled}
                     placeholder="ABCDE1234F"
+                    isUpper={true}
                   />
                   <InputField
                     control={form.control}
@@ -697,6 +1056,18 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate }: Props) => {
                     label="Nominee Name"
                     disabled={disabled}
                     placeholder="Nominee full name"
+                    isUpper={true}
+                  />
+                  <DropdownField
+                    control={form.control}
+                    name="Relation_Cd"
+                    label="Relation"
+                    disabled={disabled}
+                    options={NomRelation}
+                    optionLabelKey="Opt_Description"
+                    optionValueKey="Opt_Code"
+                    sortValue="Opt_Code"
+                    isSearch
                   />
                   <InputField
                     control={form.control}
@@ -715,6 +1086,7 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate }: Props) => {
                     label="IFSC Code"
                     disabled={disabled}
                     placeholder="Bank IFSC code"
+                    isUpper={true}
                   />
                   <InputField
                     control={form.control}
@@ -736,6 +1108,7 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate }: Props) => {
                     label="Account Holder"
                     disabled={disabled}
                     placeholder="Account holder name"
+                    isUpper={true}
                   />
                   <InputField
                     control={form.control}
@@ -743,7 +1116,61 @@ const MemberUpdateDialog = ({ open, onClose, member, onUpdate }: Props) => {
                     label="Account No"
                     disabled={disabled}
                     placeholder="Bank account number"
+                    isUpper={true}
                   />
+                </SectionCard>
+
+                {/* ── Payment Details (read-only) ── */}
+                <SectionCard
+                  icon={CreditCard}
+                  label="Payment Details"
+                  color="violet"
+                >
+                  <InputField
+                    control={form.control}
+                    name="Join_Fees"
+                    label="Registration Fees (₹)"
+                    disabled={true}
+                    placeholder="0.00"
+                  />
+                  <InputField
+                    control={form.control}
+                    name="Mem_Fees"
+                    label="Share (₹)"
+                    disabled={true}
+                    placeholder="0.00"
+                  />
+                  <div className="space-y-2">
+                    <label className="text-xs font-semibold uppercase tracking-widest text-slate-500">
+                      Payment Mode
+                    </label>
+                    <div className="flex gap-3">
+                      <PillRadio
+                        value="UPI"
+                        currentValue={paidMode}
+                        label="UPI"
+                        icon={QrCode}
+                        activeClass="border-violet-400 bg-violet-50 text-violet-700 shadow-sm"
+                      />
+                      <PillRadio
+                        value="Cash"
+                        currentValue={paidMode}
+                        label="Cash"
+                        icon={BadgeIndianRupee}
+                        activeClass="border-violet-400 bg-violet-50 text-violet-700 shadow-sm"
+                      />
+                    </div>
+                  </div>
+
+                  {paidMode === "UPI" && (
+                    <InputField
+                      control={form.control}
+                      name="transNo"
+                      label="Transaction Number"
+                      disabled={true}
+                      placeholder="UPI transaction number"
+                    />
+                  )}
                 </SectionCard>
 
                 <div className="h-1" />

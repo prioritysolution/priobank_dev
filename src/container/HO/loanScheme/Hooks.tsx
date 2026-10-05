@@ -1,9 +1,9 @@
 "use client";
 
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import * as yup from "yup";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { useCallback, useEffect } from "react";
 import toast from "react-hot-toast";
 import {
@@ -22,7 +22,11 @@ import {
   setLoanTypeOptions,
   setSchemeList,
 } from "./loanSchemeReducer";
-import type { LoanSchemeFormValues, LoanTypeOption as ApplOption } from "./loanSchemeTypes";
+import {
+  isWeeklyLoanType,
+  type LoanSchemeFormValues,
+  type LoanTypeOption as ApplOption,
+} from "./loanSchemeTypes";
 
 const defaultValues: LoanSchemeFormValues = {
   prod_name: "",
@@ -36,6 +40,7 @@ const defaultValues: LoanSchemeFormValues = {
   charge_type: "",
   insurance_charge: "",
   insurance_charge_type: "",
+  per_hundred_ewi: "",
   is_active: "1",
 };
 
@@ -77,6 +82,9 @@ const parseApplOptions = (
 
 export const useLoanSchemeHook = () => {
   const dispatch = useDispatch();
+  const loanTypeOptions = useSelector(
+    (state: any) => state.loanSchemeSlice?.loanTypeOptions || [],
+  );
 
   const formSchema = yup.object({
     prod_name: yup.string().required("Product name is required"),
@@ -90,6 +98,19 @@ export const useLoanSchemeHook = () => {
     charge_type: yup.string().required("Charge type is required"),
     insurance_charge: yup.string().nullable().notRequired(),
     insurance_charge_type: yup.string().nullable().notRequired(),
+    per_hundred_ewi: yup.string().when("loan_type", {
+      is: (loanType: string) => isWeeklyLoanType(loanTypeOptions, loanType),
+      then: (schema) =>
+        schema
+          .required("Per 100 EWI amount is required")
+          .test(
+            "is-valid-amount",
+            "Enter a valid amount",
+            (value) =>
+              !value || (!Number.isNaN(Number(value)) && Number(value) >= 0),
+          ),
+      otherwise: (schema) => schema.nullable().notRequired(),
+    }),
     is_active: yup.string().required("Status is required"),
   });
 
@@ -97,6 +118,16 @@ export const useLoanSchemeHook = () => {
     resolver: yupResolver(formSchema) as any,
     defaultValues,
   });
+
+  const loanType = useWatch({ control: form.control, name: "loan_type" });
+  const isEwiLoanType = isWeeklyLoanType(loanTypeOptions, loanType);
+
+  useEffect(() => {
+    if (!isEwiLoanType && form.getValues("per_hundred_ewi")) {
+      form.setValue("per_hundred_ewi", "");
+      form.clearErrors("per_hundred_ewi");
+    }
+  }, [isEwiLoanType, form]);
 
   useEffect(() => {
     let cancelled = false;
@@ -201,6 +232,9 @@ export const useLoanSchemeHook = () => {
       charge_type: toNumberOrNull(data.charge_type),
       insurance_charge: toNumberOrNull(data.insurance_charge),
       insurance_charge_type: toNumberOrNull(data.insurance_charge_type),
+      per_hundred_ewi: isWeeklyLoanType(loanTypeOptions, data.loan_type)
+        ? toNumberOrNull(data.per_hundred_ewi)
+        : null,
       is_active: toNumberOrNull(data.is_active) ?? 1,
     };
 
@@ -260,5 +294,6 @@ export const useLoanSchemeHook = () => {
     form,
     handleAddScheme,
     handleUpdateScheme,
+    isEwiLoanType,
   };
 };

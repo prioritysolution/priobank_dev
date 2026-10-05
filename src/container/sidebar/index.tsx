@@ -1,7 +1,7 @@
 "use client";
 
 import getCookieData from "@/src/utils/getCookieData";
-import { FC, useEffect } from "react";
+import { FC, useEffect, useRef } from "react";
 import { useSidebar } from "./Hooks";
 import Sidebar from "@/src/components/sidebar";
 
@@ -12,9 +12,11 @@ const SidebarContainer: FC<SidebarContainerProps> = ({}) => {
 
   const { loading, getSidebarApiCall } = useSidebar();
   // const { loading, getSidebarApiCall, handleLogout } = useSidebar();
+  const fetchedTokenRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (token) {
+    if (token && fetchedTokenRef.current !== token) {
+      fetchedTokenRef.current = token as string;
       getSidebarApiCall();
     }
   }, [token]);

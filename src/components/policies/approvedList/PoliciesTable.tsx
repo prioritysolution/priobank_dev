@@ -7,6 +7,7 @@ import { useState } from "react";
 import PolicyViewDialog from "./PolicyViewDialog";
 import PolicyUpdateDialog from "../pendingList/PolicyUpdateDialog";
 import getCookieData from "@/src/utils/getCookieData";
+import { isSameMonth, isValid, parseISO } from "date-fns";
 
 // ── Policy Type Definition ─────────────────────────────────────────────────────
 interface Policy {
@@ -36,6 +37,7 @@ interface Policy {
   nom_data?: any[];
   joint_data?: any[];
   Created_Date?: string;
+  Is_Trans_Done?: number | string;
 }
 
 // ── Utility Functions ───────────────────────────────────────────────────────
@@ -63,6 +65,15 @@ const formatCurrency = (amount?: string | number) => {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   }).format(num);
+};
+
+// Is_Trans_Done comes from GetActivePolList: 1 only when the opening deposit
+// is posted in both trans_receipt and trans_voucher. UpdatePolicy re-checks.
+const canEditAmountAndDate = (policy?: Policy | null) => {
+  if (!policy?.Policy_Date) return false;
+  const policyDate = parseISO(String(policy.Policy_Date));
+  if (!isValid(policyDate) || !isSameMonth(policyDate, new Date())) return false;
+  return Number(policy.Is_Trans_Done) === 1;
 };
 
 // ── Props ─────────────────────────────────────────────────────────────────────
@@ -495,6 +506,8 @@ const PoliciesTable = ({
     handleCloseUpdateDialog();
   };
 
+  const lockAmountAndDate = !canEditAmountAndDate(updatePolicy);
+
   // Backend already paginates data, so `rows` array only contains the current page's items.
   // We do not need to slice `rows` based on `page` again, as doing so would result in an empty array on page > 1.
   const safePage = Math.max(1, page);
@@ -803,7 +816,10 @@ const PoliciesTable = ({
         policy={updatePolicy}
         onSubmit={handleUpdate}
         loadingUpdate={loadingUpdate}
-        lockAmount
+        lockAmount={lockAmountAndDate}
+        lockPolicyDate={lockAmountAndDate}
+        policyDateCurrentMonth
+        lockNotice="Policy Date and Amount can't be changed for this policy."
       />
     </>
   );

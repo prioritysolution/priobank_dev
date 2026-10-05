@@ -11,6 +11,7 @@ export type LoanSchemeRow = {
   Charge_Type?: string | number | null;
   Insurance_Charge?: string | number | null;
   Insurance_Charge_Type?: string | number | null;
+  Per_Hundred_Ewi?: string | number | null;
   Is_Active?: number | string | null;
 };
 
@@ -26,6 +27,7 @@ export type LoanSchemeFormValues = {
   charge_type: string;
   insurance_charge: string;
   insurance_charge_type: string;
+  per_hundred_ewi: string;
   is_active: string;
 };
 
@@ -35,5 +37,14 @@ export type LoanTypeOption = {
 };
 
 export type DuraUnitOption = LoanTypeOption;
+
+export const isWeeklyLoanType = (
+  options: LoanTypeOption[],
+  code?: string | number | null,
+) => {
+  if (code === null || code === undefined || code === "") return false;
+  const match = options.find((opt) => String(opt.Opt_Code) === String(code));
+  return /weekly/i.test(match?.Opt_Description ?? "");
+};
 
 export type ChargeTypeOption = LoanTypeOption;

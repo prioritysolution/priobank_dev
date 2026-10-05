@@ -23,7 +23,8 @@ import {
   setMembersApprovedListData,
   setMembersApprovedListPagination,
 } from "./approvedListReducer";
-import { updateCollectorProfileApi } from "../pending/PendingApi";
+import { getRankApi, updateCollectorProfileApi } from "../pending/PendingApi";
+import { setRank } from "../pending/PendingReducer";
 // import { setMembersPendingListData } from "./approvedListReducer";
 
 export const useApprovedListHooks = () => {
@@ -187,6 +188,18 @@ export const useApprovedListHooks = () => {
     }
   };
 
+  const getRankApiCALL = async () => {
+    try {
+      const res = await getRankApi();
+      if (res?.status === 200) {
+        dispatch(setRank(res?.data.details));
+      }
+    } catch (error) {
+      dispatch(setRank([]));
+      console.error("Error in getRankApiCALL:", error);
+    }
+  };
+
   return {
     form,
     onSubmit,
@@ -197,5 +210,6 @@ export const useApprovedListHooks = () => {
     setPreviewReceiptOpen,
     updateCollectorProfileApiCall,
     loading,
+    getRankApiCALL,
   };
 };

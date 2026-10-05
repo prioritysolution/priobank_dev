@@ -211,6 +211,7 @@ import { setRelationData } from "../newPolicy/NewPolicyReducer";
 import { useSearchParams } from "next/navigation";
 import { updatePolicyApi } from "../pendingList/pendingListApi";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@/src/utils/getApiErrorMessage";
 
 export const useApprovedList = () => {
   const dispatch = useDispatch();
@@ -400,8 +401,7 @@ export const useApprovedList = () => {
         toast.success(res.data.details);
       }
     } catch (error) {
-      console.error("Update policy error:", error);
-      throw error;
+      toast.error(getApiErrorMessage(error, "Failed to update policy"));
     } finally {
       setLoadingUpdate(false);
     }

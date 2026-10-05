@@ -621,6 +621,7 @@ const PoliciesTable = ({
         policy={updatePolicy}
         onSubmit={handleUpdate}
         loadingUpdate={loadingUpdate}
+        allowFullEdit
       />
     </>
   );

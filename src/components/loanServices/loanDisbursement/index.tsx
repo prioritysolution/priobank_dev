@@ -12,6 +12,7 @@ import { PageHeader } from "@/src/components/shared";
 import {
   Banknote,
   Loader2,
+  Receipt,
   RefreshCcw,
   Save,
   Search,
@@ -30,7 +31,19 @@ import {
   type GroupMemberRow,
 } from "@/src/components/loanServices/newApplication/GroupMembersTable";
 import type { LoanGroupRow } from "@/src/container/loanServices/groupFormation/GroupFormationReducer";
+import { CHARGE_TYPE } from "@/src/container/loanServices/loanDisbursement/Hooks";
 import { useSelector } from "react-redux";
+
+type ChargeSummary = {
+  base: number;
+  chargeType: number;
+  chargeValue: number;
+  loanCharge: number;
+  insuranceType: number;
+  insuranceValue: number;
+  insuranceCharge: number;
+  netPayable: number;
+};
 
 const APPLICATION_TYPE_OPTIONS = [
   { value: "individual", label: "Individual" },
@@ -107,6 +120,58 @@ const fmtMoney = (val: any) => {
   return `₹ ${num.toLocaleString("en-IN")}`;
 };
 
+const fmtRupees = (val: number) =>
+  `₹${val.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+
+const chargeBasis = (type: number, value: number) =>
+  type === CHARGE_TYPE.PERCENTAGE
+    ? `${value.toLocaleString("en-IN", { maximumFractionDigits: 2 })}%`
+    : "Fixed";
+
+const SummaryRow = ({
+  label,
+  value,
+  basis,
+  emphasis = false,
+  negative = false,
+}: {
+  label: string;
+  value: string;
+  basis?: string;
+  emphasis?: boolean;
+  negative?: boolean;
+}) => (
+  <div
+    className={`flex items-center justify-between gap-3 px-4 py-2.5 ${
+      emphasis ? "bg-[#eaf3ff]" : ""
+    }`}
+  >
+    <span
+      className={`text-[12.5px] ${
+        emphasis ? "font-bold text-[#00264D]" : "font-medium text-slate-600"
+      }`}
+    >
+      {label}
+    </span>
+    <span
+      className={`text-right font-mono text-[13px] ${
+        negative
+          ? "font-bold text-red-600"
+          : emphasis
+            ? "font-bold text-[#00264D]"
+            : "font-semibold text-slate-800"
+      }`}
+    >
+      {value}
+      {basis && (
+        <span className="ml-1.5 text-[11px] font-medium text-slate-400">
+          ({basis})
+        </span>
+      )}
+    </span>
+  </div>
+);
+
 const DisbursementComponent = ({
   form,
   onSubmit,
@@ -114,6 +179,8 @@ const DisbursementComponent = ({
   loading,
   searchLoading,
   applicationDetails,
+  paymentModeLocked = false,
+  chargeSummary,
   isGroup,
   groupMembers,
   onSearch,
@@ -130,6 +197,8 @@ const DisbursementComponent = ({
   loading: boolean;
   searchLoading: boolean;
   applicationDetails: any;
+  paymentModeLocked?: boolean;
+  chargeSummary: ChargeSummary;
   isGroup: boolean;
   groupMembers: GroupMemberRow[];
   onSearch: () => void;
@@ -145,6 +214,13 @@ const DisbursementComponent = ({
   const paymentModes = useSelector(
     (state: any) => state.loanDisbursementSlice?.paymentModes || [],
   );
+  const chargeTypes = useSelector(
+    (state: any) => state.loanDisbursementSlice?.chargeTypes || [],
+  );
+
+  const isChargePercent = chargeSummary.chargeType === CHARGE_TYPE.PERCENTAGE;
+  const isInsurancePercent =
+    chargeSummary.insuranceType === CHARGE_TYPE.PERCENTAGE;
 
   const selectedApplNo = String(
     applicationDetails?.Appl_No || form.watch("search_appl_no") || "",
@@ -449,7 +525,13 @@ const DisbursementComponent = ({
                           optionValueKey="Opt_Code"
                           sortValue="Opt_Code"
                           isSearch
-                          isRequired
+                          isRequired={!paymentModeLocked}
+                          disabled={paymentModeLocked}
+                          hint={
+                            paymentModeLocked
+                              ? "Set on the loan account"
+                              : undefined
+                          }
                         />
                         <InputField
                           control={form.control}
@@ -466,6 +548,99 @@ const DisbursementComponent = ({
                           />
                         </div>
                       </div>
+                    </SectionCard>
+
+                    <SectionCard
+                      icon={<Receipt size={18} />}
+                      iconBg="bg-rose-50"
+                      iconColor="text-rose-500"
+                      title="Charges"
+                      subtitle="Processing & insurance"
+                    >
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <DropdownField
+                          control={form.control}
+                          name="charge_type"
+                          label="Processing Charge Type"
+                          options={chargeTypes}
+                          optionLabelKey="Opt_Description"
+                          optionValueKey="Opt_Code"
+                          sortValue="Opt_Code"
+                          disabled
+                        />
+                        <InputField
+                          control={form.control}
+                          name="charges_amount"
+                          label={
+                            isChargePercent
+                              ? "Processing Charge (%)"
+                              : "Processing Charge (₹)"
+                          }
+                          placeholder={
+                            isChargePercent ? "0 – 100" : "Enter fixed amount"
+                          }
+                          type="number"
+                          isRequired
+                        />
+                        <DropdownField
+                          control={form.control}
+                          name="insurance_charge_type"
+                          label="Insurance Charge Type"
+                          options={chargeTypes}
+                          optionLabelKey="Opt_Description"
+                          optionValueKey="Opt_Code"
+                          sortValue="Opt_Code"
+                          disabled
+                        />
+                        <InputField
+                          control={form.control}
+                          name="insurance_charge"
+                          label={
+                            isInsurancePercent
+                              ? "Insurance Charge (%)"
+                              : "Insurance Charge (₹)"
+                          }
+                          placeholder={
+                            isInsurancePercent ? "0 – 100" : "Enter fixed amount"
+                          }
+                          type="number"
+                          isRequired
+                        />
+                      </div>
+
+                      <div className="mt-4 divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-100">
+                        <SummaryRow
+                          label="Disbursement amount"
+                          value={fmtRupees(chargeSummary.base)}
+                        />
+                        <SummaryRow
+                          label="Processing charge"
+                          value={fmtRupees(chargeSummary.loanCharge)}
+                          basis={chargeBasis(
+                            chargeSummary.chargeType,
+                            chargeSummary.chargeValue,
+                          )}
+                        />
+                        <SummaryRow
+                          label="Insurance"
+                          value={fmtRupees(chargeSummary.insuranceCharge)}
+                          basis={chargeBasis(
+                            chargeSummary.insuranceType,
+                            chargeSummary.insuranceValue,
+                          )}
+                        />
+                        <SummaryRow
+                          label="Net payable"
+                          value={fmtRupees(chargeSummary.netPayable)}
+                          emphasis
+                          negative={chargeSummary.netPayable < 0}
+                        />
+                      </div>
+                      {chargeSummary.netPayable < 0 && (
+                        <p className="mt-2 text-xs font-medium text-red-600">
+                          Total charges exceed the disbursement amount.
+                        </p>
+                      )}
                     </SectionCard>
                   </>
                 )}

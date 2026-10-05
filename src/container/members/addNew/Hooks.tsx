@@ -25,6 +25,8 @@ import {
 } from "./AddNewReducer";
 import { useEffect, useState, useRef } from "react";
 import toast from "react-hot-toast";
+import { isValidIfsc, normalizeIfsc } from "@/src/utils/bankDetails";
+import { getApiErrorMessage } from "@/src/utils/getApiErrorMessage";
 import getCookieData from "@/src/utils/getCookieData";
 import { format } from "date-fns";
 
@@ -371,11 +373,18 @@ export const useAddNew = () => {
   };
 
   const getBankDetailsApiCALL = async (ifsc: string) => {
-    try {
-      // const ifscCode = formMethods.getValues("bank_ifsc");
-      // if (!ifscCode || ifscCode.length < 10) return;
+    const ifscCode = normalizeIfsc(ifsc);
+    if (!ifscCode) return;
 
-      const res = await getBankDetailsApi(ifsc! || "");
+    if (!isValidIfsc(ifscCode)) {
+      formMethods.setValue("bank_name", "");
+      formMethods.setValue("branch_name", "");
+      toast.error("Enter a valid 11-character IFSC code", { id: "ifsc-error" });
+      return;
+    }
+
+    try {
+      const res = await getBankDetailsApi(ifscCode);
       if (res?.status === 200) {
         formMethods.setValue("bank_name", (res?.data as any)?.bank_name || "");
         formMethods.setValue(
@@ -384,10 +393,9 @@ export const useAddNew = () => {
         );
       }
     } catch (error) {
-      console.error("Error in getBankDetailsApiCALL:", error);
-      toast.error(
-        (error as any)?.response?.data?.message || "Invalid IFSC code",
-      );
+      toast.error(getApiErrorMessage(error, "Invalid IFSC code"), {
+        id: "ifsc-error",
+      });
       formMethods.setValue("bank_name", "");
       formMethods.setValue("branch_name", "");
     }

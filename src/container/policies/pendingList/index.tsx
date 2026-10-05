@@ -25,6 +25,7 @@ const PendingListContainer = () => {
 
   // Use ref to track if branch data has been fetched
   const branchDataFetchedRef = useRef(false);
+  const mastersFetchedRef = useRef(false);
 
   console.log("orgBranchId=", orgBranchId);
 
@@ -43,6 +44,8 @@ const PendingListContainer = () => {
   }, [getPendingListApiCall, orgBranchId]);
 
   useEffect(() => {
+    if (mastersFetchedRef.current) return;
+    mastersFetchedRef.current = true;
     getPolicyTypeApiCall();
     getnomRelationApiCall();
   }, []);

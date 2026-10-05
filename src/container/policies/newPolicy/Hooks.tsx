@@ -52,6 +52,9 @@ export const useNewPolicy = () => {
   const [openSuccessMessage, setOpenSuccessMessage] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  // `loading` only disables Save after a re-render, so a fast double click can
+  // send two create requests; this ref blocks the second one synchronously.
+  const isSavingPolicy = useRef(false);
 
   const formSchema = yup.object({
     memberNo: yup.string().required("Member number is required"),
@@ -488,6 +491,8 @@ export const useNewPolicy = () => {
 
   const addNewPolicyApiCall = async (body: any) => {
     // console.log("addNewPolicyApiCall", body);
+    if (isSavingPolicy.current) return;
+    isSavingPolicy.current = true;
     setLoading(true);
     const payload = {
       pol_type: body.policyType,
@@ -523,6 +528,7 @@ export const useNewPolicy = () => {
         (error as any).response?.data?.details || "Error adding policy",
       );
     } finally {
+      isSavingPolicy.current = false;
       setLoading(false);
     }
   };

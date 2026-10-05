@@ -11,6 +11,8 @@ const DisbursementContainer = () => {
     loading,
     searchLoading,
     applicationDetails,
+    paymentModeLocked,
+    chargeSummary,
     isGroup,
     groupMembers,
     handleSearchApplication,
@@ -30,6 +32,8 @@ const DisbursementContainer = () => {
       loading={loading}
       searchLoading={searchLoading}
       applicationDetails={applicationDetails}
+      paymentModeLocked={paymentModeLocked}
+      chargeSummary={chargeSummary}
       isGroup={isGroup}
       groupMembers={groupMembers}
       onSearch={handleSearchApplication}

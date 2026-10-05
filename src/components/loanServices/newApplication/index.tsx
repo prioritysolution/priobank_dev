@@ -121,11 +121,16 @@ const NewApplicationComponent = ({
 
   const applicationType = String(form.watch("application_for") || "individual");
   const isGroup = applicationType === "group";
-  const receiptMode = form.watch("receipt_mode");
   const repayMode = String(form.watch("repay_mode") || "");
   // const showInternalSb = !isGroup && repayMode === "87";
   const showInternalSb =  repayMode === "87";
   const showBankReceipt = repayMode === "88";
+  const selectedProductId = form.watch("product_id");
+  const selectedProduct = productList.find(
+    (item: any) => String(item.Product_Id) === String(selectedProductId),
+  );
+  const maxDuration = selectedProduct?.Max_Duration;
+  const maxSancAmt = Number(selectedProduct?.Max_Sanc_Amt) || 0;
 
   return (
     <div className="flex h-full w-full justify-between rounded-lg bg-[#fefefe]">
@@ -362,7 +367,9 @@ const NewApplicationComponent = ({
                       control={form.control}
                       name="loan_duration"
                       label="Duration"
-                      placeholder="Months"
+                      placeholder={
+                        maxDuration ? `Max ${maxDuration} months` : "Months"
+                      }
                       digitsOnly
                       isRequired
                     />
@@ -373,7 +380,9 @@ const NewApplicationComponent = ({
                       placeholder={
                         isGroup
                           ? "Total of member amounts"
-                          : "Enter amount"
+                          : maxSancAmt > 0
+                            ? `Max ₹${maxSancAmt.toLocaleString("en-IN")}`
+                            : "Enter amount"
                       }
                       type="number"
                       isRequired
@@ -391,7 +400,7 @@ const NewApplicationComponent = ({
                     <DropdownField
                       control={form.control}
                       name="repay_mode"
-                      label="Repayment Mode"
+                      label="Disbursement Mode"
                       options={repayModeList}
                       optionLabelKey="Option_Value"
                       optionValueKey="Id"
@@ -432,6 +441,14 @@ const NewApplicationComponent = ({
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <InputField
                         control={form.control}
+                        name="bank_ifsc"
+                        label="IFSC Code"
+                        placeholder="Enter IFSC"
+                        isUpper
+                        maxLength={11}
+                      />
+                      <InputField
+                        control={form.control}
                         name="bank_name"
                         label="Bank Name"
                         placeholder="Auto / enter bank name"
@@ -444,40 +461,22 @@ const NewApplicationComponent = ({
                       />
                       <InputField
                         control={form.control}
-                        name="bank_ifsc"
-                        label="IFSC Code"
-                        placeholder="Enter IFSC"
-                        isUpper
-                      />
-                      <InputField
-                        control={form.control}
                         name="bank_ac_no"
                         label="Bank A/c No."
                         placeholder="Enter bank account no"
+                        digitsOnly
+                        autoComplete="off"
+                        isRequired
                       />
-                      <div className="sm:col-span-2">
-                        <RadioField
-                          control={form.control}
-                          name="receipt_mode"
-                          label="Receipt Mode"
-                          options={[
-                            { value: "1", label: "Cash" },
-                            { value: "2", label: "UPI" },
-                          ]}
-                          orientation="horizontal"
-                        />
-                      </div>
-                      {String(receiptMode) === "2" && (
-                        <div className="sm:col-span-2">
-                          <InputField
-                            control={form.control}
-                            name="transaction_no"
-                            label="Transaction No."
-                            placeholder="Enter transaction number"
-                            isRequired
-                          />
-                        </div>
-                      )}
+                      <InputField
+                        control={form.control}
+                        name="confirm_bank_ac_no"
+                        label="Confirm Bank A/c No."
+                        placeholder="Re-enter bank account no"
+                        digitsOnly
+                        autoComplete="off"
+                        isRequired
+                      />
                     </div>
                   </SectionCard>
                 )}

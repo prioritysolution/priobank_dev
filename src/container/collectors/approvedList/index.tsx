@@ -19,12 +19,17 @@ const ApprovedListContainer = () => {
     setPreviewReceiptOpen,
     updateCollectorProfileApiCall,
     loading,
+    getRankApiCALL,
   } = useApprovedListHooks();
 
   const { getOperateBranchApiCALL } = useAddNew();
 
   // Use ref to track if branch data has been fetched
   const branchDataFetchedRef = useRef(false);
+
+  useEffect(() => {
+    getRankApiCALL();
+  }, []);
 
   // const { formDate, toDate, branchId, search } = form.watch();
 

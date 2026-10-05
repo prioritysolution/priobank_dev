@@ -10,12 +10,14 @@ import { format } from "date-fns";
 import getCookieData from "@/src/utils/getCookieData";
 
 import {
+  getDisburseChargeTypeApi,
   getDisbursePaymentModeApi,
   getLoanApplDetailsApi,
   postLoanDisbursementApi,
 } from "./DisbursementApi";
 import {
   setPaymentModes,
+  setChargeTypes,
   setApplicationDetails,
   clearDisbursementData,
 } from "./DisbursementReducer";
@@ -32,6 +34,85 @@ const APPLICATION_FOR = {
   GROUP: "group",
 } as const;
 
+export const CHARGE_TYPE = {
+  FIXED: 1,
+  PERCENTAGE: 2,
+} as const;
+
+const MAX_PERCENTAGE = 100;
+
+// Used when GetApplOptions (Opt_Grp_Id=27) fails, so the dropdowns are never empty.
+const FALLBACK_CHARGE_TYPES = [
+  { Opt_Code: CHARGE_TYPE.FIXED, Opt_Description: "Fixed" },
+  { Opt_Code: CHARGE_TYPE.PERCENTAGE, Opt_Description: "Percentage" },
+];
+
+// Must stay identical to the API's charge formula.
+const calcCharge = (base: number, value: number, type: number) =>
+  type === CHARGE_TYPE.PERCENTAGE ? +((base * value) / 100).toFixed(2) : +value;
+
+const toNumber = (value: unknown) => {
+  const num = Number(value);
+  return Number.isFinite(num) ? num : 0;
+};
+
+const toChargeType = (value: unknown) =>
+  Number(value) === CHARGE_TYPE.PERCENTAGE
+    ? CHARGE_TYPE.PERCENTAGE
+    : CHARGE_TYPE.FIXED;
+
+const capChargeValue = (value: number, type: number) =>
+  type === CHARGE_TYPE.PERCENTAGE ? Math.min(value, MAX_PERCENTAGE) : value;
+
+const normalizeChargeTypes = (rows: any): any[] =>
+  (Array.isArray(rows) ? rows : [])
+    .map((row) => ({
+      Opt_Code: row?.Opt_Code ?? row?.opt_code ?? row?.Opt_Id ?? row?.opt_id,
+      Opt_Description:
+        row?.Opt_Description ??
+        row?.opt_description ??
+        row?.Option_Value ??
+        row?.Opt_Desc ??
+        String(row?.Opt_Code ?? ""),
+    }))
+    .filter((row) => row.Opt_Code !== undefined && row.Opt_Code !== null);
+
+const getOptionLabel = (option: any) =>
+  String(option?.Option_Value ?? option?.Opt_Description ?? "")
+    .trim()
+    .toLowerCase();
+
+// The loan account stores the repayment/disbursement mode chosen at application time.
+const findAccountPaymentMode = (details: any, modes: any[]) => {
+  if (!details || !Array.isArray(modes) || modes.length === 0) return null;
+
+  const code = details.Repay_Mode ?? details.Payment_Mode ?? details.Disb_Mode;
+  if (code !== null && code !== undefined && code !== "") {
+    const byCode = modes.find((mode) =>
+      [mode?.Opt_Code, mode?.Id].some(
+        (value) =>
+          value !== null && value !== undefined && String(value) === String(code),
+      ),
+    );
+    if (byCode) return byCode;
+  }
+
+  const name = String(
+    details.Repay_Mode_Name ?? details.Payment_Mode_Name ?? "",
+  )
+    .trim()
+    .toLowerCase();
+  if (!name) return null;
+  return modes.find((mode) => getOptionLabel(mode) === name) ?? null;
+};
+
+const defaultChargeValues = {
+  charge_type: String(CHARGE_TYPE.FIXED),
+  charges_amount: "0",
+  insurance_charge_type: String(CHARGE_TYPE.FIXED),
+  insurance_charge: "0",
+};
+
 const defaultValues = {
   application_for: APPLICATION_FOR.INDIVIDUAL,
   search_appl_no: "",
@@ -43,6 +124,46 @@ const defaultValues = {
   payment_mode: "",
   ref_ac_no: "",
   remarks: "",
+  ...defaultChargeValues,
+};
+
+const chargeValueSchema = (typeField: string, label: string) =>
+  yup
+    .string()
+    .required(`${label} is required`)
+    .test("valid-charge", function (value) {
+      const num = Number(value);
+      if (Number.isNaN(num) || num < 0) {
+        return this.createError({ message: "Enter a valid value" });
+      }
+      if (
+        Number(this.parent[typeField]) === CHARGE_TYPE.PERCENTAGE &&
+        num > MAX_PERCENTAGE
+      ) {
+        return this.createError({ message: "Percentage cannot exceed 100" });
+      }
+      return true;
+    });
+
+const computeCharges = (base: number, values: any) => {
+  const chargeType = toChargeType(values.charge_type);
+  const chargeValue = toNumber(values.charges_amount);
+  const insuranceType = toChargeType(values.insurance_charge_type);
+  const insuranceValue = toNumber(values.insurance_charge);
+
+  const loanCharge = calcCharge(base, chargeValue, chargeType);
+  const insuranceCharge = calcCharge(base, insuranceValue, insuranceType);
+
+  return {
+    base,
+    chargeType,
+    chargeValue,
+    loanCharge,
+    insuranceType,
+    insuranceValue,
+    insuranceCharge,
+    netPayable: +(base - loanCharge - insuranceCharge).toFixed(2),
+  };
 };
 
 const normalizeGroupMembers = (members: any[]): GroupMemberRow[] =>
@@ -74,6 +195,7 @@ export const useDisbursementHook = () => {
   const [openSuccessMessage, setOpenSuccessMessage] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [groupMembers, setGroupMembers] = useState<GroupMemberRow[]>([]);
+  const [paymentModeLocked, setPaymentModeLocked] = useState(false);
 
   const applicationDetails = useSelector(
     (state: any) => state.loanDisbursementSlice?.applicationDetails || null,
@@ -87,10 +209,27 @@ export const useDisbursementHook = () => {
       setOrgBranchId(getCookieData<number | null>("PrioBankBranchId"));
     }
     loadPaymentModes();
+    loadChargeTypes();
     return () => {
       dispatch(clearDisbursementData());
     };
   }, [dispatch]);
+
+  const loadChargeTypes = async () => {
+    try {
+      const res = await getDisburseChargeTypeApi();
+      const rows =
+        res?.status === 200
+          ? normalizeChargeTypes(
+              res.data?.details || (res.data as any)?.Data || [],
+            )
+          : [];
+      dispatch(setChargeTypes(rows.length ? rows : FALLBACK_CHARGE_TYPES));
+    } catch (error) {
+      console.error("Failed to fetch charge types", error);
+      dispatch(setChargeTypes(FALLBACK_CHARGE_TYPES));
+    }
+  };
 
   const loadPaymentModes = async () => {
     try {
@@ -118,6 +257,15 @@ export const useDisbursementHook = () => {
     payment_mode: yup.string().required("Payment mode is required"),
     ref_ac_no: yup.string().nullable(),
     remarks: yup.string().nullable(),
+    charge_type: yup.string().required("Charge type is required"),
+    charges_amount: chargeValueSchema("charge_type", "Processing charge"),
+    insurance_charge_type: yup
+      .string()
+      .required("Insurance charge type is required"),
+    insurance_charge: chargeValueSchema(
+      "insurance_charge_type",
+      "Insurance charge",
+    ),
   });
 
   const form = useForm<any>({
@@ -131,6 +279,102 @@ export const useDisbursementHook = () => {
   });
   const isGroup = String(applicationFor) === APPLICATION_FOR.GROUP;
 
+  const [
+    disbAmount,
+    chargeType,
+    chargesAmount,
+    insuranceChargeType,
+    insuranceCharge,
+  ] = useWatch({
+    control: form.control,
+    name: [
+      "disb_amount",
+      "charge_type",
+      "charges_amount",
+      "insurance_charge_type",
+      "insurance_charge",
+    ],
+  });
+
+  const resetCharges = () => {
+    Object.entries(defaultChargeValues).forEach(([name, value]) =>
+      form.setValue(name, value),
+    );
+    form.clearErrors(Object.keys(defaultChargeValues));
+  };
+
+  const prefillCharges = (details: any) => {
+    const type = toChargeType(details?.Charge_Type);
+    const insuranceType = toChargeType(details?.Insurance_Charge_Type);
+    const rawCharge = toNumber(details?.Charges_Amount);
+    const rawInsurance = toNumber(details?.Insurance_Charge);
+    const charge = capChargeValue(rawCharge, type);
+    const insurance = capChargeValue(rawInsurance, insuranceType);
+
+    form.setValue("charge_type", String(type));
+    form.setValue("charges_amount", String(charge));
+    form.setValue("insurance_charge_type", String(insuranceType));
+    form.setValue("insurance_charge", String(insurance));
+    form.clearErrors(Object.keys(defaultChargeValues));
+
+    if (charge !== rawCharge || insurance !== rawInsurance) {
+      toast.error(
+        "This product has a charge above 100% — capped at 100%. Please review the charges.",
+        { id: "charge-cap" },
+      );
+    }
+  };
+
+  useEffect(() => {
+    const capIfNeeded = (typeField: string, valueField: string) => {
+      const type = toChargeType(form.getValues(typeField));
+      const value = toNumber(form.getValues(valueField));
+      if (type === CHARGE_TYPE.PERCENTAGE && value > MAX_PERCENTAGE) {
+        form.setValue(valueField, String(MAX_PERCENTAGE), {
+          shouldValidate: true,
+        });
+      }
+    };
+    capIfNeeded("charge_type", "charges_amount");
+    capIfNeeded("insurance_charge_type", "insurance_charge");
+  }, [chargeType, chargesAmount, insuranceChargeType, insuranceCharge, form]);
+
+  useEffect(() => {
+    if (!applicationDetails) {
+      setPaymentModeLocked(false);
+      return;
+    }
+    if (paymentModes.length === 0) return;
+
+    const match = findAccountPaymentMode(applicationDetails, paymentModes);
+    if (match) {
+      form.setValue("payment_mode", String(match.Opt_Code ?? match.Id), {
+        shouldValidate: true,
+      });
+      setPaymentModeLocked(true);
+      return;
+    }
+
+    setPaymentModeLocked(false);
+    form.setValue("payment_mode", "");
+    toast.error(
+      "Payment mode set on the loan account was not found. Please select it manually.",
+      { id: "account-payment-mode" },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [applicationDetails, paymentModes]);
+
+  const chargeBase =
+    toNumber(disbAmount) ||
+    toNumber(applicationDetails?.Sanc_Amount ?? applicationDetails?.Sanc_Amt);
+
+  const chargeSummary = computeCharges(chargeBase, {
+    charge_type: chargeType,
+    charges_amount: chargesAmount,
+    insurance_charge_type: insuranceChargeType,
+    insurance_charge: insuranceCharge,
+  });
+
   useEffect(() => {
     dispatch(clearDisbursementData());
     form.setValue("disb_amount", "");
@@ -138,6 +382,7 @@ export const useDisbursementHook = () => {
     form.setValue("payment_mode", "");
     form.setValue("ref_ac_no", "");
     form.setValue("remarks", "");
+    resetCharges();
 
     if (applicationFor === APPLICATION_FOR.GROUP) {
       form.setValue("search_appl_no", "");
@@ -176,6 +421,7 @@ export const useDisbursementHook = () => {
         "disb_amount",
         String(details?.Remain_Amount ?? details?.Sanc_Amount ?? ""),
       );
+      prefillCharges(details);
       form.setValue("search_appl_no", appl_no, {
         shouldDirty: true,
         shouldValidate: true,
@@ -375,6 +621,12 @@ export const useDisbursementHook = () => {
       return;
     }
 
+    const charges = computeCharges(entryAmount, data);
+    if (charges.netPayable < 0) {
+      toast.error("Total charges cannot exceed the disbursement amount");
+      return;
+    }
+
     setLoading(true);
     try {
       const payload = {
@@ -387,6 +639,12 @@ export const useDisbursementHook = () => {
         payment_mode: Number(data.payment_mode),
         remarks: data.remarks || "",
         branch_id: orgBranchId,
+        charge_type: charges.chargeType,
+        charges_amount: charges.chargeValue,
+        insurance_charge_type: charges.insuranceType,
+        insurance_charge: charges.insuranceValue,
+        loan_charge: charges.loanCharge,
+        loan_insurance_charge: charges.insuranceCharge,
       };
 
       const res = await postLoanDisbursementApi(payload);
@@ -418,6 +676,8 @@ export const useDisbursementHook = () => {
     searchLoading,
     applicationDetails,
     paymentModes,
+    paymentModeLocked,
+    chargeSummary,
     isGroup,
     groupMembers,
     handleSearchApplication,
