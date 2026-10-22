@@ -17,7 +17,13 @@ import { useCallback, useEffect, useState } from "react";
 import getCookieData from "@/src/utils/getCookieData";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
-import { genCollectReceiptApi, getApprvMemListApi } from "./approvedListApi";
+import {
+  deleteMemberApi,
+  genCollectReceiptApi,
+  getApprvMemListApi,
+} from "./approvedListApi";
+import { MemberRow } from "./approvedListTypes";
+import { getApiErrorMessage } from "@/src/utils/getApiErrorMessage";
 import {
   setGenCollectReceiptData,
   setMembersApprovedListData,
@@ -190,6 +196,21 @@ export const useApprovedListHooks = () => {
     }
   };
 
+  const deleteMemberApiCall = async (row: MemberRow): Promise<boolean> => {
+    try {
+      const res = await deleteMemberApi(row.Assoc_Id);
+      if (res?.status === 200) {
+        toast.success(res?.data?.message || "Member deleted successfully");
+        onSubmit(form.getValues());
+        return true;
+      }
+      return false;
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to delete member"));
+      return false;
+    }
+  };
+
   return {
     form,
     onSubmit,
@@ -199,6 +220,7 @@ export const useApprovedListHooks = () => {
     previewReceiptOpen,
     setPreviewReceiptOpen,
     updateMemberProfileApiCall,
+    deleteMemberApiCall,
     loading,
   };
 };

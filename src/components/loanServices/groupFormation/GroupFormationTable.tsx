@@ -1,12 +1,34 @@
-import { Users } from "lucide-react";
+import { Eye, Users } from "lucide-react";
 import type { LoanGroupRow } from "@/src/container/loanServices/groupFormation/GroupFormationReducer";
+import DeleteActionButton from "@/src/common/DeleteActionButton";
 
 type Props = {
   rows?: LoanGroupRow[];
   loading?: boolean;
+  startIndex?: number;
+  onView?: (row: LoanGroupRow) => void;
+  onDelete?: (row: LoanGroupRow) => void;
 };
 
-const fmtDate = (value?: string | null) => {
+const ViewBtn = ({
+  onClick,
+  className = "",
+}: {
+  onClick: () => void;
+  className?: string;
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    title="View group details"
+    className={`inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-[11.5px] font-semibold text-blue-600 transition-all duration-100 hover:-translate-y-px hover:bg-blue-100 hover:shadow-sm active:translate-y-0 ${className}`}
+  >
+    <Eye className="h-3 w-3" />
+    View
+  </button>
+);
+
+export const fmtDate = (value?: string | null) => {
   if (!value) return "—";
   const datePart = String(value).trim().split(" ")[0];
   const parsed = new Date(datePart);
@@ -25,7 +47,13 @@ const EmptyState = () => (
   </div>
 );
 
-const GroupFormationTable = ({ rows = [], loading = false }: Props) => {
+const GroupFormationTable = ({
+  rows = [],
+  loading = false,
+  startIndex = 0,
+  onView,
+  onDelete,
+}: Props) => {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16 text-sm text-slate-400">
@@ -36,10 +64,10 @@ const GroupFormationTable = ({ rows = [], loading = false }: Props) => {
 
   return (
     <>
-      <div className="hidden overflow-x-auto md:block">
+      <div className="hidden md:block">
         <table className="w-full min-w-[560px] border-collapse text-sm">
-          <thead>
-            <tr className="border-b border-slate-100 bg-slate-50/80">
+          <thead className="sticky top-0 z-[1]">
+            <tr className="border-b border-slate-100 bg-slate-50">
               <th className="w-12 px-3 py-2.5 pl-5 text-left text-[10.5px] font-semibold uppercase tracking-widest text-slate-400">
                 Sl
               </th>
@@ -52,15 +80,18 @@ const GroupFormationTable = ({ rows = [], loading = false }: Props) => {
               <th className="px-3 py-2.5 text-left text-[10.5px] font-semibold uppercase tracking-widest text-slate-400">
                 Formation Date
               </th>
-              <th className="px-3 py-2.5 pr-5 text-right text-[10.5px] font-semibold uppercase tracking-widest text-slate-400">
+              <th className="px-3 py-2.5 text-right text-[10.5px] font-semibold uppercase tracking-widest text-slate-400">
                 Members
+              </th>
+              <th className="w-32 px-3 py-2.5 pr-5 text-center text-[10.5px] font-semibold uppercase tracking-widest text-slate-400">
+                Action
               </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-50">
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={5}>
+                <td colSpan={6}>
                   <EmptyState />
                 </td>
               </tr>
@@ -71,7 +102,7 @@ const GroupFormationTable = ({ rows = [], loading = false }: Props) => {
                   className="transition-colors hover:bg-amber-50/50"
                 >
                   <td className="px-3 py-3.5 pl-5 font-mono text-xs text-slate-400">
-                    {index + 1}
+                    {startIndex + index + 1}
                   </td>
                   <td className="px-3 py-3.5 font-medium text-slate-800">
                     {row.Group_Code || "—"}
@@ -82,8 +113,16 @@ const GroupFormationTable = ({ rows = [], loading = false }: Props) => {
                   <td className="whitespace-nowrap px-3 py-3.5 text-slate-700">
                     {fmtDate(row.Formation_Date)}
                   </td>
-                  <td className="px-3 py-3.5 pr-5 text-right text-slate-700">
+                  <td className="px-3 py-3.5 text-right text-slate-700">
                     {row.Member_No ?? "—"}
+                  </td>
+                  <td className="px-3 py-3.5 pr-5 text-center">
+                    <div className="flex items-center justify-center gap-2">
+                      <ViewBtn onClick={() => onView?.(row)} />
+                      {onDelete && (
+                        <DeleteActionButton onClick={() => onDelete(row)} />
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))
@@ -106,7 +145,7 @@ const GroupFormationTable = ({ rows = [], loading = false }: Props) => {
                   {row.Group_Name || "—"}
                 </p>
                 <p className="mt-0.5 text-xs text-slate-400">
-                  #{String(index + 1).padStart(2, "0")} ·{" "}
+                  #{String(startIndex + index + 1).padStart(2, "0")} ·{" "}
                   {row.Group_Code || "—"}
                 </p>
               </div>
@@ -127,6 +166,12 @@ const GroupFormationTable = ({ rows = [], loading = false }: Props) => {
                     {row.Member_No ?? "—"}
                   </p>
                 </div>
+              </div>
+              <div className="mt-3 flex gap-2">
+                <ViewBtn onClick={() => onView?.(row)} className="flex-1" />
+                {onDelete && (
+                  <DeleteActionButton showLabel onClick={() => onDelete(row)} />
+                )}
               </div>
             </div>
           ))

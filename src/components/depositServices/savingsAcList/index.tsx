@@ -5,8 +5,18 @@ import { Wallet } from "lucide-react";
 import { ScrollArea } from "@/src/components/ui/scroll-area";
 import { PageHeader } from "@/src/components/shared";
 import SavingsAcListTable from "./SavingsAcListTable";
+import ConfirmDeleteDialog from "@/src/common/ConfirmDeleteDialog";
+import { useDeleteConfirm } from "@/src/hooks/use-delete-confirm";
+import type { SavingsAcListRow } from "@/src/container/depositServices/savingsAcList/savingsAcListTypes";
 
-const SavingsAcListComponent = () => {
+const SavingsAcListComponent = ({
+  deleteSavingsAccountApiCall,
+}: {
+  deleteSavingsAccountApiCall: (row: SavingsAcListRow) => Promise<boolean>;
+}) => {
+  const accountDelete = useDeleteConfirm<SavingsAcListRow>(
+    deleteSavingsAccountApiCall,
+  );
   const accountList = useSelector(
     (state: any) => state.savingsAcListSlice?.accountList || [],
   );
@@ -40,10 +50,39 @@ const SavingsAcListComponent = () => {
             className="overflow-hidden rounded-2xl border border-slate-100 bg-white"
             style={{ boxShadow: "0 2px 16px #0000000d" }}
           >
-            <SavingsAcListTable rows={accountList} loading={loading} />
+            <SavingsAcListTable
+              rows={accountList}
+              loading={loading}
+              onDelete={accountDelete.requestDelete}
+            />
           </div>
         </ScrollArea>
       </div>
+
+      <ConfirmDeleteDialog
+        open={accountDelete.open}
+        onOpenChange={accountDelete.onOpenChange}
+        onConfirm={accountDelete.confirmDelete}
+        loading={accountDelete.deleting}
+        title="Delete savings account?"
+        description="This savings account will be permanently removed."
+        details={[
+          { label: "Account No", value: accountDelete.target?.Account_No },
+          {
+            label: "Type",
+            value:
+              accountDelete.target?.Prod_Name ||
+              accountDelete.target?.Short_Name,
+          },
+          {
+            label: "Holder",
+            value:
+              accountDelete.target?.Member_Code_Name ||
+              accountDelete.target?.Member_Name,
+          },
+          { label: "Balance", value: accountDelete.target?.Cur_Balance },
+        ]}
+      />
     </div>
   );
 };

@@ -12,8 +12,11 @@ import {
   getUserGroupApi,
   addUserApi,
   updateUserApi,
+  deleteUserApi,
 } from "./NewUserApi";
 import toast from "react-hot-toast";
+import { NewUserRow } from "@/src/components/HO/newUser/NewUserTypes";
+import { getApiErrorMessage } from "@/src/utils/getApiErrorMessage";
 
 import { useCallback, useEffect, useState } from "react";
 import getCookieData from "@/src/utils/getCookieData";
@@ -239,8 +242,28 @@ export const useNewUserHooks = () => {
     [orgBranchId, addForm],
   );
 
+  const deleteUserApiCall = async (row: NewUserRow): Promise<boolean> => {
+    if (row.User_Id == null) {
+      toast.error("User id is missing");
+      return false;
+    }
+    try {
+      const res = await deleteUserApi(row.User_Id);
+      if (res?.status === 200) {
+        toast.success(res?.data?.message || "User deleted successfully");
+        onSubmit(form.getValues());
+        return true;
+      }
+      return false;
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to delete user"));
+      return false;
+    }
+  };
+
   return {
     form,
+    deleteUserApiCall,
     getAllUserListApiCall,
     orgBranchId,
     onSubmit,

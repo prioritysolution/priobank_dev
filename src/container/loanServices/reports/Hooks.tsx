@@ -100,6 +100,12 @@ const mapRepaymentRows = (rows: any[]) =>
     accountNo: str(row.Account_No),
     memberName: str(row.Member_Code_Name),
     noOfInstallment: str(row.No_Of_Installment),
+    principalAmount: money(
+      row.Collection_Prn ?? row.Coll_Prn ?? row.Prn_Amount ?? row.Principal_Amount,
+    ),
+    interestAmount: money(
+      row.Collection_Intt ?? row.Coll_Intt ?? row.Intt_Amount ?? row.Interest_Amount,
+    ),
     collectionAmount: money(row.Collection_Amount),
     collectionMode: str(row.Collection_Mode),
     outstandingAmount: money(row.Outstanding_Amount),

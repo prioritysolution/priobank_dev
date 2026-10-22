@@ -12,6 +12,7 @@ const CollectorPayoutContainer = () => {
     getPayoutDetailsApiCall,
     getAgentPayoutListApiCall,
     handelpostAgentPayoutApiCall,
+    deleteAgentPayoutApiCall,
     getOperateBranchApiCall,
     getPayoutYearsApiCall,
     orgBranchId,
@@ -34,6 +35,7 @@ const CollectorPayoutContainer = () => {
       onSubmit={onSubmit}
       getAgentPayoutListApiCall={getAgentPayoutListApiCall}
       handelpostAgentPayoutApiCall={handelpostAgentPayoutApiCall}
+      deleteAgentPayoutApiCall={deleteAgentPayoutApiCall}
       getPayoutDetailsApiCall={getPayoutDetailsApiCall}
     />
   );

@@ -3,7 +3,6 @@ import { useRouter } from "next/navigation";
 import { ProcessLogOutApi } from "./NavbarApi";
 import Cookies from "js-cookie";
 import toast from "react-hot-toast";
-
 export const useNavbar = () => {
   const router = useRouter();
 
@@ -28,6 +27,7 @@ export const useNavbar = () => {
         Cookies.remove("PriBrAdd");
         Cookies.remove("PriBrCert_Print");
         Cookies.remove("PrioBankIsAdmin");
+        Cookies.remove("PrioBankUserPhone");
 
         router.push("/login");
       }

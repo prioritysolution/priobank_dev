@@ -7,6 +7,8 @@ export type LoanStatementRow = {
   date: string;
   issueAmount: string;
   collectionAmount: string;
+  collectionPrincipal?: string;
+  collectionInterest?: string;
   outstanding: string;
   overDue: string;
 };
@@ -92,6 +94,22 @@ const LoanStatementTable = ({ data, loading = false }: Props) => {
                     ₹ {formatAmount(row.collectionAmount)}
                   </p>
                 </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-[#7a9bb5]">
+                    Principal
+                  </p>
+                  <p className="mt-0.5 text-[13px] font-semibold text-[#00264D]">
+                    ₹ {formatAmount(row.collectionPrincipal)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-[#7a9bb5]">
+                    Interest
+                  </p>
+                  <p className="mt-0.5 text-[13px] font-semibold text-[#00264D]">
+                    ₹ {formatAmount(row.collectionInterest)}
+                  </p>
+                </div>
               </div>
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-widest text-[#7a9bb5]">
@@ -107,20 +125,42 @@ const LoanStatementTable = ({ data, loading = false }: Props) => {
       </div>
 
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[720px] text-left text-sm">
+        <table className="w-full min-w-[880px] text-left text-sm">
           <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wide text-slate-500">
             <tr>
-              <th className="px-4 py-3">Date</th>
-              <th className="px-4 py-3 text-right">Issue Amount</th>
-              <th className="px-4 py-3 text-right">Collection Amount</th>
-              <th className="px-4 py-3 text-right">Outstanding</th>
-              <th className="px-4 py-3 text-right">Over Due</th>
+              <th rowSpan={2} className="px-4 py-3 align-bottom">
+                Date
+              </th>
+              <th rowSpan={2} className="px-4 py-3 text-right align-bottom">
+                Issue Amount
+              </th>
+              <th
+                colSpan={3}
+                className="border-x border-b border-slate-200 px-4 pb-1.5 pt-3 text-center"
+              >
+                Collection
+              </th>
+              <th rowSpan={2} className="px-4 py-3 text-right align-bottom">
+                Outstanding
+              </th>
+              <th rowSpan={2} className="px-4 py-3 text-right align-bottom">
+                Over Due
+              </th>
+            </tr>
+            <tr>
+              <th className="border-l border-slate-200 px-4 pb-3 pt-1.5 text-right">
+                Principal
+              </th>
+              <th className="px-4 pb-3 pt-1.5 text-right">Interest</th>
+              <th className="border-r border-slate-200 px-4 pb-3 pt-1.5 text-right">
+                Total
+              </th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={5} className="px-4 py-16 text-center">
+                <td colSpan={7} className="px-4 py-16 text-center">
                   <div className="flex flex-col items-center gap-2">
                     <Loader2 className="h-5 w-5 animate-spin text-[#1560bd]" />
                     <p className="text-sm text-[#7a9bb5]">Loading statement...</p>
@@ -129,7 +169,7 @@ const LoanStatementTable = ({ data, loading = false }: Props) => {
               </tr>
             ) : data.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-4 py-16 text-center">
+                <td colSpan={7} className="px-4 py-16 text-center">
                   <div className="flex flex-col items-center gap-2">
                     <FileText className="h-8 w-8 text-[#c5d5e5]" />
                     <p className="text-sm font-medium text-[#00264D]">
@@ -150,7 +190,13 @@ const LoanStatementTable = ({ data, loading = false }: Props) => {
                   <td className="whitespace-nowrap px-4 py-3 text-right">
                     {formatAmount(row.issueAmount)}
                   </td>
+                  <td className="whitespace-nowrap border-l border-slate-100 px-4 py-3 text-right">
+                    {formatAmount(row.collectionPrincipal)}
+                  </td>
                   <td className="whitespace-nowrap px-4 py-3 text-right">
+                    {formatAmount(row.collectionInterest)}
+                  </td>
+                  <td className="whitespace-nowrap border-r border-slate-100 px-4 py-3 text-right font-semibold text-[#00264D]">
                     {formatAmount(row.collectionAmount)}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-[#00264D]">

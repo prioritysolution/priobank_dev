@@ -8,6 +8,7 @@ import { useDispatch } from "react-redux";
 import * as yup from "yup";
 import {
   addBranchApi,
+  deleteBranchApi,
   getBranchListApi,
   getDistListApi,
   getStateListApi,
@@ -16,6 +17,8 @@ import {
 import { setBranchList, setDistList, setStateList } from "./NewBarnchReducer";
 import toast from "react-hot-toast";
 import { format } from "date-fns";
+import { BranchRow } from "@/src/components/branches/newBranch/BranchTable";
+import { getApiErrorMessage } from "@/src/utils/getApiErrorMessage";
 
 export const useNewBranch = () => {
   const dispatch = useDispatch();
@@ -145,6 +148,21 @@ export const useNewBranch = () => {
     }
   };
 
+  const deleteBranchApiCall = async (row: BranchRow): Promise<boolean> => {
+    try {
+      const res = await deleteBranchApi(row.Branch_Id);
+      if (res?.status === 200) {
+        toast.success(res?.data?.message || "Branch deleted successfully");
+        getBranchListApiCall(orgBranchId!.toString());
+        return true;
+      }
+      return false;
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to delete branch"));
+      return false;
+    }
+  };
+
   return {
     form,
     getBranchListApiCall,
@@ -153,5 +171,6 @@ export const useNewBranch = () => {
     orgBranchId,
     hendeladdBranchApiCall,
     hendelupdateBranchApiCall,
+    deleteBranchApiCall,
   };
 };

@@ -9,6 +9,7 @@ const CollectorPendingContainer = () => {
   const {
     form,
     updateCollectorProfileApiCall,
+    deleteCollectorApiCall,
     onSubmit,
     getCollectorPendingListApiCall,
     orgBranchId,
@@ -49,6 +50,7 @@ const CollectorPendingContainer = () => {
       form={form}
       onSubmit={onSubmit}
       updateCollectorProfileApiCall={updateCollectorProfileApiCall}
+      deleteCollectorApiCall={deleteCollectorApiCall}
       approveRejectApiCall={approveRejectApiCall}
       showSuccessMessage={showSuccessMessage}
       openSuccessMessage={openSuccessMessage}

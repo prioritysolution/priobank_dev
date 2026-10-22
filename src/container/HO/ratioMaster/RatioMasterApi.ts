@@ -1,4 +1,9 @@
-import { doGetApiCall, doPostApiCall, doPutApiCall } from "@/src/utils/apiConfig";
+import {
+  doDeleteApiCall,
+  doGetApiCall,
+  doPostApiCall,
+  doPutApiCall,
+} from "@/src/utils/apiConfig";
 import { endPoints } from "@/src/utils/endPoints";
 
 /** GET /MasterSetup/GetBusinessRatio — optional ratio_id / rank_name filters */
@@ -25,4 +30,10 @@ export const updateRatioMasterApi = async (body: any) => {
     url: endPoints.updateBusinessRatio,
     bodyData: body,
   });
+};
+
+export const deleteRatioMasterApi = async (ratioId: string | number) => {
+  let data = { url: endPoints.deleteBusinessRatio(ratioId) };
+  const res = await doDeleteApiCall(data);
+  return res;
 };

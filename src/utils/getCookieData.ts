@@ -15,7 +15,8 @@ type CookieKey =
   | "PriBrName"
   | "PriBrAdd"
   | "PriBrCert_Print"
-  | "PrioBankIsAdmin";
+  | "PrioBankIsAdmin"
+  | "PrioBankUserPhone";
 
 const getCookieData = <T = unknown>(key: CookieKey): T | null => {
   const cookieValue = Cookies.get(key);

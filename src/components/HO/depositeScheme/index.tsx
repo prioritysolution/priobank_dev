@@ -21,6 +21,8 @@ import type {
   DepositeSchemeFormValues,
   DepositeSchemeRow,
 } from "@/src/container/HO/depositeScheme/depositeSchemeTypes";
+import ConfirmDeleteDialog from "@/src/common/ConfirmDeleteDialog";
+import { useDeleteConfirm } from "@/src/hooks/use-delete-confirm";
 
 const PAGE_SIZE = 10;
 
@@ -42,6 +44,7 @@ const DepositeSchemeComponent = ({
   form,
   onSubmitAdd,
   onSubmitUpdate,
+  deleteSchemeApiCall,
 }: {
   form: any;
   onSubmitAdd: (data: DepositeSchemeFormValues) => Promise<boolean>;
@@ -49,6 +52,7 @@ const DepositeSchemeComponent = ({
     data: DepositeSchemeFormValues,
     productId: number,
   ) => Promise<boolean>;
+  deleteSchemeApiCall: (row: DepositeSchemeRow) => Promise<boolean>;
 }) => {
   const schemeList = useSelector(
     (state: any) => state.depositeSchemeSlice?.schemeList || [],
@@ -62,6 +66,7 @@ const DepositeSchemeComponent = ({
   const [page, setPage] = useState(1);
   const [sortKey, setSortKey] = useState("Prod_Name");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+  const schemeDelete = useDeleteConfirm<DepositeSchemeRow>(deleteSchemeApiCall);
 
   const isEditMode = !!selectedRow;
 
@@ -185,6 +190,7 @@ const DepositeSchemeComponent = ({
               sortDir={sortDir}
               onSort={handleSort}
               onEdit={handleEdit}
+              onDelete={schemeDelete.requestDelete}
               loading={loading}
             />
 
@@ -322,6 +328,21 @@ const DepositeSchemeComponent = ({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDeleteDialog
+        open={schemeDelete.open}
+        onOpenChange={schemeDelete.onOpenChange}
+        onConfirm={schemeDelete.confirmDelete}
+        loading={schemeDelete.deleting}
+        title="Delete deposit scheme?"
+        description="This deposit product scheme will be permanently removed."
+        details={[
+          { label: "Product", value: schemeDelete.target?.Prod_Name },
+          { label: "Short Name", value: schemeDelete.target?.Short_Name },
+          { label: "RoI (%)", value: schemeDelete.target?.RoI },
+          { label: "Min Amount", value: schemeDelete.target?.Min_Amount },
+        ]}
+      />
     </div>
   );
 };

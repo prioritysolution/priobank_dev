@@ -1,4 +1,4 @@
-import { doGetApiCall } from "@/src/utils/apiConfig";
+import { doDeleteApiCall, doGetApiCall } from "@/src/utils/apiConfig";
 import { endPoints } from "@/src/utils/endPoints";
 
 export const getActivepolTypeApi = async () => {
@@ -38,5 +38,13 @@ export const genPolicyReceiptApi = async (recid: string) => {
     url: endPoints.genPolicyReceipt(recid),
   };
   const res = await doGetApiCall(data);
+  return res;
+};
+
+export const deletePolicyApi = async (polId: string | number) => {
+  let data = {
+    url: endPoints.deletePolicy(polId),
+  };
+  const res = await doDeleteApiCall(data);
   return res;
 };

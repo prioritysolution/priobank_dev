@@ -1,9 +1,13 @@
 "use client";
 
 import { useDispatch } from "react-redux";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import toast from "react-hot-toast";
-import { getSavingsAcListApi } from "./SavingsAcListApi";
+import { getApiErrorMessage } from "@/src/utils/getApiErrorMessage";
+import {
+  deleteSavingsAccountApi,
+  getSavingsAcListApi,
+} from "./SavingsAcListApi";
 import {
   clearSavingsAcListData,
   setAccountList,
@@ -32,14 +36,12 @@ const normalizeList = (details: any): SavingsAcListRow[] => {
 export const useSavingsAcListHook = () => {
   const dispatch = useDispatch();
 
-  useEffect(() => {
-    let cancelled = false;
-
-    const load = async () => {
+  const loadAccountList = useCallback(
+    async (isCancelled: () => boolean = () => false) => {
       try {
         dispatch(setLoading(true));
         const res = await getSavingsAcListApi();
-        if (cancelled) return;
+        if (isCancelled()) return;
 
         const message = res?.data?.message;
         if (
@@ -54,7 +56,7 @@ export const useSavingsAcListHook = () => {
           }
         }
       } catch (error: any) {
-        if (cancelled) return;
+        if (isCancelled()) return;
         dispatch(setAccountList([]));
         toast.error(
           error?.response?.data?.details ||
@@ -62,15 +64,43 @@ export const useSavingsAcListHook = () => {
             "Failed to load savings accounts",
         );
       } finally {
-        if (!cancelled) dispatch(setLoading(false));
+        if (!isCancelled()) dispatch(setLoading(false));
       }
-    };
+    },
+    [dispatch],
+  );
 
-    load();
+  useEffect(() => {
+    let cancelled = false;
+
+    loadAccountList(() => cancelled);
 
     return () => {
       cancelled = true;
       dispatch(clearSavingsAcListData());
     };
-  }, [dispatch]);
+  }, [dispatch, loadAccountList]);
+
+  const deleteSavingsAccountApiCall = async (
+    row: SavingsAcListRow,
+  ): Promise<boolean> => {
+    if (row.Account_Id == null) {
+      toast.error("Account id not found");
+      return false;
+    }
+    try {
+      const res = await deleteSavingsAccountApi(row.Account_Id);
+      if (res?.status === 200) {
+        toast.success(res?.data?.message || "Account deleted successfully");
+        loadAccountList();
+        return true;
+      }
+      return false;
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to delete account"));
+      return false;
+    }
+  };
+
+  return { deleteSavingsAccountApiCall };
 };

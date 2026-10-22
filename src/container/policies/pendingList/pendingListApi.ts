@@ -1,4 +1,9 @@
-import { doGetApiCall, doPostApiCall, doPutApiCall } from "@/src/utils/apiConfig";
+import {
+  doDeleteApiCall,
+  doGetApiCall,
+  doPostApiCall,
+  doPutApiCall,
+} from "@/src/utils/apiConfig";
 import { endPoints } from "@/src/utils/endPoints";
 
 export const getOperateBranchApi = async (branchid: string) => {
@@ -82,5 +87,13 @@ export const updatePolicyApi = async (data: any) => {
     bodyData: data,
   };
   const res = await doPutApiCall(requestData);
+  return res;
+};
+
+export const deletePolicyApi = async (polId: string | number) => {
+  let data = {
+    url: endPoints.deletePolicy(polId),
+  };
+  const res = await doDeleteApiCall(data);
   return res;
 };

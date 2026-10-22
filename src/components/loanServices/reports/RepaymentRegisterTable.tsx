@@ -13,16 +13,18 @@ const RepaymentRegisterTable = ({ data, loading = false }: Props) => (
     title="Repayment Register"
     subtitle="Installment collection details"
     loading={loading}
-    minWidthClass="min-w-[1100px]"
+    minWidthClass="min-w-[1300px]"
     columns={[
       { key: "branchName", label: "Branch Name" },
       { key: "collectionDate", label: "Collection Date", secondary: true },
       { key: "accountNo", label: "Account No.", primary: true },
       { key: "memberName", label: "Member Code & Name" },
       { key: "noOfInstallment", label: "No. Of Installment" },
+      { key: "principalAmount", label: "Principal", align: "right" },
+      { key: "interestAmount", label: "Interest", align: "right" },
       {
         key: "collectionAmount",
-        label: "Collection Amount",
+        label: "Total Collection",
         align: "right",
       },
       { key: "collectionMode", label: "Collection Mode" },

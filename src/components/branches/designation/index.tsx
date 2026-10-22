@@ -17,12 +17,17 @@ import {
 import { Form } from "@/src/components/ui/form";
 import InputField from "@/src/common/formFields/InputField";
 import { PageHeader } from "@/src/components/shared";
+import ConfirmDeleteDialog from "@/src/common/ConfirmDeleteDialog";
+import { useDeleteConfirm } from "@/src/hooks/use-delete-confirm";
 
 const DesignationComponent = ({
   form,
   handeladdNewDegApiCall,
   handelupdateDegApiCall,
+  deleteDegApiCall,
 }: DesignationComponentProps) => {
+  const designationDelete =
+    useDeleteConfirm<DesignationRow>(deleteDegApiCall);
   const designationList = useSelector(
     (state: any) => state.designationSlice.designationList,
   );
@@ -149,12 +154,27 @@ const DesignationComponent = ({
               sortDir={sortDir}
               onSort={handleSort}
               onUpdate={handleUpdate}
-              //   onDelete={handleDelete}
+              onDelete={designationDelete.requestDelete}
               search={search}
             />
           </div>
         </ScrollArea>
       </div>
+
+      <ConfirmDeleteDialog
+        open={designationDelete.open}
+        onOpenChange={designationDelete.onOpenChange}
+        onConfirm={designationDelete.confirmDelete}
+        loading={designationDelete.deleting}
+        title="Delete designation?"
+        description="This designation will be permanently removed."
+        details={[
+          {
+            label: "Designation",
+            value: designationDelete.target?.Designation,
+          },
+        ]}
+      />
     </div>
   );
 };

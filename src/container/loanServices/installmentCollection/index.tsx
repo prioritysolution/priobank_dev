@@ -21,6 +21,12 @@ const InstallmentCollectionContainer = () => {
     openSuccessMessage,
     setOpenSuccessMessage,
     successMessage,
+    showTransNo,
+    showSbAccount,
+    sbAccount,
+    sbLoading,
+    memberSbAccounts,
+    memberSbLoading,
   } = useInstallmentCollectionHook();
 
   return (
@@ -41,6 +47,12 @@ const InstallmentCollectionContainer = () => {
       openSuccessMessage={openSuccessMessage}
       setOpenSuccessMessage={setOpenSuccessMessage}
       successMessage={successMessage}
+      showTransNo={showTransNo}
+      showSbAccount={showSbAccount}
+      sbAccount={sbAccount}
+      sbLoading={sbLoading}
+      memberSbAccounts={memberSbAccounts}
+      memberSbLoading={memberSbLoading}
     />
   );
 };

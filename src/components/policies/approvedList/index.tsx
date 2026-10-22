@@ -32,12 +32,15 @@ import PreviewReport from "./PreviewReport";
 import getCookieData from "@/src/utils/getCookieData";
 import { useApprovedList } from "@/src/container/policies/approvedList/Hooks";
 import { PageHeader } from "@/src/components/shared";
+import ConfirmDeleteDialog from "@/src/common/ConfirmDeleteDialog";
+import { useDeleteConfirm } from "@/src/hooks/use-delete-confirm";
 
 const ApprovedListComponent = ({
   form,
   onSubmit,
   handelgenPolicyReceiptApiCall,
   onUpdate,
+  deletePolicyApiCall,
   loading,
   loadingUpdate,
 }: {
@@ -45,6 +48,7 @@ const ApprovedListComponent = ({
   onSubmit: any;
   handelgenPolicyReceiptApiCall: (recid: string | number) => void;
   onUpdate: (data: any) => void;
+  deletePolicyApiCall: (row: any) => Promise<boolean>;
   loading: boolean;
   loadingUpdate: boolean;
 }) => {
@@ -55,6 +59,7 @@ const ApprovedListComponent = ({
   const [previewReceiptOpen, setPreviewReceiptOpen] = useState(false);
   const [showLoader, setShowLoader] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const policyDelete = useDeleteConfirm<any>(deletePolicyApiCall);
 
   // Show loader after 200ms delay to avoid flickering for fast loads
   useEffect(() => {
@@ -307,6 +312,7 @@ const ApprovedListComponent = ({
                     search={search}
                     onGenerateReceipt={handleGenerateReceiptAndOpenDialog}
                     onUpdate={onUpdate}
+                    onDelete={policyDelete.requestDelete}
                     loading={showLoader || isInitialLoading}
                     loadingUpdate={loadingUpdate}
                   />
@@ -430,6 +436,21 @@ const ApprovedListComponent = ({
           data={policyReceiptData}
         />
       )}
+
+      <ConfirmDeleteDialog
+        open={policyDelete.open}
+        onOpenChange={policyDelete.onOpenChange}
+        onConfirm={policyDelete.confirmDelete}
+        loading={policyDelete.deleting}
+        title="Delete approved policy?"
+        description="This approved policy will be permanently removed."
+        details={[
+          { label: "Policy No", value: policyDelete.target?.Policy_No },
+          { label: "Member", value: policyDelete.target?.Name },
+          { label: "Plan", value: policyDelete.target?.Plan_Name },
+          { label: "Branch", value: policyDelete.target?.Branch_Name },
+        ]}
+      />
     </>
   );
 };

@@ -1,4 +1,9 @@
-import { doGetApiCall, doPostApiCall, doPutApiCall } from "@/src/utils/apiConfig";
+import {
+  doDeleteApiCall,
+  doGetApiCall,
+  doPostApiCall,
+  doPutApiCall,
+} from "@/src/utils/apiConfig";
 import { endPoints } from "@/src/utils/endPoints";
 
 export const getAgentPayoutListApi = async (
@@ -41,6 +46,12 @@ export const postAgentPayoutApi = async (userData: any) => {
     bodyData: userData,
   };
   const res = await doPostApiCall(data);
+  return res;
+};
+
+export const deleteAgentPayoutApi = async (payId: string | number) => {
+  let data = { url: endPoints.deleteAgentPayout(payId) };
+  const res = await doDeleteApiCall(data);
   return res;
 };
 

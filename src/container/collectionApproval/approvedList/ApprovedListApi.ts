@@ -1,4 +1,4 @@
-import { doGetApiCall } from "@/src/utils/apiConfig";
+import { doDeleteApiCall, doGetApiCall } from "@/src/utils/apiConfig";
 import { endPoints } from "@/src/utils/endPoints";
 
 export const getApproveListApi = async (
@@ -40,5 +40,17 @@ export const getApprvReceiptApi = async (
     url: endPoints.getApprvReceipt(type, type_id, rec_id),
   };
   const res = await doGetApiCall(data);
+  return res;
+};
+
+export const deleteCollectionApi = async (
+  type: string,
+  type_id: string,
+  rec_id: string,
+) => {
+  let data = {
+    url: endPoints.deleteCollection(type, type_id, rec_id),
+  };
+  const res = await doDeleteApiCall(data);
   return res;
 };

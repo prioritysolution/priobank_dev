@@ -13,6 +13,7 @@ const NewBranchContainer = () => {
     orgBranchId,
     hendeladdBranchApiCall,
     hendelupdateBranchApiCall,
+    deleteBranchApiCall,
   } = useNewBranch();
 
   useEffect(() => {
@@ -37,6 +38,7 @@ const NewBranchContainer = () => {
       hendeladdBranchApiCall={hendeladdBranchApiCall}
       hendelupdateBranchApiCall={hendelupdateBranchApiCall}
       getDistListApiCall={getDistListApiCall}
+      deleteBranchApiCall={deleteBranchApiCall}
     />
   );
 };

@@ -1,9 +1,11 @@
 import { Wallet } from "lucide-react";
 import type { SavingsAcListRow } from "@/src/container/depositServices/savingsAcList/savingsAcListTypes";
+import DeleteActionButton from "@/src/common/DeleteActionButton";
 
 type Props = {
   rows?: SavingsAcListRow[];
   loading?: boolean;
+  onDelete: (row: SavingsAcListRow) => void;
 };
 
 const fmtDate = (value?: string | null) => {
@@ -31,7 +33,11 @@ const EmptyState = () => (
   </div>
 );
 
-const SavingsAcListTable = ({ rows = [], loading = false }: Props) => {
+const SavingsAcListTable = ({
+  rows = [],
+  loading = false,
+  onDelete,
+}: Props) => {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16 text-sm text-slate-400">
@@ -43,7 +49,7 @@ const SavingsAcListTable = ({ rows = [], loading = false }: Props) => {
   return (
     <>
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[780px] border-collapse text-sm">
+        <table className="w-full min-w-[860px] border-collapse text-sm">
           <thead>
             <tr className="border-b border-slate-100 bg-slate-50/80">
               <th className="w-12 px-3 py-2.5 pl-5 text-left text-[10.5px] font-semibold uppercase tracking-widest text-slate-400">
@@ -61,15 +67,18 @@ const SavingsAcListTable = ({ rows = [], loading = false }: Props) => {
               <th className="px-3 py-2.5 text-left text-[10.5px] font-semibold uppercase tracking-widest text-slate-400">
                 First Joint Holder
               </th>
-              <th className="px-3 py-2.5 pr-5 text-left text-[10.5px] font-semibold uppercase tracking-widest text-slate-400">
+              <th className="px-3 py-2.5 text-left text-[10.5px] font-semibold uppercase tracking-widest text-slate-400">
                 Joint Holder
+              </th>
+              <th className="w-24 px-3 py-2.5 pr-5 text-center text-[10.5px] font-semibold uppercase tracking-widest text-slate-400">
+                Action
               </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-50">
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={6}>
+                <td colSpan={7}>
                   <EmptyState />
                 </td>
               </tr>
@@ -95,8 +104,11 @@ const SavingsAcListTable = ({ rows = [], loading = false }: Props) => {
                     {row.Member_Code_Name ||
                       fmtHolder(row.Member_Code, row.Member_Name)}
                   </td>
-                  <td className="px-3 py-3.5 pr-5 text-slate-700">
+                  <td className="px-3 py-3.5 text-slate-700">
                     {fmtHolder(row.Joint_Member_Code, row.Joint_Member_Name)}
+                  </td>
+                  <td className="px-3 py-3.5 pr-5 text-center">
+                    <DeleteActionButton onClick={() => onDelete(row)} />
                   </td>
                 </tr>
               ))
@@ -157,6 +169,9 @@ const SavingsAcListTable = ({ rows = [], loading = false }: Props) => {
                     {fmtHolder(row.Joint_Member_Code, row.Joint_Member_Name)}
                   </p>
                 </div>
+              </div>
+              <div className="mt-3 flex justify-end border-t border-slate-100 pt-3">
+                <DeleteActionButton showLabel onClick={() => onDelete(row)} />
               </div>
             </div>
           ))

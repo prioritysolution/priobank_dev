@@ -11,6 +11,7 @@ const MembersPendingContainer = () => {
     onSubmit,
     getMembersPendingListApiCall,
     updateMemberProfileApiCall,
+    deleteMemberApiCall,
     orgBranchId,
     approveRejectApiCall,
     showSuccessMessage,
@@ -56,6 +57,7 @@ const MembersPendingContainer = () => {
       form={form}
       onSubmit={onSubmit}
       updateMemberProfileApiCall={updateMemberProfileApiCall}
+      deleteMemberApiCall={deleteMemberApiCall}
       approveRejectApiCall={approveRejectApiCall}
       showSuccessMessage={showSuccessMessage}
       openSuccessMessage={openSuccessMessage}

@@ -43,6 +43,7 @@ import collectorPayoutReducer from "@/src/container/HO/collectorPayout/Collector
 import receiptPaymentSummeryReducer from "@/src/container/accountingReports/receiptPaymentSummery/ReceiptPaymentSummeryReducer";
 import maturityRegisterReducer from "@/src/container/MIS/maturityRegister/MaturityRegisterReducer";
 import achievementDetailsReducer from "@/src/container/collectors/achievementDetails/AchievementDetailsReducer";
+import eligiblePayoutReducer from "@/src/container/collectors/eligiblePayoutList/EligiblePayoutReducer";
 import openSavingsAcReducer from "@/src/container/depositServices/openSavingsAc/openSavingsAcReducer";
 import depositReceiptsReducer from "@/src/container/depositServices/depositReceipts/depositReceiptsReducer";
 import withdrawalPaymentsReducer from "@/src/container/depositServices/withdrawalPayments/withdrawalPaymentsReducer";
@@ -104,6 +105,7 @@ export const store = configureStore({
     receiptPaymentSummerySlice: receiptPaymentSummeryReducer,
     maturityRegisterSlice: maturityRegisterReducer,
     achievementDetailsSlice: achievementDetailsReducer,
+    eligiblePayoutSlice: eligiblePayoutReducer,
     openSavingsAcSlice: openSavingsAcReducer,
     depositReceiptsSlice: depositReceiptsReducer,
     withdrawalPaymentsSlice: withdrawalPaymentsReducer,

@@ -6,9 +6,12 @@ import * as yup from "yup";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useDispatch } from "react-redux";
 import getCookieData from "@/src/utils/getCookieData";
+import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@/src/utils/getApiErrorMessage";
 
 import { format } from "date-fns";
 import {
+  deleteCollectionApi,
   getRejectListApi,
   getApprvReceiptApi,
   getOperateBranchApi,
@@ -152,6 +155,25 @@ export const useCollectionrejectionList = () => {
     }
   };
 
+  const deleteCollectionApiCall = async (row: any): Promise<boolean> => {
+    try {
+      const res = await deleteCollectionApi(
+        row.Type_Cd.toString(),
+        row.Type_Id.toString(),
+        row.Receipt_Id.toString(),
+      );
+      if (res?.status === 200) {
+        toast.success(res?.data?.message || "Collection deleted successfully");
+        onSubmit(form.getValues());
+        return true;
+      }
+      return false;
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to delete collection"));
+      return false;
+    }
+  };
+
   return {
     orgBranchId,
 
@@ -162,6 +184,7 @@ export const useCollectionrejectionList = () => {
     onSubmit,
     loading,
     getApprvReceiptApiCall,
+    deleteCollectionApiCall,
     previewReceiptOpen,
     setPreviewReceiptOpen,
   };

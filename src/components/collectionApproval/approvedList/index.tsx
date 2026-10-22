@@ -29,12 +29,15 @@ import PreviewReport from "./PreviewReport";
 import PaymentReceipt from "./ReportPdf";
 import TransactionReceipt from "./TransactionReceipt";
 import { PageHeader } from "@/src/components/shared";
+import ConfirmDeleteDialog from "@/src/common/ConfirmDeleteDialog";
+import { useDeleteConfirm } from "@/src/hooks/use-delete-confirm";
 
 const CollectionApprovedListComponent = ({
   form,
   onSubmit,
   loading,
   getApprvReceiptApiCall,
+  deleteCollectionApiCall,
   previewReceiptOpen,
   setPreviewReceiptOpen,
   orgBranchId,
@@ -43,6 +46,7 @@ const CollectionApprovedListComponent = ({
   onSubmit: any;
   loading: boolean;
   getApprvReceiptApiCall: any;
+  deleteCollectionApiCall: (row: ReceiptRow) => Promise<boolean>;
   previewReceiptOpen: boolean;
   setPreviewReceiptOpen: (open: boolean) => void;
   orgBranchId: number | null;
@@ -53,6 +57,9 @@ const CollectionApprovedListComponent = ({
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const skipPageFetchRef = useRef(true);
   const [printPayFor, setPrintPayFor] = useState("");
+  const collectionDelete = useDeleteConfirm<ReceiptRow>(
+    deleteCollectionApiCall,
+  );
 
   // Handle print action
   const handlePrint = (row: ReceiptRow) => {
@@ -278,6 +285,7 @@ const CollectionApprovedListComponent = ({
                   onSort={toggleSort}
                   onUpdate={() => {}}
                   onPrint={handlePrint}
+                  onDelete={collectionDelete.requestDelete}
                   search={search}
                 />
 
@@ -369,6 +377,26 @@ const CollectionApprovedListComponent = ({
           )}
         </>
       )}
+
+      <ConfirmDeleteDialog
+        open={collectionDelete.open}
+        onOpenChange={collectionDelete.onOpenChange}
+        onConfirm={collectionDelete.confirmDelete}
+        loading={collectionDelete.deleting}
+        title="Delete approved collection?"
+        description="This approved collection entry and its posted transaction will be permanently removed."
+        details={[
+          { label: "Receipt ID", value: collectionDelete.target?.Receipt_Id },
+          { label: "Payment For", value: collectionDelete.target?.Pay_For },
+          {
+            label: "Amount",
+            value: collectionDelete.target
+              ? `₹${collectionDelete.target.Recpt_Amount}`
+              : "",
+          },
+          { label: "Payment Mode", value: collectionDelete.target?.Pay_Mode },
+        ]}
+      />
     </>
   );
 };

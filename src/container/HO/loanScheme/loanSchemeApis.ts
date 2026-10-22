@@ -1,4 +1,8 @@
-import { doPostApiCall, doPutApiCall } from "@/src/utils/apiConfig";
+import {
+  doDeleteApiCall,
+  doPostApiCall,
+  doPutApiCall,
+} from "@/src/utils/apiConfig";
 import { cachedGet } from "@/src/utils/cachedGet";
 import { endPoints } from "@/src/utils/endPoints";
 import {
@@ -39,6 +43,13 @@ export const updateLoanSchemeApi = async (body: any) => {
     url: endPoints.updateProdLoan,
     bodyData: body,
   });
+  if (res?.status === 200) clearProdLoanCache();
+  return res;
+};
+
+export const deleteLoanSchemeApi = async (productId: string | number) => {
+  let data = { url: endPoints.deleteProdLoan(productId) };
+  const res = await doDeleteApiCall(data);
   if (res?.status === 200) clearProdLoanCache();
   return res;
 };

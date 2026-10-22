@@ -4,9 +4,13 @@ import SavingsAcListComponent from "@/src/components/depositServices/savingsAcLi
 import { useSavingsAcListHook } from "./Hooks";
 
 const SavingsAcListContainer = () => {
-  useSavingsAcListHook();
+  const { deleteSavingsAccountApiCall } = useSavingsAcListHook();
 
-  return <SavingsAcListComponent />;
+  return (
+    <SavingsAcListComponent
+      deleteSavingsAccountApiCall={deleteSavingsAccountApiCall}
+    />
+  );
 };
 
 export default SavingsAcListContainer;

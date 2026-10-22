@@ -32,6 +32,7 @@ import {
   Receipt,
   SearchX,
 } from "lucide-react";
+import DeleteActionButton from "@/src/common/DeleteActionButton";
 // import { MemberRow, fmt, initials, avatarBg } from "./memberTypes";
 
 // ── Props ─────────────────────────────────────────────────────────────────────
@@ -46,6 +47,7 @@ interface MembersTableProps {
   // onApprove: (row: ReceiptRow) => void;
   search: string;
   onCollectReceipt: (row: ReceiptRow) => void;
+  onDelete: (row: ReceiptRow) => void;
 }
 
 const MemberAvatar = ({ name }: { name?: string }) => {
@@ -164,6 +166,7 @@ const MembersTable = ({
   // onApprove,
   search,
   onCollectReceipt,
+  onDelete,
 }: MembersTableProps) => {
   const SortIcon = ({ k }: { k: string }) => (
     <ArrowUpDown
@@ -327,6 +330,7 @@ const MembersTable = ({
                       <CollectReceiptBtn
                         onClick={() => onCollectReceipt(row)}
                       />
+                      <DeleteActionButton onClick={() => onDelete(row)} />
                     </div>
                   </td>
                 </tr>
@@ -464,6 +468,7 @@ const MembersTable = ({
                 <div className="flex-1">
                   <CollectReceiptBtn onClick={() => onCollectReceipt(row)} />
                 </div>
+                <DeleteActionButton showLabel onClick={() => onDelete(row)} />
               </div>
             </div>
           );

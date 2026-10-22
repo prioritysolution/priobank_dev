@@ -20,6 +20,8 @@ import type {
   RatioMasterFormValues,
   RatioMasterRow,
 } from "@/src/container/HO/ratioMaster/ratioMasterTypes";
+import ConfirmDeleteDialog from "@/src/common/ConfirmDeleteDialog";
+import { useDeleteConfirm } from "@/src/hooks/use-delete-confirm";
 
 const PAGE_SIZE = 10;
 
@@ -36,6 +38,7 @@ const RatioMasterComponent = ({
   form,
   onSubmitAdd,
   onSubmitUpdate,
+  deleteRatioApiCall,
 }: {
   form: any;
   onSubmitAdd: (data: RatioMasterFormValues) => Promise<boolean>;
@@ -44,6 +47,7 @@ const RatioMasterComponent = ({
     ratioId: number,
     isActive?: number,
   ) => Promise<boolean>;
+  deleteRatioApiCall: (row: RatioMasterRow) => Promise<boolean>;
 }) => {
   const ratioList = useSelector(
     (state: any) => state.ratioMasterSlice?.ratioList || [],
@@ -57,6 +61,7 @@ const RatioMasterComponent = ({
   const [page, setPage] = useState(1);
   const [sortKey, setSortKey] = useState("Rank_Name");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+  const ratioDelete = useDeleteConfirm<RatioMasterRow>(deleteRatioApiCall);
 
   const isEditMode = !!selectedRow;
 
@@ -198,6 +203,7 @@ const RatioMasterComponent = ({
               sortDir={sortDir}
               onSort={handleSort}
               onEdit={handleEdit}
+              onDelete={ratioDelete.requestDelete}
               loading={loading}
             />
 
@@ -339,6 +345,27 @@ const RatioMasterComponent = ({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDeleteDialog
+        open={ratioDelete.open}
+        onOpenChange={ratioDelete.onOpenChange}
+        onConfirm={ratioDelete.confirmDelete}
+        loading={ratioDelete.deleting}
+        title="Delete business ratio?"
+        description="This ratio slab will be permanently removed."
+        details={[
+          { label: "Rank", value: ratioDelete.target?.Rank_Name },
+          {
+            label: "Business From",
+            value: ratioDelete.target?.Business_From ?? ratioDelete.target?.Business,
+          },
+          { label: "Business To", value: ratioDelete.target?.Business_To },
+          {
+            label: "Achievement Business",
+            value: ratioDelete.target?.Achievement_Business,
+          },
+        ]}
+      />
     </div>
   );
 };

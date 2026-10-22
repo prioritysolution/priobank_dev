@@ -6,6 +6,10 @@ import { Form, FormMessage } from "@/src/components/ui/form";
 import SuccessMessage from "@/src/common/SuccessMessage";
 import { PageHeader } from "@/src/components/shared";
 import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   FileText,
   Loader2,
   Plus,
@@ -24,7 +28,11 @@ import {
   DialogTitle,
 } from "@/src/components/ui/dialog";
 import ApplSearchFormInput from "./ApplSearchFormInput";
-import GroupFormationTable from "./GroupFormationTable";
+import GroupFormationTable, { fmtDate } from "./GroupFormationTable";
+import GroupViewDialog from "./GroupViewDialog";
+import type { LoanGroupRow } from "@/src/container/loanServices/groupFormation/GroupFormationReducer";
+import ConfirmDeleteDialog from "@/src/common/ConfirmDeleteDialog";
+import { useDeleteConfirm } from "@/src/hooks/use-delete-confirm";
 
 const SectionCard = ({
   icon,
@@ -65,6 +73,39 @@ const SectionCard = ({
   </div>
 );
 
+const PAGE_SIZE = 10;
+
+const PageButton = ({
+  children,
+  onClick,
+  disabled,
+  active,
+  label,
+  className = "flex",
+}: {
+  children: React.ReactNode;
+  onClick: () => void;
+  disabled?: boolean;
+  active?: boolean;
+  label: string;
+  className?: string;
+}) => (
+  <button
+    type="button"
+    aria-label={label}
+    aria-current={active ? "page" : undefined}
+    disabled={disabled}
+    onClick={onClick}
+    className={`${className} h-8 w-8 shrink-0 items-center justify-center rounded-lg border-[1.5px] text-xs font-semibold transition-all duration-100 disabled:cursor-not-allowed disabled:opacity-35 ${
+      active
+        ? "border-[#00264D] bg-[#00264D] font-bold text-white"
+        : "border-slate-200 bg-white text-slate-500 enabled:hover:border-slate-300 enabled:hover:bg-slate-50 enabled:hover:text-slate-800"
+    }`}
+  >
+    {children}
+  </button>
+);
+
 const GroupFormationComponent = ({
   form,
   onSubmit,
@@ -79,6 +120,13 @@ const GroupFormationComponent = ({
   openSuccessMessage,
   setOpenSuccessMessage,
   successMessage,
+  viewOpen,
+  viewGroup,
+  viewMembers,
+  viewLoading,
+  onViewGroup,
+  onCloseView,
+  deleteLoanGroupApiCall,
 }: {
   form: any;
   onSubmit: (data: any) => Promise<boolean>;
@@ -93,9 +141,27 @@ const GroupFormationComponent = ({
   openSuccessMessage: boolean;
   setOpenSuccessMessage: Dispatch<SetStateAction<boolean>>;
   successMessage: string;
+  viewOpen: boolean;
+  viewGroup: LoanGroupRow | null;
+  viewMembers: any[];
+  viewLoading: boolean;
+  onViewGroup: (row: LoanGroupRow) => void;
+  onCloseView: () => void;
+  deleteLoanGroupApiCall: (row: LoanGroupRow) => Promise<boolean>;
 }) => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [openApplSearch, setOpenApplSearch] = useState(false);
+  const [page, setPage] = useState(1);
+  const groupDelete = useDeleteConfirm<LoanGroupRow>(deleteLoanGroupApiCall);
+
+  const total = groupList.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const startIndex = (currentPage - 1) * PAGE_SIZE;
+  const pagedGroups = groupList.slice(startIndex, startIndex + PAGE_SIZE);
+  const pageNums = Array.from({ length: totalPages }, (_, i) => i + 1).filter(
+    (n) => Math.abs(n - currentPage) <= 2,
+  );
 
   const handleOpenAdd = () => {
     resetForm();
@@ -116,7 +182,7 @@ const GroupFormationComponent = ({
 
   return (
     <div className="flex h-full w-full justify-between rounded-lg bg-[#fefefe]">
-      <div className="flex w-full flex-col justify-start gap-5 overflow-hidden rounded-lg border-2 p-2 sm:p-3">
+      <div className="flex min-h-0 w-full flex-col justify-start gap-4 overflow-hidden rounded-lg border-2 p-2 sm:gap-5 sm:p-3">
         <PageHeader
           title="Group Formation"
           description="Form and view loan groups"
@@ -146,11 +212,73 @@ const GroupFormationComponent = ({
         />
 
         <div
-          className="overflow-hidden rounded-2xl border border-slate-100 bg-white"
+          className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white"
           style={{ boxShadow: "0 2px 16px #0000000d" }}
         >
-          {/* Groups list table */}
-          <GroupFormationTable rows={groupList} loading={listLoading} />
+          <div className="min-h-0 flex-1 overflow-auto">
+            <GroupFormationTable
+              rows={pagedGroups}
+              loading={listLoading}
+              startIndex={startIndex}
+              onView={onViewGroup}
+              onDelete={groupDelete.requestDelete}
+            />
+          </div>
+
+          {!listLoading && total > PAGE_SIZE && (
+            <div className="flex shrink-0 flex-col-reverse items-center gap-3 border-t border-slate-100 bg-white px-3 py-3 sm:flex-row sm:justify-between sm:gap-4 sm:px-6 sm:py-4">
+              <p className="whitespace-nowrap text-xs font-medium text-slate-400">
+                Showing{" "}
+                <span className="font-bold text-slate-700">
+                  {startIndex + 1}–{Math.min(startIndex + PAGE_SIZE, total)}
+                </span>{" "}
+                of <span className="font-bold text-slate-700">{total}</span>
+              </p>
+
+              <div className="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5">
+                <PageButton
+                  disabled={currentPage === 1}
+                  onClick={() => setPage(1)}
+                  label="First page"
+                  className="hidden sm:flex"
+                >
+                  <ChevronsLeft className="h-3.5 w-3.5" />
+                </PageButton>
+                <PageButton
+                  disabled={currentPage === 1}
+                  onClick={() => setPage(currentPage - 1)}
+                  label="Previous page"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </PageButton>
+                {pageNums.map((n) => (
+                  <PageButton
+                    key={n}
+                    active={n === currentPage}
+                    onClick={() => setPage(n)}
+                    label={`Page ${n}`}
+                  >
+                    {n}
+                  </PageButton>
+                ))}
+                <PageButton
+                  disabled={currentPage === totalPages}
+                  onClick={() => setPage(currentPage + 1)}
+                  label="Next page"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </PageButton>
+                <PageButton
+                  disabled={currentPage === totalPages}
+                  onClick={() => setPage(totalPages)}
+                  label="Last page"
+                  className="hidden sm:flex"
+                >
+                  <ChevronsRight className="h-3.5 w-3.5" />
+                </PageButton>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -435,6 +563,34 @@ const GroupFormationComponent = ({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <GroupViewDialog
+        open={viewOpen}
+        group={viewGroup}
+        members={viewMembers}
+        loading={viewLoading}
+        onClose={onCloseView}
+      />
+
+      <ConfirmDeleteDialog
+        open={groupDelete.open}
+        onOpenChange={groupDelete.onOpenChange}
+        onConfirm={groupDelete.confirmDelete}
+        loading={groupDelete.deleting}
+        title="Delete loan group?"
+        description="This loan group will be permanently removed."
+        details={[
+          { label: "Group Code", value: groupDelete.target?.Group_Code },
+          { label: "Group Name", value: groupDelete.target?.Group_Name },
+          {
+            label: "Formation Date",
+            value: groupDelete.target?.Formation_Date
+              ? fmtDate(groupDelete.target.Formation_Date)
+              : undefined,
+          },
+          { label: "Members", value: groupDelete.target?.Member_No },
+        ]}
+      />
 
       <SuccessMessage
         showSuccessMessage={openSuccessMessage}

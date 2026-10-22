@@ -1,4 +1,4 @@
-import { doGetApiCall } from "@/src/utils/apiConfig";
+import { doDeleteApiCall, doGetApiCall } from "@/src/utils/apiConfig";
 import { endPoints } from "@/src/utils/endPoints";
 
 export const getApprvMemListApi = async (
@@ -26,5 +26,13 @@ export const genCollectReceiptApi = async (memid: string) => {
     url: endPoints.genCollectReceipt(memid),
   };
   const res = await doGetApiCall(data);
+  return res;
+};
+
+export const deleteCollectorApi = async (collId: string | number) => {
+  let data = {
+    url: endPoints.deleteCollector(collId),
+  };
+  const res = await doDeleteApiCall(data);
   return res;
 };

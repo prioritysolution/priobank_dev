@@ -139,6 +139,7 @@ export const useLoginHooks = () => {
         Cookies.set("PriBrAdd", userData.Br_Add, cookieOptions);
         Cookies.set("PriBrCert_Print", userData.Cert_Print, cookieOptions);
         Cookies.set("PrioBankIsAdmin", userData.Is_Admin, cookieOptions);
+        Cookies.set("PrioBankUserPhone", userData.Phone ?? "", cookieOptions);
 
         router.push("/");
       } else {

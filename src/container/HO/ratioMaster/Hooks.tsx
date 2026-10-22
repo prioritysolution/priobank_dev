@@ -8,6 +8,7 @@ import { useCallback, useEffect } from "react";
 import toast from "react-hot-toast";
 import {
   addRatioMasterApi,
+  deleteRatioMasterApi,
   getRatioMasterListApi,
   updateRatioMasterApi,
 } from "./RatioMasterApi";
@@ -16,7 +17,8 @@ import {
   setLoading,
   setRatioList,
 } from "./RatioMasterReducer";
-import type { RatioMasterFormValues } from "./ratioMasterTypes";
+import type { RatioMasterFormValues, RatioMasterRow } from "./ratioMasterTypes";
+import { getApiErrorMessage } from "@/src/utils/getApiErrorMessage";
 
 const defaultValues: RatioMasterFormValues = {
   rank_name: "",
@@ -231,9 +233,29 @@ export const useRatioMasterHook = () => {
     }
   };
 
+  const deleteRatioApiCall = async (row: RatioMasterRow): Promise<boolean> => {
+    try {
+      const res = await deleteRatioMasterApi(row.Ratio_Id);
+      if (res?.status === 200) {
+        toast.success(
+          res?.data?.details ||
+            res?.data?.message ||
+            "Business ratio deleted successfully",
+        );
+        await loadRatioList();
+        return true;
+      }
+      return false;
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to delete ratio"));
+      return false;
+    }
+  };
+
   return {
     form,
     handleAddRatio,
     handleUpdateRatio,
+    deleteRatioApiCall,
   };
 };

@@ -8,6 +8,7 @@ import { useCallback, useEffect } from "react";
 import toast from "react-hot-toast";
 import {
   addDepositeSchemeApi,
+  deleteDepositeSchemeApi,
   getDepositeSchemeListApi,
   updateDepositeSchemeApi,
 } from "./depositeSchemeApi";
@@ -16,7 +17,11 @@ import {
   setLoading,
   setSchemeList,
 } from "./depositeSchemeReducer";
-import type { DepositeSchemeFormValues } from "./depositeSchemeTypes";
+import type {
+  DepositeSchemeFormValues,
+  DepositeSchemeRow,
+} from "./depositeSchemeTypes";
+import { getApiErrorMessage } from "@/src/utils/getApiErrorMessage";
 
 const defaultValues: DepositeSchemeFormValues = {
   prod_name: "",
@@ -170,10 +175,32 @@ export const useDepositeSchemeHook = () => {
     }
   };
 
+  const deleteSchemeApiCall = async (
+    row: DepositeSchemeRow,
+  ): Promise<boolean> => {
+    try {
+      const res = await deleteDepositeSchemeApi(row.Product_Id);
+      if (res?.status === 200) {
+        toast.success(
+          res?.data?.details ||
+            res?.data?.message ||
+            "Deposit scheme deleted successfully",
+        );
+        await loadSchemeList();
+        return true;
+      }
+      return false;
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to delete deposit scheme"));
+      return false;
+    }
+  };
+
   return {
     form,
     loadSchemeList,
     handleAddScheme,
     handleUpdateScheme,
+    deleteSchemeApiCall,
   };
 };

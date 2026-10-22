@@ -96,6 +96,7 @@ function ApprovedListContainer() {
     orgBranchId,
     genPolicyReceiptApiCall,
     updatePolicyApiCall,
+    deletePolicyApiCall,
     loading,
     loadingUpdate,
     policyPlanApiCall,
@@ -142,6 +143,7 @@ function ApprovedListContainer() {
       onSubmit={onSubmit}
       handelgenPolicyReceiptApiCall={genPolicyReceiptApiCall}
       onUpdate={updatePolicyApiCall}
+      deletePolicyApiCall={deletePolicyApiCall}
       loading={loading}
       loadingUpdate={loadingUpdate}
     />

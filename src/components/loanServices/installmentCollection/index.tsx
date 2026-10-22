@@ -27,7 +27,11 @@ import GroupSearchDialog from "@/src/components/loanServices/newApplication/Grou
 import type { GroupMemberRow } from "@/src/components/loanServices/newApplication/GroupMembersTable";
 import type { LoanGroupRow } from "@/src/container/loanServices/groupFormation/GroupFormationReducer";
 import { useSelector } from "react-redux";
-import { format } from "date-fns";
+import InstallmentScheduleCard from "./InstallmentScheduleCard";
+import type {
+  MemberSbAccountOption,
+  SbAccountDetails,
+} from "@/src/container/loanServices/installmentCollection/Hooks";
 
 const APPLICATION_TYPE_OPTIONS = [
   { value: "individual", label: "Individual" },
@@ -91,15 +95,6 @@ const fmtMoney = (val: any) => {
   return `₹ ${num.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 
-const fmtDate = (val: any) => {
-  if (!val) return "—";
-  try {
-    return format(new Date(val), "dd-MM-yyyy");
-  } catch {
-    return String(val);
-  }
-};
-
 const InstallmentCollectionComponent = ({
   form,
   onSubmit,
@@ -117,6 +112,12 @@ const InstallmentCollectionComponent = ({
   openSuccessMessage,
   setOpenSuccessMessage,
   successMessage,
+  showTransNo = false,
+  showSbAccount = false,
+  sbAccount = null,
+  sbLoading = false,
+  memberSbAccounts = [],
+  memberSbLoading = false,
 }: {
   form: any;
   onSubmit: any;
@@ -134,8 +135,17 @@ const InstallmentCollectionComponent = ({
   openSuccessMessage: boolean;
   setOpenSuccessMessage: Dispatch<SetStateAction<boolean>>;
   successMessage: string;
+  showTransNo?: boolean;
+  showSbAccount?: boolean;
+  sbAccount?: SbAccountDetails | null;
+  sbLoading?: boolean;
+  memberSbAccounts?: MemberSbAccountOption[];
+  memberSbLoading?: boolean;
 }) => {
   const [openAcSearch, setOpenAcSearch] = useState(false);
+  const collectionAmount = Number(form.watch("collection_amount")) || 0;
+  const sbInsufficient =
+    Boolean(sbAccount) && collectionAmount > (sbAccount?.balance ?? 0);
   const [openGroupSearch, setOpenGroupSearch] = useState(false);
   const transModes = useSelector(
     (state: any) => state.loanInstallmentSlice?.transModes || [],
@@ -454,75 +464,11 @@ const InstallmentCollectionComponent = ({
                     </SectionCard>
 
                     {schedule.length > 0 && (
-                      <SectionCard
-                        icon={<CreditCard size={18} />}
-                        iconBg="bg-purple-50"
-                        iconColor="text-purple-500"
-                        title="Installment Schedule"
-                        subtitle={`${schedule.length} installment(s)`}
-                      >
-                        <div className="overflow-x-auto">
-                          <table className="w-full min-w-[720px] text-left text-sm">
-                            <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wide text-slate-500">
-                              <tr>
-                                <th className="px-3 py-2.5">Instl No</th>
-                                <th className="px-3 py-2.5">Due Date</th>
-                                <th className="px-3 py-2.5 text-right">
-                                  Instl Amt
-                                </th>
-                                <th className="px-3 py-2.5 text-right">
-                                  Principal
-                                </th>
-                                <th className="px-3 py-2.5 text-right">
-                                  Interest
-                                </th>
-                                <th className="px-3 py-2.5 text-right">
-                                  Outstanding
-                                </th>
-                                <th className="px-3 py-2.5 text-center">
-                                  Overdue
-                                </th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {schedule.map((row) => (
-                                <tr
-                                  key={row.Schedule_Sl ?? row.Instl_No}
-                                  className={`border-t border-slate-100 ${
-                                    Number(row.Is_OverDue) === 1
-                                      ? "bg-red-50/60 text-red-800"
-                                      : "text-slate-700"
-                                  }`}
-                                >
-                                  <td className="px-3 py-2.5 font-semibold">
-                                    {row.Instl_No}
-                                  </td>
-                                  <td className="px-3 py-2.5 whitespace-nowrap">
-                                    {fmtDate(row.Due_Dt)}
-                                  </td>
-                                  <td className="px-3 py-2.5 text-right">
-                                    {fmtMoney(row.Instl_Amount)}
-                                  </td>
-                                  <td className="px-3 py-2.5 text-right">
-                                    {fmtMoney(row.Prn_Amount)}
-                                  </td>
-                                  <td className="px-3 py-2.5 text-right">
-                                    {fmtMoney(row.Intt_Amount)}
-                                  </td>
-                                  <td className="px-3 py-2.5 text-right">
-                                    {fmtMoney(row.Outs_Amount)}
-                                  </td>
-                                  <td className="px-3 py-2.5 text-center">
-                                    {Number(row.Is_OverDue) === 1
-                                      ? "Yes"
-                                      : "No"}
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </SectionCard>
+                      <InstallmentScheduleCard
+                        key={String(account.Account_No ?? "")}
+                        account={account}
+                        schedule={schedule}
+                      />
                     )}
 
                     <SectionCard
@@ -560,7 +506,80 @@ const InstallmentCollectionComponent = ({
                           isSearch
                           isRequired
                         />
+                        {showTransNo && (
+                          <InputField
+                            control={form.control}
+                            name="trans_no"
+                            label="Transaction ID"
+                            placeholder="Enter transaction / UTR no."
+                            maxLength={50}
+                            autoComplete="off"
+                            isRequired
+                          />
+                        )}
+                        {showSbAccount && (
+                          <DropdownField
+                            control={form.control}
+                            name="sb_account_no"
+                            label="Internal Savings A/c"
+                            options={memberSbAccounts}
+                            optionLabelKey="Label"
+                            optionValueKey="Account_No"
+                            isRequired
+                            disabled={
+                              memberSbLoading || memberSbAccounts.length === 0
+                            }
+                            hint={
+                              memberSbLoading
+                                ? "Loading member's savings accounts..."
+                                : memberSbAccounts.length === 0
+                                  ? "No internal savings account found for this member"
+                                  : undefined
+                            }
+                          />
+                        )}
                       </div>
+
+                      {showSbAccount && (sbLoading || sbAccount) && (
+                        <div className="mt-4 rounded-xl border border-[#d6e8f8] bg-[#f3f8fd] p-3 sm:p-4">
+                          <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-[#335f87]">
+                            Internal Savings Account Details
+                          </p>
+                          {sbLoading ? (
+                            <div className="flex items-center gap-2 text-[12.5px] text-slate-500">
+                              <Loader2 size={14} className="animate-spin" />
+                              Fetching account details...
+                            </div>
+                          ) : sbAccount ? (
+                            <>
+                              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                                <DetailItem
+                                  label="Account No."
+                                  value={sbAccount.accountNo}
+                                />
+                                <DetailItem
+                                  label="Account Holder"
+                                  value={sbAccount.holderName}
+                                />
+                                <DetailItem
+                                  label="Product"
+                                  value={sbAccount.productName}
+                                />
+                                <DetailItem
+                                  label="Available Balance"
+                                  value={fmtMoney(sbAccount.balance)}
+                                />
+                              </div>
+                              {sbInsufficient && (
+                                <p className="mt-2 text-xs font-medium text-red-600">
+                                  Collection amount exceeds the available
+                                  savings balance.
+                                </p>
+                              )}
+                            </>
+                          ) : null}
+                        </div>
+                      )}
                     </SectionCard>
                   </>
                 )}

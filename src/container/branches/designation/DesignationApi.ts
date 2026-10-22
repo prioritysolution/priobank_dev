@@ -1,4 +1,9 @@
-import { doGetApiCall, doPostApiCall, doPutApiCall } from "@/src/utils/apiConfig";
+import {
+  doDeleteApiCall,
+  doGetApiCall,
+  doPostApiCall,
+  doPutApiCall,
+} from "@/src/utils/apiConfig";
 import { endPoints } from "@/src/utils/endPoints";
 
 export const getDegListApi = async () => {
@@ -24,5 +29,13 @@ export const updateDegApi = async (data: any) => {
     bodyData: data,
   };
   const res = await doPutApiCall(requestData);
+  return res;
+};
+
+export const deleteDegApi = async (degId: string | number) => {
+  let data = {
+    url: endPoints.deleteDeg(degId),
+  };
+  const res = await doDeleteApiCall(data);
   return res;
 };

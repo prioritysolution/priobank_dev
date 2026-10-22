@@ -4,6 +4,7 @@ export interface membersPendingComponentProps {
   form: any;
   onSubmit: any;
   updateCollectorProfileApiCall: any;
+  deleteCollectorApiCall: (row: CollectorRow) => Promise<boolean>;
   approveRejectApiCall: any;
   showSuccessMessage: string;
   openSuccessMessage: boolean;

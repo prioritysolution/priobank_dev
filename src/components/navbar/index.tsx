@@ -7,6 +7,7 @@ import {
   MdMenu,
   MdPerson,
   MdLogout,
+  MdSupportAgent,
 } from "react-icons/md";
 import { Button } from "@/src/components/ui/button";
 import {
@@ -40,7 +41,6 @@ interface RootState {
 const Navbar = ({ onLogout }: { onLogout?: () => void }) => {
   const { handleToggle } = useModalOpen();
   const router = useRouter();
-
   const [orgName, setOrgName] = useState<string | null>(null);
   const [orgBankName, setOrgBankName] = useState<string | null>(null);
 
@@ -82,6 +82,15 @@ const Navbar = ({ onLogout }: { onLogout?: () => void }) => {
         </div>
 
         <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+          <button
+            type="button"
+            disabled
+            aria-label="Support"
+            className="cursor-not-allowed rounded-lg p-2 text-white/75"
+          >
+            <MdSupportAgent className="text-xl" />
+          </button>
+
           {!!notification ? (
             <TooltipProvider>
               <Tooltip>

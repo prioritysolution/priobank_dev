@@ -13,6 +13,7 @@ const NewUserContainer = () => {
     addForm,
     onSubmitAdd,
     onSubmitUpdate,
+    deleteUserApiCall,
     getBranchEmployeeApiCall,
     getUserGroupApiCall,
   } = useNewUserHooks();
@@ -41,6 +42,7 @@ const NewUserContainer = () => {
       addForm={addForm}
       onSubmitAdd={onSubmitAdd}
       onSubmitUpdate={onSubmitUpdate}
+      deleteUserApiCall={deleteUserApiCall}
     />
   );
 };

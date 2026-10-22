@@ -8,8 +8,14 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { format } from "date-fns";
 import getCookieData from "@/src/utils/getCookieData";
+import { getApiErrorMessage } from "@/src/utils/getApiErrorMessage";
 
-import { formLoanGroupApi, getLoanGroupApi, getMemberInfoApi } from "./GroupFormationApi";
+import {
+  deleteLoanGroupApi,
+  formLoanGroupApi,
+  getLoanGroupApi,
+  getMemberInfoApi,
+} from "./GroupFormationApi";
 import {
   addGroupMember,
   removeGroupMember,
@@ -18,6 +24,7 @@ import {
   setGroupList,
   setListLoading,
   type GroupMember,
+  type LoanGroupRow,
 } from "./GroupFormationReducer";
 
 const defaultValues = {
@@ -41,6 +48,10 @@ export const useGroupFormationHook = () => {
   const [orgBranchId, setOrgBranchId] = useState<number | null>(null);
   const [openSuccessMessage, setOpenSuccessMessage] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
+  const [viewOpen, setViewOpen] = useState(false);
+  const [viewGroup, setViewGroup] = useState<LoanGroupRow | null>(null);
+  const [viewMembers, setViewMembers] = useState<any[]>([]);
+  const [viewLoading, setViewLoading] = useState(false);
 
   const groupMembers = useSelector(
     (state: any) => state.loanGroupFormationSlice?.groupMembers || [],
@@ -254,6 +265,59 @@ export const useGroupFormationHook = () => {
     dispatch(clearGroupMembers());
   };
 
+  const openGroupView = async (row: LoanGroupRow) => {
+    setViewGroup(row);
+    setViewOpen(true);
+
+    const rowMembers = Array.isArray(row.Members) ? row.Members : [];
+    if (rowMembers.length > 0) {
+      setViewMembers(rowMembers);
+      return;
+    }
+
+    setViewMembers([]);
+    setViewLoading(true);
+    try {
+      const groupId = String(row.Group_Id);
+      const res = await getLoanGroupApi(groupId);
+      const message = res?.data?.message;
+      const details = res?.data?.details;
+      const list = Array.isArray(details)
+        ? details
+        : details && typeof details === "object"
+          ? [details]
+          : [];
+      const group = list.find((g: any) => String(g.Group_Id) === groupId);
+
+      if (
+        res?.status === 200 &&
+        (message === "Data Found" || message === "Success") &&
+        group
+      ) {
+        setViewGroup({ ...row, ...group });
+        setViewMembers(Array.isArray(group.Members) ? group.Members : []);
+      } else {
+        toast.error(
+          typeof details === "string" ? details : "Group details not found",
+        );
+      }
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.details ||
+          error?.response?.data?.message ||
+          "Failed to load group details",
+      );
+    } finally {
+      setViewLoading(false);
+    }
+  };
+
+  const closeGroupView = () => {
+    setViewOpen(false);
+    setViewGroup(null);
+    setViewMembers([]);
+  };
+
   const onSubmit = async (data: any) => {
     if (!orgBranchId) {
       toast.error("Branch not found. Please login again.");
@@ -318,6 +382,21 @@ export const useGroupFormationHook = () => {
     }
   };
 
+  const deleteLoanGroupApiCall = async (row: LoanGroupRow): Promise<boolean> => {
+    try {
+      const res = await deleteLoanGroupApi(row.Group_Id);
+      if (res?.status === 200) {
+        toast.success(res?.data?.message || "Group deleted successfully");
+        loadGroupList();
+        return true;
+      }
+      return false;
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to delete group"));
+      return false;
+    }
+  };
+
   return {
     form,
     onSubmit,
@@ -332,5 +411,12 @@ export const useGroupFormationHook = () => {
     openSuccessMessage,
     setOpenSuccessMessage,
     successMessage,
+    viewOpen,
+    viewGroup,
+    viewMembers,
+    viewLoading,
+    openGroupView,
+    closeGroupView,
+    deleteLoanGroupApiCall,
   };
 };

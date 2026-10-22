@@ -5,9 +5,12 @@ import { useForm } from "react-hook-form";
 import * as yup from "yup";
 import {
   approveRejectApi,
+  deleteMemberApi,
   getMembersPendingListApi,
   updateMemberProfileApi,
 } from "./PendingApi";
+import { MemberRow } from "./PendingTypes";
+import { getApiErrorMessage } from "@/src/utils/getApiErrorMessage";
 import { useDispatch } from "react-redux";
 import {
   setMembershipReceiptData,
@@ -218,11 +221,27 @@ export const usePendingHooks = () => {
     }
   };
 
+  const deleteMemberApiCall = async (row: MemberRow): Promise<boolean> => {
+    try {
+      const res = await deleteMemberApi(row.Assoc_Id);
+      if (res?.status === 200) {
+        toast.success(res?.data?.message || "Member deleted successfully");
+        onSubmit(form.getValues());
+        return true;
+      }
+      return false;
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to delete member"));
+      return false;
+    }
+  };
+
   return {
     form,
     onSubmit,
     getMembersPendingListApiCall,
     updateMemberProfileApiCall,
+    deleteMemberApiCall,
     orgBranchId,
     approveRejectApiCall,
     showSuccessMessage,

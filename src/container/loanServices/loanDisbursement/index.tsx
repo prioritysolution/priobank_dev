@@ -1,7 +1,9 @@
 "use client";
 
+import { useWatch } from "react-hook-form";
 import DisbursementComponent from "@/src/components/loanServices/loanDisbursement";
 import { useDisbursementHook } from "./Hooks";
+import { useBulkDisbursementHook } from "./BulkHooks";
 
 const DisbursementContainer = () => {
   const {
@@ -11,6 +13,7 @@ const DisbursementContainer = () => {
     loading,
     searchLoading,
     applicationDetails,
+    paymentModes,
     paymentModeLocked,
     chargeSummary,
     isGroup,
@@ -22,7 +25,28 @@ const DisbursementContainer = () => {
     openSuccessMessage,
     setOpenSuccessMessage,
     successMessage,
+    setSuccessMessage,
+    orgBranchId,
+    disburseMode,
+    handleDisburseModeChange,
+    reloadGroupMembers,
   } = useDisbursementHook();
+
+  const groupId = String(
+    useWatch({ control: form.control, name: "group_id" }) || "",
+  );
+
+  const bulk = useBulkDisbursementHook({
+    isGroup,
+    groupId,
+    groupMembers,
+    paymentModes,
+    orgBranchId,
+    disburseMode,
+    onCompleted: reloadGroupMembers,
+    setSuccessMessage,
+    setOpenSuccessMessage,
+  });
 
   return (
     <DisbursementComponent
@@ -43,6 +67,9 @@ const DisbursementContainer = () => {
       openSuccessMessage={openSuccessMessage}
       setOpenSuccessMessage={setOpenSuccessMessage}
       successMessage={successMessage}
+      disburseMode={disburseMode}
+      onDisburseModeChange={handleDisburseModeChange}
+      bulk={bulk}
     />
   );
 };

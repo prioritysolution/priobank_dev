@@ -25,6 +25,7 @@ interface ReceiptRow {
   Branch_Name?: string;
 }
 import { ArrowUpDown, Receipt, SearchX } from "lucide-react";
+import DeleteActionButton from "@/src/common/DeleteActionButton";
 // import { MemberRow, fmt, initials, avatarBg } from "./memberTypes";
 
 // ── Props ─────────────────────────────────────────────────────────────────────
@@ -37,6 +38,7 @@ interface MembersTableProps {
   onSort: (key: string) => void;
   onUpdate: (row: ReceiptRow) => void;
   onPrint: (row: ReceiptRow) => void;
+  onDelete: (row: ReceiptRow) => void;
   // onApprove: (row: ReceiptRow) => void;
   search: string;
 }
@@ -122,6 +124,7 @@ const MembersTable = ({
   onSort,
   onUpdate,
   onPrint,
+  onDelete,
   // onApprove,
   search,
 }: MembersTableProps) => {
@@ -286,26 +289,29 @@ const MembersTable = ({
 
                   {/* Actions */}
                   <td className="py-3.5 px-3 text-center">
-                    <button
-                      onClick={() => onPrint(row)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-600 text-[11px] font-medium rounded-md border border-blue-200 transition-colors duration-150"
-                      title="Print Receipt"
-                    >
-                      <svg
-                        className="w-3 h-3"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
+                    <div className="flex items-center justify-center gap-2">
+                      <button
+                        onClick={() => onPrint(row)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-600 text-[11px] font-medium rounded-md border border-blue-200 transition-colors duration-150"
+                        title="Print Receipt"
                       >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"
-                        />
-                      </svg>
-                      Print
-                    </button>
+                        <svg
+                          className="w-3 h-3"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"
+                          />
+                        </svg>
+                        Print
+                      </button>
+                      <DeleteActionButton onClick={() => onDelete(row)} />
+                    </div>
                   </td>
                 </tr>
               );
@@ -427,7 +433,8 @@ const MembersTable = ({
               </div>
 
               {/* Print button for mobile */}
-              <div className="flex justify-end">
+              <div className="flex justify-end gap-2">
+                <DeleteActionButton showLabel onClick={() => onDelete(row)} />
                 <button
                   onClick={() => onPrint(row)}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-600 text-[11px] font-medium rounded-md border border-blue-200 transition-colors duration-150"

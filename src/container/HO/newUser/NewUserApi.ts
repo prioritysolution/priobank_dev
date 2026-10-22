@@ -1,4 +1,9 @@
-import { doGetApiCall, doPostApiCall, doPutApiCall } from "@/src/utils/apiConfig";
+import {
+  doDeleteApiCall,
+  doGetApiCall,
+  doPostApiCall,
+  doPutApiCall,
+} from "@/src/utils/apiConfig";
 import { endPoints } from "@/src/utils/endPoints";
 
 export const getAllUserListApi = async (
@@ -52,5 +57,13 @@ export const updateUserApi = async (userData: any) => {
     bodyData: userData,
   };
   const res = await doPutApiCall(data);
+  return res;
+};
+
+export const deleteUserApi = async (userId: string | number) => {
+  let data = {
+    url: endPoints.deleteUser(userId),
+  };
+  const res = await doDeleteApiCall(data);
   return res;
 };

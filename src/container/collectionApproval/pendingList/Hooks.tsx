@@ -6,6 +6,7 @@ import { useDispatch } from "react-redux";
 import getCookieData from "@/src/utils/getCookieData";
 import {
   apprvPaymentApi,
+  deleteCollectionApi,
   getOperateBranchApi,
   getPayTypeApi,
   GetPendingListApi,
@@ -19,6 +20,7 @@ import {
 } from "./pendingListReducer";
 import toast from "react-hot-toast";
 import { format } from "date-fns";
+import { getApiErrorMessage } from "@/src/utils/getApiErrorMessage";
 
 export const useCollectionpendingList = () => {
   const dispatch = useDispatch();
@@ -175,6 +177,25 @@ export const useCollectionpendingList = () => {
     [GetPendingListApiCall, orgBranchId],
   );
 
+  const deleteCollectionApiCall = async (row: any): Promise<boolean> => {
+    try {
+      const res = await deleteCollectionApi(
+        row.Type_Cd.toString(),
+        row.Type_Id.toString(),
+        row.Receipt_Id.toString(),
+      );
+      if (res?.status === 200) {
+        toast.success(res?.data?.message || "Collection deleted successfully");
+        onSubmit(form.getValues());
+        return true;
+      }
+      return false;
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to delete collection"));
+      return false;
+    }
+  };
+
   return {
     orgBranchId,
     previewReceiptOpen,
@@ -185,6 +206,7 @@ export const useCollectionpendingList = () => {
     getOperateBranchApiCall,
     onSubmit,
     apprvPaymentApiCall,
+    deleteCollectionApiCall,
     showSuccessMessage,
     openSuccessMessage,
     setOpenSuccessMessage,

@@ -16,6 +16,7 @@ const CollectionpendingListContainer = () => {
     getOperateBranchApiCall,
     onSubmit,
     apprvPaymentApiCall,
+    deleteCollectionApiCall,
     showSuccessMessage,
     openSuccessMessage,
     setOpenSuccessMessage,
@@ -50,6 +51,7 @@ const CollectionpendingListContainer = () => {
       form={form}
       onSubmit={onSubmit}
       apprvPaymentApiCall={apprvPaymentApiCall}
+      deleteCollectionApiCall={deleteCollectionApiCall}
       showSuccessMessage={showSuccessMessage}
       openSuccessMessage={openSuccessMessage}
       setOpenSuccessMessage={setOpenSuccessMessage}

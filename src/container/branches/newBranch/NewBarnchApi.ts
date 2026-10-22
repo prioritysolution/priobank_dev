@@ -1,4 +1,9 @@
-import { doGetApiCall, doPostApiCall, doPutApiCall } from "@/src/utils/apiConfig";
+import {
+  doDeleteApiCall,
+  doGetApiCall,
+  doPostApiCall,
+  doPutApiCall,
+} from "@/src/utils/apiConfig";
 import { endPoints } from "@/src/utils/endPoints";
 
 export const getBranchListApi = async (branchid: string) => {
@@ -39,5 +44,13 @@ export const updateBranchApi = async (data: any) => {
     bodyData: data,
   };
   const res = await doPutApiCall(requestData);
+  return res;
+};
+
+export const deleteBranchApi = async (branchId: string | number) => {
+  let data = {
+    url: endPoints.deleteBranch(branchId),
+  };
+  const res = await doDeleteApiCall(data);
   return res;
 };

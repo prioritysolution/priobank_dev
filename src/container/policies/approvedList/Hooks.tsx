@@ -193,6 +193,7 @@ import * as yup from "yup";
 import getCookieData from "@/src/utils/getCookieData";
 import { useCallback, useEffect, useState } from "react";
 import {
+  deletePolicyApi,
   genPolicyReceiptApi,
   getActivePolListApi,
   getActivepolTypeApi,
@@ -407,6 +408,21 @@ export const useApprovedList = () => {
     }
   };
 
+  const deletePolicyApiCall = async (row: any): Promise<boolean> => {
+    try {
+      const res = await deletePolicyApi(row.Policy_Id);
+      if (res?.status === 200) {
+        toast.success(res?.data?.message || "Policy deleted successfully");
+        onSubmit(form.getValues());
+        return true;
+      }
+      return false;
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to delete policy"));
+      return false;
+    }
+  };
+
   return {
     form,
     onSubmit,
@@ -416,6 +432,7 @@ export const useApprovedList = () => {
     orgBranchId,
     genPolicyReceiptApiCall,
     updatePolicyApiCall,
+    deletePolicyApiCall,
     loading,
     loadingUpdate,
     policyPlanApiCall,

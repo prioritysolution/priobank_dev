@@ -42,13 +42,21 @@
 
 "use client";
 
+import { useState } from "react";
 import { useSelector } from "react-redux";
-import { CalendarDays } from "lucide-react";
+import { Printer } from "lucide-react";
 import { ScrollArea } from "@/src/components/ui/scroll-area";
 import { PageHeader } from "@/src/components/shared";
 
 import MaturityRegisterForm from "./MaturityRegisterForm";
 import MaturityRegisterTable from "./MaturityRegisterTable";
+import PreviewReport from "./PreviewReport";
+
+type PrintFilters = {
+  fromDate?: Date | string | null;
+  toDate?: Date | string | null;
+  branchName?: string;
+};
 
 const MaturityRegisterComponent = ({
   form,
@@ -68,6 +76,24 @@ const MaturityRegisterComponent = ({
         ?.MaturityRegisterData || []
   );
 
+  const [openPreview, setOpenPreview] = useState(false);
+  const [printFilters, setPrintFilters] = useState<PrintFilters>({});
+
+  const canPrint = !loading && maturityData.length > 0;
+
+  const handleOpenPreview = () => {
+    const { fromDate, toDate, branchId } = form.getValues();
+    const branch = OperateBranch.find(
+      (b: any) => String(b.Branch_Id) === String(branchId)
+    );
+    setPrintFilters({
+      fromDate,
+      toDate,
+      branchName: branch?.Branch_Name || "",
+    });
+    setOpenPreview(true);
+  };
+
   return (
     <div className="w-full h-full bg-slate-50 rounded-lg overflow-hidden">
 
@@ -77,10 +103,16 @@ const MaturityRegisterComponent = ({
           title="Maturity Register"
           description="Review policy maturity details and maturity values"
           action={
-            <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500">
-              <CalendarDays className="h-4 w-4" />
-              Financial Report
-            </div>
+            <button
+              type="button"
+              onClick={handleOpenPreview}
+              disabled={!canPrint}
+              title={canPrint ? "Print report" : "Search to load records before printing"}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-blue-200 bg-blue-50 text-blue-600 hover:bg-blue-100 text-xs font-bold cursor-pointer shadow-sm transition-all duration-100 hover:-translate-y-px active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:bg-blue-50"
+            >
+              <Printer className="h-4 w-4" />
+              <span>Print Report</span>
+            </button>
           }
         />
 
@@ -106,6 +138,17 @@ const MaturityRegisterComponent = ({
         </ScrollArea>
 
       </div>
+
+      {openPreview && (
+        <PreviewReport
+          openDialog={openPreview}
+          setOpenDialog={setOpenPreview}
+          rows={maturityData}
+          fromDate={printFilters.fromDate}
+          toDate={printFilters.toDate}
+          branchName={printFilters.branchName}
+        />
+      )}
 
     </div>
   );

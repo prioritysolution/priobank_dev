@@ -14,6 +14,7 @@ const CollectionApprovedListContainer = () => {
     onSubmit,
     loading,
     getApprvReceiptApiCall,
+    deleteCollectionApiCall,
     previewReceiptOpen,
     setPreviewReceiptOpen,
   } = useCollectionapprovedList();
@@ -40,6 +41,7 @@ const CollectionApprovedListContainer = () => {
       onSubmit={onSubmit}
       loading={loading}
       getApprvReceiptApiCall={getApprvReceiptApiCall}
+      deleteCollectionApiCall={deleteCollectionApiCall}
       previewReceiptOpen={previewReceiptOpen}
       setPreviewReceiptOpen={setPreviewReceiptOpen}
       orgBranchId={orgBranchId}

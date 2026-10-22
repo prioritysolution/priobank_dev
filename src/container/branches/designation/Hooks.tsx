@@ -7,8 +7,15 @@ import { useForm } from "react-hook-form";
 import { useDispatch } from "react-redux";
 import * as yup from "yup";
 import toast from "react-hot-toast";
-import { addNewDegApi, getDegListApi, updateDegApi } from "./DesignationApi";
+import {
+  addNewDegApi,
+  deleteDegApi,
+  getDegListApi,
+  updateDegApi,
+} from "./DesignationApi";
 import { setDesignationList } from "./DesignationReducer";
+import { DesignationRow } from "@/src/components/branches/designation/DesignationTable";
+import { getApiErrorMessage } from "@/src/utils/getApiErrorMessage";
 
 export const useDesignation = () => {
   const dispatch = useDispatch();
@@ -69,10 +76,26 @@ export const useDesignation = () => {
     }
   };
 
+  const deleteDegApiCall = async (row: DesignationRow): Promise<boolean> => {
+    try {
+      const res = await deleteDegApi(row.Desig_Id);
+      if (res?.status === 200) {
+        toast.success(res?.data?.message || "Designation deleted successfully");
+        getDegListApiCall();
+        return true;
+      }
+      return false;
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to delete designation"));
+      return false;
+    }
+  };
+
   return {
     form,
     getDegListApiCall,
     handeladdNewDegApiCall,
     handelupdateDegApiCall,
+    deleteDegApiCall,
   };
 };

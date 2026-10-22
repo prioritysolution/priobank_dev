@@ -32,6 +32,8 @@ import DropdownField from "@/src/common/formFields/DropdownField";
 import InputField from "@/src/common/formFields/InputField";
 import { Switch } from "@/src/components/ui/switch";
 import { PageHeader } from "@/src/components/shared";
+import ConfirmDeleteDialog from "@/src/common/ConfirmDeleteDialog";
+import { useDeleteConfirm } from "@/src/hooks/use-delete-confirm";
 
 const NewUserComponent = ({
   onSubmit,
@@ -39,13 +41,16 @@ const NewUserComponent = ({
   addForm,
   onSubmitAdd,
   onSubmitUpdate,
+  deleteUserApiCall,
 }: {
   onSubmit: (data: any, currentPage?: string) => void;
   form: any;
   addForm: any;
   onSubmitAdd: (data: any) => Promise<boolean>;
   onSubmitUpdate: (data: any) => Promise<boolean>;
+  deleteUserApiCall: (row: NewUserRow) => Promise<boolean>;
 }) => {
+  const userDelete = useDeleteConfirm<NewUserRow>(deleteUserApiCall);
   const AllUserList = useSelector(
     (state: any) => state.newUserSlice.AllUserList ?? [],
   );
@@ -176,11 +181,6 @@ const NewUserComponent = ({
     setDialogOpen(true);
   };
 
-  const handleDelete = (row: NewUserRow) => {
-    // TODO: Implement delete functionality
-    console.log("Delete user:", row);
-  };
-
   console.log("showPasswordSection", showPasswordSection);
 
   return (
@@ -270,7 +270,7 @@ const NewUserComponent = ({
                   sortDir={sortDir}
                   onSort={toggleSort}
                   onEdit={handleEdit}
-                  onDelete={handleDelete}
+                  onDelete={userDelete.requestDelete}
                   search={activeSearch}
                 />
 
@@ -500,6 +500,21 @@ const NewUserComponent = ({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDeleteDialog
+        open={userDelete.open}
+        onOpenChange={userDelete.onOpenChange}
+        onConfirm={userDelete.confirmDelete}
+        loading={userDelete.deleting}
+        title="Delete user?"
+        description="This user login will be permanently removed."
+        details={[
+          { label: "User Name", value: userDelete.target?.User_Name },
+          { label: "Employee", value: userDelete.target?.Emp_Name },
+          { label: "Branch", value: userDelete.target?.Branch_Name },
+          { label: "Group", value: userDelete.target?.UGrp_Name },
+        ]}
+      />
     </>
   );
 };

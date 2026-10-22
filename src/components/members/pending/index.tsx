@@ -22,11 +22,14 @@ import SuccessMessage from "@/src/common/SuccessMessage";
 import MembershipReceipt from "./PreviewReport";
 import { ScrollArea } from "@/src/components/ui/scroll-area";
 import { PageHeader } from "@/src/components/shared";
+import ConfirmDeleteDialog from "@/src/common/ConfirmDeleteDialog";
+import { useDeleteConfirm } from "@/src/hooks/use-delete-confirm";
 
 const MembersPendingComponent = ({
   form,
   onSubmit,
   updateMemberProfileApiCall,
+  deleteMemberApiCall,
   approveRejectApiCall,
   showSuccessMessage,
   openSuccessMessage,
@@ -46,6 +49,7 @@ const MembersPendingComponent = ({
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [openPdf, setopenPdf] = useState(false);
   const skipPageFetchRef = useRef(true);
+  const memberDelete = useDeleteConfirm<MemberRow>(deleteMemberApiCall);
 
   const raw: MemberRow[] = useSelector(
     (state: any) => state?.membersPendingSlice?.MembersPendingListData ?? [],
@@ -256,6 +260,7 @@ const MembersPendingComponent = ({
                   onSort={toggleSort}
                   onUpdate={handleOpenUpdate}
                   onApprove={handleApprove}
+                  onDelete={memberDelete.requestDelete}
                   search={search}
                 />
 
@@ -338,6 +343,21 @@ const MembersPendingComponent = ({
         onClose={handleApproveClose}
         member={selectedApproveMember as any}
         onSubmit={handleApproveSubmit}
+      />
+
+      <ConfirmDeleteDialog
+        open={memberDelete.open}
+        onOpenChange={memberDelete.onOpenChange}
+        onConfirm={memberDelete.confirmDelete}
+        loading={memberDelete.deleting}
+        title="Delete pending member?"
+        description="This member application will be permanently removed."
+        details={[
+          { label: "Member No", value: memberDelete.target?.Member_Code },
+          { label: "Name", value: memberDelete.target?.Name },
+          { label: "Mobile", value: memberDelete.target?.Mobile },
+          { label: "Branch", value: memberDelete.target?.Org_Br_Name },
+        ]}
       />
       {/* <SuccessMessage
         showSuccessMessage={true}

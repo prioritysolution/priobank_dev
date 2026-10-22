@@ -247,7 +247,8 @@
 //   • Mobile:  animated card list (below sm)
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { ArrowUpDown, Pencil, Trash2, Briefcase, SearchX } from "lucide-react";
+import { ArrowUpDown, Pencil, Briefcase, SearchX } from "lucide-react";
+import DeleteActionButton from "@/src/common/DeleteActionButton";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 export interface DesignationRow {
@@ -320,30 +321,6 @@ const EditBtn = ({
   >
     <Pencil className="h-3 w-3 flex-shrink-0" />
     Edit
-  </button>
-);
-
-const DeleteBtn = ({
-  onClick,
-  full,
-}: {
-  onClick: () => void;
-  full?: boolean;
-}) => (
-  <button
-    onClick={onClick}
-    className={`
-      inline-flex items-center justify-center gap-1.5
-      px-3 py-[5px] rounded-lg border-[1.5px] cursor-pointer whitespace-nowrap
-      text-[11.5px] font-semibold
-      bg-red-50 text-red-700 border-red-200
-      hover:bg-red-100 hover:-translate-y-px hover:shadow-[0_2px_6px_rgba(239,68,68,0.2)]
-      active:translate-y-0 transition-all duration-100
-      ${full ? "w-full" : ""}
-    `}
-  >
-    <Trash2 className="h-3 w-3 flex-shrink-0" />
-    Delete
   </button>
 );
 
@@ -456,7 +433,9 @@ const DesktopTable = ({
               <td className="py-3 px-3 pr-5">
                 <div className="flex items-center justify-center gap-2">
                   <EditBtn onClick={() => onUpdate(row)} />
-                  {onDelete && <DeleteBtn onClick={() => onDelete(row)} />}
+                  {onDelete && (
+                    <DeleteActionButton onClick={() => onDelete(row)} />
+                  )}
                 </div>
               </td>
             </tr>
@@ -518,13 +497,10 @@ const MobileCards = ({
             </button>
 
             {onDelete && (
-              <button
+              <DeleteActionButton
+                className="h-8 w-8 px-0"
                 onClick={() => onDelete(row)}
-                className="h-8 w-8 flex items-center justify-center rounded-lg border-[1.5px] bg-red-50 border-red-200 text-red-600 hover:bg-red-100 hover:shadow-sm hover:-translate-y-px active:translate-y-0 transition-all duration-100 cursor-pointer"
-                title="Delete"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
+              />
             )}
           </div>
         </div>

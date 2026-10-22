@@ -18,6 +18,13 @@ const GroupFormationContainer = () => {
     openSuccessMessage,
     setOpenSuccessMessage,
     successMessage,
+    viewOpen,
+    viewGroup,
+    viewMembers,
+    viewLoading,
+    openGroupView,
+    closeGroupView,
+    deleteLoanGroupApiCall,
   } = useGroupFormationHook();
 
   return (
@@ -35,6 +42,13 @@ const GroupFormationContainer = () => {
       openSuccessMessage={openSuccessMessage}
       setOpenSuccessMessage={setOpenSuccessMessage}
       successMessage={successMessage}
+      viewOpen={viewOpen}
+      viewGroup={viewGroup}
+      viewMembers={viewMembers}
+      viewLoading={viewLoading}
+      onViewGroup={openGroupView}
+      onCloseView={closeGroupView}
+      deleteLoanGroupApiCall={deleteLoanGroupApiCall}
     />
   );
 };

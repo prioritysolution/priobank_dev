@@ -8,6 +8,7 @@ import { useCallback, useEffect } from "react";
 import toast from "react-hot-toast";
 import {
   addLoanSchemeApi,
+  deleteLoanSchemeApi,
   getChargeTypeApi,
   getDuraUnitApi,
   getLoanSchemeListApi,
@@ -25,8 +26,13 @@ import {
 import {
   isWeeklyLoanType,
   type LoanSchemeFormValues,
+  type LoanSchemeRow,
   type LoanTypeOption as ApplOption,
 } from "./loanSchemeTypes";
+import {
+  getApiErrorMessage,
+  getResponseMessage,
+} from "@/src/utils/getApiErrorMessage";
 
 const defaultValues: LoanSchemeFormValues = {
   prod_name: "",
@@ -40,7 +46,7 @@ const defaultValues: LoanSchemeFormValues = {
   charge_type: "",
   insurance_charge: "",
   insurance_charge_type: "",
-  per_hundred_ewi: "",
+  per_thousand_charge: "",
   is_active: "1",
 };
 
@@ -65,11 +71,7 @@ const parseApplOptions = (
   errorMessage: string,
 ): ApplOption[] => {
   if (result.status === "rejected") {
-    toast.error(
-      result.reason?.response?.data?.details ||
-        result.reason?.response?.data?.message ||
-        errorMessage,
-    );
+    toast.error(getApiErrorMessage(result.reason, errorMessage));
     return [];
   }
 
@@ -98,11 +100,11 @@ export const useLoanSchemeHook = () => {
     charge_type: yup.string().required("Charge type is required"),
     insurance_charge: yup.string().nullable().notRequired(),
     insurance_charge_type: yup.string().nullable().notRequired(),
-    per_hundred_ewi: yup.string().when("loan_type", {
+    per_thousand_charge: yup.string().when("loan_type", {
       is: (loanType: string) => isWeeklyLoanType(loanTypeOptions, loanType),
       then: (schema) =>
         schema
-          .required("Per 100 EWI amount is required")
+          .required("Per 1000 Charge Amount is required")
           .test(
             "is-valid-amount",
             "Enter a valid amount",
@@ -123,9 +125,9 @@ export const useLoanSchemeHook = () => {
   const isEwiLoanType = isWeeklyLoanType(loanTypeOptions, loanType);
 
   useEffect(() => {
-    if (!isEwiLoanType && form.getValues("per_hundred_ewi")) {
-      form.setValue("per_hundred_ewi", "");
-      form.clearErrors("per_hundred_ewi");
+    if (!isEwiLoanType && form.getValues("per_thousand_charge")) {
+      form.setValue("per_thousand_charge", "");
+      form.clearErrors("per_thousand_charge");
     }
   }, [isEwiLoanType, form]);
 
@@ -151,9 +153,7 @@ export const useLoanSchemeHook = () => {
           dispatch(setSchemeList([]));
           if (schemeRes.status === "rejected") {
             toast.error(
-              schemeRes.reason?.response?.data?.details ||
-                schemeRes.reason?.response?.data?.message ||
-                "Failed to load loan schemes",
+              getApiErrorMessage(schemeRes.reason, "Failed to load loan schemes"),
             );
           }
         }
@@ -167,9 +167,7 @@ export const useLoanSchemeHook = () => {
           dispatch(setLoanTypeOptions([]));
           if (loanTypeRes.status === "rejected") {
             toast.error(
-              loanTypeRes.reason?.response?.data?.details ||
-                loanTypeRes.reason?.response?.data?.message ||
-                "Failed to load loan types",
+              getApiErrorMessage(loanTypeRes.reason, "Failed to load loan types"),
             );
           }
         }
@@ -209,11 +207,7 @@ export const useLoanSchemeHook = () => {
       }
     } catch (error: any) {
       dispatch(setSchemeList([]));
-      toast.error(
-        error?.response?.data?.details ||
-          error?.response?.data?.message ||
-          "Failed to load loan schemes",
-      );
+      toast.error(getApiErrorMessage(error, "Failed to load loan schemes"));
     } finally {
       dispatch(setLoading(false));
     }
@@ -232,8 +226,8 @@ export const useLoanSchemeHook = () => {
       charge_type: toNumberOrNull(data.charge_type),
       insurance_charge: toNumberOrNull(data.insurance_charge),
       insurance_charge_type: toNumberOrNull(data.insurance_charge_type),
-      per_hundred_ewi: isWeeklyLoanType(loanTypeOptions, data.loan_type)
-        ? toNumberOrNull(data.per_hundred_ewi)
+      per_thousand_charge: isWeeklyLoanType(loanTypeOptions, data.loan_type)
+        ? toNumberOrNull(data.per_thousand_charge)
         : null,
       is_active: toNumberOrNull(data.is_active) ?? 1,
     };
@@ -249,19 +243,17 @@ export const useLoanSchemeHook = () => {
     try {
       const res = await addLoanSchemeApi(buildPayload(data));
       if (res?.status === 200) {
-        toast.success(res.data?.details || "Loan scheme added successfully");
+        toast.success(
+          getResponseMessage(res.data, "Loan scheme added successfully"),
+        );
         await loadSchemeList();
         return true;
       }
 
-      toast.error(res?.data?.details || res?.data?.message || "Add failed");
+      toast.error(getResponseMessage(res?.data, "Add failed"));
       return false;
     } catch (error: any) {
-      toast.error(
-        error?.response?.data?.details ||
-          error?.response?.data?.message ||
-          "Failed to add loan scheme",
-      );
+      toast.error(getApiErrorMessage(error, "Failed to add loan scheme"));
       return false;
     }
   };
@@ -273,19 +265,34 @@ export const useLoanSchemeHook = () => {
     try {
       const res = await updateLoanSchemeApi(buildPayload(data, productId));
       if (res?.status === 200) {
-        toast.success(res.data?.details || "Loan scheme updated successfully");
+        toast.success(
+          getResponseMessage(res.data, "Loan scheme updated successfully"),
+        );
         await loadSchemeList();
         return true;
       }
 
-      toast.error(res?.data?.details || res?.data?.message || "Update failed");
+      toast.error(getResponseMessage(res?.data, "Update failed"));
       return false;
     } catch (error: any) {
-      toast.error(
-        error?.response?.data?.details ||
-          error?.response?.data?.message ||
-          "Failed to update loan scheme",
-      );
+      toast.error(getApiErrorMessage(error, "Failed to update loan scheme"));
+      return false;
+    }
+  };
+
+  const deleteSchemeApiCall = async (row: LoanSchemeRow): Promise<boolean> => {
+    try {
+      const res = await deleteLoanSchemeApi(row.Product_Id);
+      if (res?.status === 200) {
+        toast.success(
+          getResponseMessage(res?.data, "Loan scheme deleted successfully"),
+        );
+        await loadSchemeList();
+        return true;
+      }
+      return false;
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to delete loan scheme"));
       return false;
     }
   };
@@ -294,6 +301,7 @@ export const useLoanSchemeHook = () => {
     form,
     handleAddScheme,
     handleUpdateScheme,
+    deleteSchemeApiCall,
     isEwiLoanType,
   };
 };

@@ -1,4 +1,8 @@
-import { doGetApiCall, doPostApiCall } from "@/src/utils/apiConfig";
+import {
+  doDeleteApiCall,
+  doGetApiCall,
+  doPostApiCall,
+} from "@/src/utils/apiConfig";
 import { endPoints } from "@/src/utils/endPoints";
 
 export const getApprvMemListApi = async (
@@ -39,5 +43,13 @@ export const memberToCollectorApi = async (body: {
     url: endPoints.memberToCollector,
     bodyData: body,
   });
+  return res;
+};
+
+export const deleteMemberApi = async (memId: string | number) => {
+  let data = {
+    url: endPoints.deleteMember(memId),
+  };
+  const res = await doDeleteApiCall(data);
   return res;
 };

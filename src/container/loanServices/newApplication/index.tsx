@@ -16,6 +16,7 @@ const NewApplicationContainer = () => {
     memberAmountErrors,
     handleMemberAmountChange,
     handleSelectGroup,
+    chargeSummary,
   } = useNewApplicationHook();
 
   return (
@@ -31,6 +32,7 @@ const NewApplicationContainer = () => {
       memberAmountErrors={memberAmountErrors}
       onMemberAmountChange={handleMemberAmountChange}
       onSelectGroup={handleSelectGroup}
+      chargeSummary={chargeSummary}
     />
   );
 };

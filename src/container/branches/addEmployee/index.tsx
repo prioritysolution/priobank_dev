@@ -10,6 +10,7 @@ const AddEmployeeContainer = () => {
     form,
     handleaddEmployeeApiCall,
     handleupdateEmployeeApiCall,
+    deleteEmployeeApiCall,
     employeeListApiCall,
     getOperateBranchApiCall,
     orgBranchId,
@@ -33,6 +34,7 @@ const AddEmployeeContainer = () => {
       form={form}
       handleaddEmployeeApiCall={handleaddEmployeeApiCall}
       handleupdateEmployeeApiCall={handleupdateEmployeeApiCall}
+      deleteEmployeeApiCall={deleteEmployeeApiCall}
     />
   );
 };

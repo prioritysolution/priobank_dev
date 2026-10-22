@@ -17,6 +17,7 @@ import {
 import { useState } from "react";
 import PolicyApproveRejectDialog from "./PolicyApproveRejectDialog";
 import PolicyUpdateDialog from "./PolicyUpdateDialog";
+import DeleteActionButton from "@/src/common/DeleteActionButton";
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 interface PoliciesTableProps {
@@ -33,6 +34,7 @@ interface PoliciesTableProps {
     remarks?: string;
   }) => void;
   onUpdate: (data: any) => void;
+  onDelete: (row: any) => void;
   loading: boolean;
   loadingUpdate: boolean;
 }
@@ -143,6 +145,7 @@ const PoliciesTable = ({
   search,
   onApproveReject,
   onUpdate,
+  onDelete,
   loading,
   loadingUpdate,
 }: PoliciesTableProps) => {
@@ -409,6 +412,7 @@ const PoliciesTable = ({
                   <div className="flex items-center gap-2">
                     <UpdateBtn onClick={() => handleOpenUpdateDialog(row)} />
                     {/* <ApproveBtn onClick={() => handleOpenApproveDialog(row)} /> */}
+                    <DeleteActionButton onClick={() => onDelete(row)} />
                   </div>
                 </td>
               </tr>
@@ -572,6 +576,7 @@ const PoliciesTable = ({
               <div className="flex-1">
                 <UpdateBtn onClick={() => handleOpenUpdateDialog(row)} />
               </div>
+              <DeleteActionButton showLabel onClick={() => onDelete(row)} />
               {/* <div className="flex-1">
                 <ApproveBtn onClick={() => handleOpenApproveDialog(row)} />
               </div> */}

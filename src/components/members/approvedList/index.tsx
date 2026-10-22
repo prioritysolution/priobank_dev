@@ -23,6 +23,8 @@ import { PageHeader } from "@/src/components/shared";
 import MemberUpdateDialog from "./MemberUpdateDialog";
 import PreviewReport from "./PreviewReport";
 import MemberToCollectorDialog from "./MemberToCollectorDialog";
+import ConfirmDeleteDialog from "@/src/common/ConfirmDeleteDialog";
+import { useDeleteConfirm } from "@/src/hooks/use-delete-confirm";
 
 const ApprovedListComponent = ({
   form,
@@ -31,6 +33,7 @@ const ApprovedListComponent = ({
   previewReceiptOpen,
   setPreviewReceiptOpen,
   handleUpdateMemberProfileApiCall,
+  deleteMemberApiCall,
   loading,
   orgBranchId,
 }: {
@@ -40,6 +43,7 @@ const ApprovedListComponent = ({
   previewReceiptOpen: boolean;
   setPreviewReceiptOpen: (open: boolean) => void;
   handleUpdateMemberProfileApiCall: (data: MemberRow) => void;
+  deleteMemberApiCall: (row: MemberRow) => Promise<boolean>;
   loading: boolean;
   orgBranchId: number | null;
 }) => {
@@ -54,6 +58,7 @@ const ApprovedListComponent = ({
   const [sortKey, setSortKey] = useState("Adm_Date");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const skipPageFetchRef = useRef(true);
+  const memberDelete = useDeleteConfirm<MemberRow>(deleteMemberApiCall);
 
   const raw: MemberRow[] = useSelector(
     (state: any) => state?.membersApprovedSlice?.MembersApprovedListData || [],
@@ -210,6 +215,7 @@ const ApprovedListComponent = ({
                   // onApprove={() => {}}
                   onCollectReceipt={genCollectReceiptApiCall}
                   onMemberToCollector={handleOpenMemberToCollector}
+                  onDelete={memberDelete.requestDelete}
                   search={search}
                 />
 
@@ -318,6 +324,20 @@ const ApprovedListComponent = ({
             page.toString(),
           );
         }}
+      />
+      <ConfirmDeleteDialog
+        open={memberDelete.open}
+        onOpenChange={memberDelete.onOpenChange}
+        onConfirm={memberDelete.confirmDelete}
+        loading={memberDelete.deleting}
+        title="Delete approved member?"
+        description="This member will be permanently removed."
+        details={[
+          { label: "Member No", value: memberDelete.target?.Member_Code },
+          { label: "Name", value: memberDelete.target?.Name },
+          { label: "Mobile", value: memberDelete.target?.Mobile },
+          { label: "Branch", value: memberDelete.target?.Org_Br_Name },
+        ]}
       />
       {previewReceiptOpen && (
         <PreviewReport

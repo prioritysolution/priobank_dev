@@ -8,6 +8,7 @@ import PolicyViewDialog from "./PolicyViewDialog";
 import PolicyUpdateDialog from "../pendingList/PolicyUpdateDialog";
 import getCookieData from "@/src/utils/getCookieData";
 import { isSameMonth, isValid, parseISO } from "date-fns";
+import DeleteActionButton from "@/src/common/DeleteActionButton";
 
 // ── Policy Type Definition ─────────────────────────────────────────────────────
 interface Policy {
@@ -87,6 +88,7 @@ interface PoliciesTableProps {
   search: string;
   onGenerateReceipt?: (paidId: number | string) => void;
   onUpdate: (data: any) => void;
+  onDelete: (row: Policy) => void;
   loading?: boolean;
   loadingUpdate: boolean;
 }
@@ -327,12 +329,14 @@ const PolicyCard = ({
   index,
   onView,
   onEdit,
+  onDelete,
   isAdmin,
 }: {
   row: Policy;
   index: number;
   onView: () => void;
   onEdit: () => void;
+  onDelete: () => void;
   isAdmin: boolean;
 }) => {
   const fields: [string, string, boolean][] = [
@@ -441,6 +445,7 @@ const PolicyCard = ({
       >
         <ViewButton onClick={onView} />
         {isAdmin && <EditButton onClick={onEdit} />}
+        <DeleteActionButton showLabel onClick={onDelete} />
       </div>
     </div>
   );
@@ -456,6 +461,7 @@ const PoliciesTable = ({
   search,
   onGenerateReceipt,
   onUpdate,
+  onDelete,
   loading,
   loadingUpdate,
 }: PoliciesTableProps) => {
@@ -740,6 +746,7 @@ const PoliciesTable = ({
                         onClick={() => handleOpenUpdateDialog(row)}
                       />
                     )}
+                    <DeleteActionButton onClick={() => onDelete(row)} />
                   </div>
                 </td>
               </tr>
@@ -771,6 +778,7 @@ const PoliciesTable = ({
               index={i}
               onView={() => handleView(row)}
               onEdit={() => handleOpenUpdateDialog(row)}
+              onDelete={() => onDelete(row)}
               isAdmin={isAdmin}
             />
           ))}

@@ -38,12 +38,15 @@ import SuccessMessage from "@/src/common/SuccessMessage";
 import getCookieData from "@/src/utils/getCookieData";
 import { useCollectionpendingList } from "@/src/container/collectionApproval/pendingList/Hooks";
 import { PageHeader } from "@/src/components/shared";
+import ConfirmDeleteDialog from "@/src/common/ConfirmDeleteDialog";
+import { useDeleteConfirm } from "@/src/hooks/use-delete-confirm";
 
 const CollectionpendingListComponent = ({
   form,
   onSubmit,
 
   apprvPaymentApiCall,
+  deleteCollectionApiCall,
   showSuccessMessage,
   openSuccessMessage,
   setOpenSuccessMessage,
@@ -53,6 +56,7 @@ const CollectionpendingListComponent = ({
   onSubmit: any;
 
   apprvPaymentApiCall: (data: any) => void;
+  deleteCollectionApiCall: (row: ReceiptRow) => Promise<boolean>;
   showSuccessMessage: string;
   openSuccessMessage: boolean;
   setOpenSuccessMessage: React.Dispatch<React.SetStateAction<boolean>>;
@@ -67,6 +71,9 @@ const CollectionpendingListComponent = ({
   const [page, setPage] = useState(1);
   const [sortKey, setSortKey] = useState("Rec_Date");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const collectionDelete = useDeleteConfirm<ReceiptRow>(
+    deleteCollectionApiCall,
+  );
 
   const raw: ReceiptRow[] = useSelector(
     (state: any) => state?.collectionpendingListSlice?.pendingList || [],
@@ -289,6 +296,7 @@ const CollectionpendingListComponent = ({
                   onUpdate={() => {}}
                   // onApprove={() => {}}
                   onCollectReceipt={handleCollectReceipt}
+                  onDelete={collectionDelete.requestDelete}
                   search={search}
                 />
 
@@ -359,6 +367,25 @@ const CollectionpendingListComponent = ({
         onClose={() => setApproveDialogOpen(false)}
         receipt={selectedReceipt}
         onSubmit={handleApproveReject}
+      />
+      <ConfirmDeleteDialog
+        open={collectionDelete.open}
+        onOpenChange={collectionDelete.onOpenChange}
+        onConfirm={collectionDelete.confirmDelete}
+        loading={collectionDelete.deleting}
+        title="Delete pending collection?"
+        description="This pending collection entry will be permanently removed."
+        details={[
+          { label: "Receipt ID", value: collectionDelete.target?.Receipt_Id },
+          { label: "Payment For", value: collectionDelete.target?.Pay_For },
+          {
+            label: "Amount",
+            value: collectionDelete.target
+              ? `₹${collectionDelete.target.Recpt_Amount}`
+              : "",
+          },
+          { label: "Branch", value: collectionDelete.target?.Branch_Name },
+        ]}
       />
       <SuccessMessage
         showSuccessMessage={openSuccessMessage}

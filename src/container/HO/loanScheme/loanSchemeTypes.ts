@@ -11,6 +11,7 @@ export type LoanSchemeRow = {
   Charge_Type?: string | number | null;
   Insurance_Charge?: string | number | null;
   Insurance_Charge_Type?: string | number | null;
+  Per_Thousand_Charge?: string | number | null;
   Per_Hundred_Ewi?: string | number | null;
   Is_Active?: number | string | null;
 };
@@ -27,7 +28,7 @@ export type LoanSchemeFormValues = {
   charge_type: string;
   insurance_charge: string;
   insurance_charge_type: string;
-  per_hundred_ewi: string;
+  per_thousand_charge: string;
   is_active: string;
 };
 

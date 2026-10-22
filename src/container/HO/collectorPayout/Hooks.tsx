@@ -7,6 +7,7 @@ import { useDispatch } from "react-redux";
 import { useCallback, useEffect, useState } from "react";
 import getCookieData from "@/src/utils/getCookieData";
 import {
+  deleteAgentPayoutApi,
   getAgentPayoutListApi,
   getOperateBranchApi,
   getPayoutDetailsApi,
@@ -22,6 +23,7 @@ import {
 } from "./CollectorPayoutReducer";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@/src/utils/getApiErrorMessage";
 
 export const CollectorPayoutHooks = () => {
   const dispatch = useDispatch();
@@ -212,12 +214,32 @@ export const CollectorPayoutHooks = () => {
     [orgBranchId],
   );
 
+  const deleteAgentPayoutApiCall = async (row: any): Promise<boolean> => {
+    try {
+      const res = await deleteAgentPayoutApi(row.Pay_Id);
+      if (res?.status === 200) {
+        toast.success(
+          res?.data?.details ||
+            res?.data?.message ||
+            "Payout deleted successfully",
+        );
+        onSubmit(form.getValues());
+        return true;
+      }
+      return false;
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to delete payout"));
+      return false;
+    }
+  };
+
   return {
     form,
     onSubmit,
     getPayoutDetailsApiCall,
     getAgentPayoutListApiCall,
     handelpostAgentPayoutApiCall,
+    deleteAgentPayoutApiCall,
     orgBranchId,
     getOperateBranchApiCall,
     getPayoutYearsApiCall,

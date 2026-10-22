@@ -41,6 +41,7 @@ import {
   memberHasLoanAccount,
   getMemberLoanAmount,
 } from "@/src/components/loanServices/newApplication/GroupMembersTable";
+import { CHARGE_TYPE } from "@/src/container/loanServices/loanDisbursement/Hooks";
 
 const APPLICATION_FOR = {
   INDIVIDUAL: "individual",
@@ -69,6 +70,9 @@ const defaultValues = {
   loan_duration: "",
   appl_amount: "",
   charges_amount: "",
+  charge_type: "",
+  insurance_charge: "",
+  insurance_charge_type: "",
   roi: "",
   repay_mode: "",
   internal_sb_ac_no: "",
@@ -84,6 +88,18 @@ const toNumberOrNull = (value: any) => {
   const num = Number(value);
   return Number.isNaN(num) ? null : num;
 };
+
+const toChargeType = (value: unknown) =>
+  Number(value) === CHARGE_TYPE.PERCENTAGE
+    ? CHARGE_TYPE.PERCENTAGE
+    : CHARGE_TYPE.FIXED;
+
+// Must stay identical to the disbursement charge formula.
+const calcCharge = (base: number, value: number, type: number) =>
+  type === CHARGE_TYPE.PERCENTAGE ? +((base * value) / 100).toFixed(2) : +value;
+
+const hasValue = (value: unknown) =>
+  value !== undefined && value !== null && value !== "";
 
 const formatApiMessage = (
   value: unknown,
@@ -230,6 +246,9 @@ export const useNewApplicationHook = () => {
         return this.createError({ message: maxSancAmtError(max) });
       }),
     charges_amount: yup.string().notRequired(),
+    charge_type: yup.string().notRequired(),
+    insurance_charge: yup.string().notRequired(),
+    insurance_charge_type: yup.string().notRequired(),
     roi: yup.string().notRequired(),
     repay_mode: yup.string().required("Disbursement mode is required"),
     internal_sb_ac_no: yup.string().notRequired(),
@@ -293,11 +312,53 @@ export const useNewApplicationHook = () => {
   const productId = useWatch({ control: form.control, name: "product_id" });
   const repayMode = useWatch({ control: form.control, name: "repay_mode" });
 
+  const [applAmount, chargeType, chargesAmount, insuranceType, insuranceCharge] =
+    useWatch({
+      control: form.control,
+      name: [
+        "appl_amount",
+        "charge_type",
+        "charges_amount",
+        "insurance_charge_type",
+        "insurance_charge",
+      ],
+    });
+
+  const chargeBase = toNumberOrNull(applAmount) ?? 0;
+  const chargeTypeValue = toChargeType(chargeType);
+  const chargeValue = toNumberOrNull(chargesAmount) ?? 0;
+  const insuranceTypeValue = toChargeType(insuranceType);
+  const insuranceValue = toNumberOrNull(insuranceCharge) ?? 0;
+  const loanCharge = calcCharge(chargeBase, chargeValue, chargeTypeValue);
+  const insuranceAmount = calcCharge(
+    chargeBase,
+    insuranceValue,
+    insuranceTypeValue,
+  );
+
+  const chargeSummary = {
+    base: chargeBase,
+    chargeType: chargeTypeValue,
+    chargeValue,
+    loanCharge,
+    insuranceType: insuranceTypeValue,
+    insuranceValue,
+    insuranceCharge: insuranceAmount,
+    netPayable: +(chargeBase - loanCharge - insuranceAmount).toFixed(2),
+  };
+
   useEffect(() => {
+    const clearCharges = () => {
+      form.setValue("charges_amount", "");
+      form.setValue("charge_type", "");
+      form.setValue("insurance_charge", "");
+      form.setValue("insurance_charge_type", "");
+    };
+
     if (!productId) {
       form.setValue("roi", "");
-      form.setValue("charges_amount", "");
       form.setValue("loan_duration", "");
+      clearCharges();
       return;
     }
 
@@ -324,16 +385,20 @@ export const useNewApplicationHook = () => {
       form.setValue("roi", "");
     }
 
+    clearCharges();
     const charges =
       product?.Charges_Amount ?? product?.charges_amount ?? product?.Charges;
-    if (charges !== undefined && charges !== null && charges !== "") {
-      form.setValue("charges_amount", String(charges), {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
-    } else {
-      form.setValue("charges_amount", "");
-    }
+    const insurance = product?.Insurance_Charge ?? product?.insurance_charge;
+    form.setValue("charges_amount", hasValue(charges) ? String(charges) : "0");
+    form.setValue("charge_type", String(toChargeType(product?.Charge_Type)));
+    form.setValue(
+      "insurance_charge",
+      hasValue(insurance) ? String(insurance) : "0",
+    );
+    form.setValue(
+      "insurance_charge_type",
+      String(toChargeType(product?.Insurance_Charge_Type)),
+    );
   }, [productId, productList, form]);
 
   useEffect(() => {
@@ -936,5 +1001,6 @@ export const useNewApplicationHook = () => {
     memberAmountErrors,
     handleMemberAmountChange,
     handleSelectGroup,
+    chargeSummary,
   };
 };

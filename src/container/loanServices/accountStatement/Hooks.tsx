@@ -175,6 +175,12 @@ export const useAccountStatementHook = () => {
             date: formatStatementDate(row.Date),
             issueAmount: normalizeAmount(row.Issue_Amount),
             collectionAmount: normalizeAmount(row.Collection_Amount),
+            collectionPrincipal: normalizeAmount(
+              row.Collection_Prn ?? row.Coll_Prn ?? row.Prn_Amount,
+            ),
+            collectionInterest: normalizeAmount(
+              row.Collection_Intt ?? row.Coll_Intt ?? row.Intt_Amount,
+            ),
             outstanding: normalizeAmount(row.Outstanding),
             overDue: normalizeAmount(row.Over_Due),
           }),

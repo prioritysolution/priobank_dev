@@ -1,4 +1,9 @@
-import { doGetApiCall, doPostApiCall, doPutApiCall } from "@/src/utils/apiConfig";
+import {
+  doDeleteApiCall,
+  doGetApiCall,
+  doPostApiCall,
+  doPutApiCall,
+} from "@/src/utils/apiConfig";
 import { endPoints } from "@/src/utils/endPoints";
 import {
   clearProdDepositCache,
@@ -23,6 +28,13 @@ export const updateDepositeSchemeApi = async (body: any) => {
     url: endPoints.updateProdDeposit,
     bodyData: body,
   });
+  if (res?.status === 200) clearProdDepositCache();
+  return res;
+};
+
+export const deleteDepositeSchemeApi = async (productId: string | number) => {
+  let data = { url: endPoints.deleteProdDeposit(productId) };
+  const res = await doDeleteApiCall(data);
   if (res?.status === 200) clearProdDepositCache();
   return res;
 };

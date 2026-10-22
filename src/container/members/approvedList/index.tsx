@@ -16,6 +16,7 @@ const ApprovedListContainer = () => {
     previewReceiptOpen,
     setPreviewReceiptOpen,
     updateMemberProfileApiCall,
+    deleteMemberApiCall,
     loading,
   } = useApprovedListHooks();
 
@@ -63,6 +64,7 @@ const ApprovedListContainer = () => {
       previewReceiptOpen={previewReceiptOpen}
       setPreviewReceiptOpen={setPreviewReceiptOpen}
       handleUpdateMemberProfileApiCall={updateMemberProfileApiCall}
+      deleteMemberApiCall={deleteMemberApiCall}
       loading={loading}
       orgBranchId={orgBranchId}
     />

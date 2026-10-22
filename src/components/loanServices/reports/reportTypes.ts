@@ -53,6 +53,8 @@ export type RepaymentRegisterRow = {
   accountNo: string;
   memberName: string;
   noOfInstallment: string;
+  principalAmount: string;
+  interestAmount: string;
   collectionAmount: string;
   collectionMode: string;
   outstandingAmount: string;

@@ -8,10 +8,13 @@ import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import getCookieData from "@/src/utils/getCookieData";
 import {
+  deleteCollectorApi,
   getCollectorPendingListApi,
   getRankApi,
   updateCollectorProfileApi,
 } from "./PendingApi";
+import { CollectorRow } from "./PendingTypes";
+import { getApiErrorMessage } from "@/src/utils/getApiErrorMessage";
 import {
   setCollectorPendingListData,
   setCollectorPendingListPagination,
@@ -234,9 +237,27 @@ export const useCollectorHook = () => {
     }
   };
 
+  const deleteCollectorApiCall = async (
+    row: CollectorRow,
+  ): Promise<boolean> => {
+    try {
+      const res = await deleteCollectorApi(row.Assoc_Id);
+      if (res?.status === 200) {
+        toast.success(res?.data?.message || "Collector deleted successfully");
+        onSubmit(form.getValues());
+        return true;
+      }
+      return false;
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to delete collector"));
+      return false;
+    }
+  };
+
   return {
     form,
     updateCollectorProfileApiCall,
+    deleteCollectorApiCall,
     onSubmit,
     getCollectorPendingListApiCall,
     orgBranchId,

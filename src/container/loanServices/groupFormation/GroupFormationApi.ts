@@ -1,4 +1,8 @@
-import { doGetApiCall, doPostApiCall } from "@/src/utils/apiConfig";
+import {
+  doDeleteApiCall,
+  doGetApiCall,
+  doPostApiCall,
+} from "@/src/utils/apiConfig";
 import { endPoints } from "@/src/utils/endPoints";
 
 export const getLoanApplDetailsApi = async (appl_no?: string) => {
@@ -24,4 +28,10 @@ export const formLoanGroupApi = async (body: any) => {
     url: endPoints.formLoanGroup,
     bodyData: body,
   });
+};
+
+export const deleteLoanGroupApi = async (group_id: string | number) => {
+  let data = { url: endPoints.deleteLoanGroup(group_id) };
+  const res = await doDeleteApiCall(data);
+  return res;
 };

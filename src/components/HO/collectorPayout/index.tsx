@@ -16,12 +16,15 @@ import PostVoucherDialog from "./PostVoucherDialog";
 import PreviewReport from "./PreviewReport";
 import { ScrollArea } from "@/src/components/ui/scroll-area";
 import { PageHeader } from "@/src/components/shared";
+import ConfirmDeleteDialog from "@/src/common/ConfirmDeleteDialog";
+import { useDeleteConfirm } from "@/src/hooks/use-delete-confirm";
 
 const CollectorPayoutComponent = ({
   form,
   onSubmit,
   getAgentPayoutListApiCall,
   handelpostAgentPayoutApiCall,
+  deleteAgentPayoutApiCall,
   getPayoutDetailsApiCall,
   loading,
 }: {
@@ -29,6 +32,7 @@ const CollectorPayoutComponent = ({
   onSubmit: any;
   getAgentPayoutListApiCall: any;
   handelpostAgentPayoutApiCall?: (data: any) => void;
+  deleteAgentPayoutApiCall: (row: any) => Promise<boolean>;
   getPayoutDetailsApiCall?: (agent_id: string, month: string, year: string) => void;
   loading?: boolean;
 }) => {
@@ -41,6 +45,7 @@ const CollectorPayoutComponent = ({
   const [page, setPage] = useState(1);
   const [sortKey, setSortKey] = useState("Name");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const payoutDelete = useDeleteConfirm<any>(deleteAgentPayoutApiCall);
 
   const raw: any[] = useSelector(
     (state: any) => state?.collectorPayoutSlice?.agentPayoutList || [],
@@ -223,6 +228,7 @@ const CollectorPayoutComponent = ({
                   onSort={toggleSort}
                   onViewVoucher={handleViewVoucher}
                   onPostVoucher={handleOpenPostVoucher}
+                  onDelete={payoutDelete.requestDelete}
                   search={search}
                 />
 
@@ -301,6 +307,21 @@ const CollectorPayoutComponent = ({
         data={payoutDetails}
         forMonth={previewMonth}
         forYear={previewYear}
+      />
+
+      <ConfirmDeleteDialog
+        open={payoutDelete.open}
+        onOpenChange={payoutDelete.onOpenChange}
+        onConfirm={payoutDelete.confirmDelete}
+        loading={payoutDelete.deleting}
+        title="Delete collector payout?"
+        description="This payout record will be permanently removed."
+        details={[
+          { label: "Collector", value: payoutDelete.target?.Name },
+          { label: "Code", value: payoutDelete.target?.Agent_Code },
+          { label: "Payout For", value: payoutDelete.target?.Payout_Desc },
+          { label: "Amount", value: payoutDelete.target?.Tot_Comm },
+        ]}
       />
     </>
   );

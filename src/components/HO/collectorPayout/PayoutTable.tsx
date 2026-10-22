@@ -6,6 +6,7 @@
 
 import { ArrowUpDown, Eye, Send, Loader2, Wallet, SearchX } from "lucide-react";
 import { useState } from "react";
+import DeleteActionButton from "@/src/common/DeleteActionButton";
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 interface PayoutTableProps {
@@ -17,6 +18,7 @@ interface PayoutTableProps {
   onSort: (key: string) => void;
   onViewVoucher: (row: any) => void | Promise<void>;
   onPostVoucher: (row: any) => void;
+  onDelete: (row: any) => void;
   search: string;
 }
 
@@ -130,6 +132,7 @@ const PayoutTable = ({
   onSort,
   onViewVoucher,
   onPostVoucher,
+  onDelete,
   search,
 }: PayoutTableProps) => {
   const [loadingViewId, setLoadingViewId] = useState<string | number | null>(null);
@@ -255,6 +258,10 @@ const PayoutTable = ({
                       onClick={() => handleViewClick(row, i)}
                     />
                     <PostVoucherBtn onClick={() => onPostVoucher(row)} />
+                    <DeleteActionButton
+                      disabled={row.Pay_Id == null}
+                      onClick={() => onDelete(row)}
+                    />
                   </div>
                 </td>
               </tr>
@@ -344,6 +351,11 @@ const PayoutTable = ({
                 <Send className="h-3 w-3" />
                 Post Voucher
               </button>
+              <DeleteActionButton
+                showLabel
+                disabled={row.Pay_Id == null}
+                onClick={() => onDelete(row)}
+              />
             </div>
           </div>
         ))}

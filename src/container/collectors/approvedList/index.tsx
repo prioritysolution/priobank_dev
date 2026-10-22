@@ -17,7 +17,12 @@ const ApprovedListContainer = () => {
     genCollectReceiptApiCall,
     previewReceiptOpen,
     setPreviewReceiptOpen,
+    receiptChooserOpen,
+    setReceiptChooserOpen,
+    receiptChoices,
+    handleReceiptChoice,
     updateCollectorProfileApiCall,
+    deleteCollectorApiCall,
     loading,
     getRankApiCALL,
   } = useApprovedListHooks();
@@ -54,7 +59,6 @@ const ApprovedListContainer = () => {
   }, [orgBranchId]);
 
   const handleCollectReceipt = (row: any) => {
-    console.log("Collect receipt for member:", row);
     genCollectReceiptApiCall(row.Assoc_Id);
   };
 
@@ -65,7 +69,12 @@ const ApprovedListContainer = () => {
       genCollectReceiptApiCall={handleCollectReceipt}
       previewReceiptOpen={previewReceiptOpen}
       setPreviewReceiptOpen={setPreviewReceiptOpen}
+      receiptChooserOpen={receiptChooserOpen}
+      setReceiptChooserOpen={setReceiptChooserOpen}
+      receiptChoices={receiptChoices}
+      onReceiptChoice={handleReceiptChoice}
       handleUpdateCollectorProfileApiCall={updateCollectorProfileApiCall}
+      deleteCollectorApiCall={deleteCollectorApiCall}
       loading={loading}
     />
   );

@@ -22,12 +22,15 @@ import PendingForm from "./pendingForm";
 import PoliciesTable from "./PoliciesTable";
 import { Loader2 } from "lucide-react";
 import { PageHeader } from "@/src/components/shared";
+import ConfirmDeleteDialog from "@/src/common/ConfirmDeleteDialog";
+import { useDeleteConfirm } from "@/src/hooks/use-delete-confirm";
 
 const PendingListComponent = ({
   form,
   onSubmit,
   onApproveReject,
   onUpdate,
+  deletePolicyApiCall,
   loading,
   loadingUpdate,
   orgBranchId,
@@ -40,6 +43,7 @@ const PendingListComponent = ({
     remarks?: string;
   }) => void;
   onUpdate: (data: any) => void;
+  deletePolicyApiCall: (row: any) => Promise<boolean>;
   loading: boolean;
   loadingUpdate: boolean;
   orgBranchId: number | null;
@@ -49,6 +53,7 @@ const PendingListComponent = ({
   const [sortKey, setSortKey] = useState("Created_Date");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const lastFetchedPageRef = useRef(page);
+  const policyDelete = useDeleteConfirm<any>(deletePolicyApiCall);
 
   const raw: any[] = useSelector(
     (state: any) => state?.pendingListSlice?.pendingListData || [],
@@ -217,6 +222,7 @@ const PendingListComponent = ({
                     search={search}
                     onApproveReject={onApproveReject}
                     onUpdate={onUpdate}
+                    onDelete={policyDelete.requestDelete}
                     loading={loading}
                     loadingUpdate={loadingUpdate}
                   />
@@ -283,6 +289,21 @@ const PendingListComponent = ({
           </ScrollArea>
         </div>
       </div>
+
+      <ConfirmDeleteDialog
+        open={policyDelete.open}
+        onOpenChange={policyDelete.onOpenChange}
+        onConfirm={policyDelete.confirmDelete}
+        loading={policyDelete.deleting}
+        title="Delete pending policy?"
+        description="This pending policy will be permanently removed."
+        details={[
+          { label: "Policy No", value: policyDelete.target?.Policy_No },
+          { label: "Member", value: policyDelete.target?.Name },
+          { label: "Plan", value: policyDelete.target?.Plan_Name },
+          { label: "Branch", value: policyDelete.target?.Branch_Name },
+        ]}
+      />
     </>
   );
 };

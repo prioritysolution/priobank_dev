@@ -4,7 +4,8 @@
 //   • Mobile:  card list        (below md)
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { ArrowUpDown, Pencil, Trash2, User, SearchX } from "lucide-react";
+import { ArrowUpDown, Pencil, User, SearchX } from "lucide-react";
+import DeleteActionButton from "@/src/common/DeleteActionButton";
 
 // ── Employee Data Type ─────────────────────────────────────────────────────────────
 export interface EmployeeRow {
@@ -144,22 +145,6 @@ const UpdateBtn = ({ onClick }: { onClick: () => void }) => (
   >
     <Pencil className="h-3 w-3" />
     <span className="md:hidden">Edit</span>
-  </button>
-);
-
-const DeleteBtn = ({ onClick }: { onClick: () => void }) => (
-  <button
-    onClick={onClick}
-    className="
-      inline-flex items-center justify-center gap-1.5
-      px-3 py-1.5 rounded-lg border text-[11.5px] font-semibold cursor-pointer whitespace-nowrap
-      bg-red-50 text-red-600 border-red-200
-      hover:bg-red-100 hover:shadow-sm hover:-translate-y-px
-      active:translate-y-0 transition-all duration-100
-    "
-  >
-    <Trash2 className="h-3 w-3" />
-    <span className="md:hidden">Delete</span>
   </button>
 );
 
@@ -320,7 +305,9 @@ const EmployeeTable = ({
                 <td className="py-3.5 px-3 pr-6">
                   <div className="flex items-center gap-2">
                     <UpdateBtn onClick={() => onUpdate(row)} />
-                    {onDelete && <DeleteBtn onClick={() => onDelete(row)} />}
+                    {onDelete && (
+                      <DeleteActionButton onClick={() => onDelete(row)} />
+                    )}
                   </div>
                 </td>
               </tr>
@@ -408,7 +395,10 @@ const EmployeeTable = ({
               </div>
               {onDelete && (
                 <div className="flex-1">
-                  <DeleteBtn onClick={() => onDelete(row)} />
+                  <DeleteActionButton
+                    showLabel
+                    onClick={() => onDelete(row)}
+                  />
                 </div>
               )}
             </div>

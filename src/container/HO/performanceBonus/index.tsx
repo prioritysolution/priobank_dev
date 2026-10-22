@@ -4,8 +4,14 @@ import PerformanceBonusComponent from "@/src/components/HO/performanceBonus";
 import { usePerformanceBonusHook } from "./Hooks";
 
 const PerformanceBonusContainer = () => {
-  const { form, page, handlePageChange, handleAddBonus, handleUpdateBonus } =
-    usePerformanceBonusHook();
+  const {
+    form,
+    page,
+    handlePageChange,
+    handleAddBonus,
+    handleUpdateBonus,
+    deleteBonusApiCall,
+  } = usePerformanceBonusHook();
 
   return (
     <PerformanceBonusComponent
@@ -14,6 +20,7 @@ const PerformanceBonusContainer = () => {
       onPageChange={handlePageChange}
       onSubmitAdd={handleAddBonus}
       onSubmitUpdate={handleUpdateBonus}
+      deleteBonusApiCall={deleteBonusApiCall}
     />
   );
 };

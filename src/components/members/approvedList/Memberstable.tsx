@@ -12,6 +12,7 @@ import {
 } from "@/src/container/members/approvedList/approvedListTypes";
 import { ArrowUpDown, Pencil, Printer, UserPlus, Inbox, SearchX } from "lucide-react";
 import getCookieData from "@/src/utils/getCookieData";
+import DeleteActionButton from "@/src/common/DeleteActionButton";
 // import { MemberRow, fmt, initials, avatarBg } from "./memberTypes";
 
 // ── Props ─────────────────────────────────────────────────────────────────────
@@ -27,6 +28,7 @@ interface MembersTableProps {
   search: string;
   onCollectReceipt: (row: MemberRow) => void;
   onMemberToCollector: (row: MemberRow) => void;
+  onDelete: (row: MemberRow) => void;
 }
 
 const MemberAvatar = ({ name }: { name?: string }) => {
@@ -162,6 +164,7 @@ const MembersTable = ({
   search,
   onCollectReceipt,
   onMemberToCollector,
+  onDelete,
 }: MembersTableProps) => {
   const isAdmin = Number(getCookieData<number | string | null>("PrioBankIsAdmin")) === 1;
 
@@ -307,6 +310,7 @@ const MembersTable = ({
                     <MemberToCollectorBtn
                       onClick={() => onMemberToCollector(row)}
                     />
+                    <DeleteActionButton onClick={() => onDelete(row)} />
                   </div>
                 </td>
               </tr>
@@ -409,6 +413,7 @@ const MembersTable = ({
                   onClick={() => onMemberToCollector(row)}
                 />
               </div>
+              <DeleteActionButton showLabel onClick={() => onDelete(row)} />
             </div>
           </div>
         ))}

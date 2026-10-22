@@ -22,6 +22,8 @@ import type {
   LoanSchemeFormValues,
   LoanSchemeRow,
 } from "@/src/container/HO/loanScheme/loanSchemeTypes";
+import ConfirmDeleteDialog from "@/src/common/ConfirmDeleteDialog";
+import { useDeleteConfirm } from "@/src/hooks/use-delete-confirm";
 
 const PAGE_SIZE = 10;
 
@@ -42,7 +44,7 @@ const emptyFormValues: LoanSchemeFormValues = {
   charge_type: "",
   insurance_charge: "",
   insurance_charge_type: "",
-  per_hundred_ewi: "",
+  per_thousand_charge: "",
   is_active: "1",
 };
 
@@ -53,6 +55,7 @@ const LoanSchemeComponent = ({
   form,
   onSubmitAdd,
   onSubmitUpdate,
+  deleteSchemeApiCall,
   isEwiLoanType = false,
 }: {
   form: any;
@@ -62,6 +65,7 @@ const LoanSchemeComponent = ({
     data: LoanSchemeFormValues,
     productId: number,
   ) => Promise<boolean>;
+  deleteSchemeApiCall: (row: LoanSchemeRow) => Promise<boolean>;
 }) => {
   const schemeList = useSelector(
     (state: any) => state.loanSchemeSlice?.schemeList || [],
@@ -84,6 +88,7 @@ const LoanSchemeComponent = ({
   const [page, setPage] = useState(1);
   const [sortKey, setSortKey] = useState("Prod_Name");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+  const schemeDelete = useDeleteConfirm<LoanSchemeRow>(deleteSchemeApiCall);
 
   const isEditMode = !!selectedRow;
 
@@ -118,7 +123,9 @@ const LoanSchemeComponent = ({
         charge_type: toFormString(selectedRow.Charge_Type),
         insurance_charge: toFormString(selectedRow.Insurance_Charge),
         insurance_charge_type: toFormString(selectedRow.Insurance_Charge_Type),
-        per_hundred_ewi: toFormString(selectedRow.Per_Hundred_Ewi),
+        per_thousand_charge: toFormString(
+          selectedRow.Per_Thousand_Charge ?? selectedRow.Per_Hundred_Ewi,
+        ),
         is_active:
           selectedRow.Is_Active === 0 || selectedRow.Is_Active === "0"
             ? "0"
@@ -223,6 +230,7 @@ const LoanSchemeComponent = ({
               sortDir={sortDir}
               onSort={handleSort}
               onEdit={handleEdit}
+              onDelete={schemeDelete.requestDelete}
               loading={loading}
               duraUnitOptions={duraUnitOptions}
               loanTypeOptions={loanTypeOptions}
@@ -399,9 +407,9 @@ const LoanSchemeComponent = ({
                   {isEwiLoanType && (
                     <InputField
                       control={form.control}
-                      name="per_hundred_ewi"
-                      label="Per 100 EWI Amount"
-                      placeholder="Enter per 100 EWI amount"
+                      name="per_thousand_charge"
+                      label="Per 1000 Charge Amount"
+                      placeholder="Enter per 1000 charge amount"
                       type="number"
                       isRequired
                     />
@@ -441,6 +449,21 @@ const LoanSchemeComponent = ({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDeleteDialog
+        open={schemeDelete.open}
+        onOpenChange={schemeDelete.onOpenChange}
+        onConfirm={schemeDelete.confirmDelete}
+        loading={schemeDelete.deleting}
+        title="Delete loan scheme?"
+        description="This loan product scheme will be permanently removed."
+        details={[
+          { label: "Product", value: schemeDelete.target?.Prod_Name },
+          { label: "Short Name", value: schemeDelete.target?.Short_Name },
+          { label: "RoI (%)", value: schemeDelete.target?.RoI },
+          { label: "Max Amount", value: schemeDelete.target?.Max_Sanc_Amt },
+        ]}
+      />
     </div>
   );
 };

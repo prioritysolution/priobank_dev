@@ -29,6 +29,8 @@ import type {
   PerformanceBonusPagination,
   PerformanceBonusRow,
 } from "@/src/container/HO/performanceBonus/performanceBonusTypes";
+import ConfirmDeleteDialog from "@/src/common/ConfirmDeleteDialog";
+import { useDeleteConfirm } from "@/src/hooks/use-delete-confirm";
 
 const emptyFormValues: PerformanceBonusFormValues = {
   rank_id: "",
@@ -58,6 +60,7 @@ const PerformanceBonusComponent = ({
   onPageChange,
   onSubmitAdd,
   onSubmitUpdate,
+  deleteBonusApiCall,
 }: {
   form: any;
   page: number;
@@ -68,6 +71,7 @@ const PerformanceBonusComponent = ({
     id: number,
     isActive?: number,
   ) => Promise<boolean>;
+  deleteBonusApiCall: (row: PerformanceBonusRow) => Promise<boolean>;
 }) => {
   const bonusList = useSelector(
     (state: any) => state.performanceBonusSlice?.bonusList || [],
@@ -91,6 +95,7 @@ const PerformanceBonusComponent = ({
   );
   const [sortKey, setSortKey] = useState("Rank_Name");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+  const bonusDelete = useDeleteConfirm<PerformanceBonusRow>(deleteBonusApiCall);
 
   const isEditMode = !!selectedRow;
 
@@ -243,6 +248,7 @@ const PerformanceBonusComponent = ({
               sortDir={sortDir}
               onSort={handleSort}
               onEdit={handleEdit}
+              onDelete={bonusDelete.requestDelete}
               loading={loading}
             />
 
@@ -391,6 +397,20 @@ const PerformanceBonusComponent = ({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDeleteDialog
+        open={bonusDelete.open}
+        onOpenChange={bonusDelete.onOpenChange}
+        onConfirm={bonusDelete.confirmDelete}
+        loading={bonusDelete.deleting}
+        title="Delete performance bonus?"
+        description="This performance bonus entry will be permanently removed."
+        details={[
+          { label: "Rank", value: bonusDelete.target?.Rank_Name },
+          { label: "Plan", value: bonusDelete.target?.Plan_Name },
+          { label: "Comm Rate", value: bonusDelete.target?.Comm_Rate },
+        ]}
+      />
     </div>
   );
 };

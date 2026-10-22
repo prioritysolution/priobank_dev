@@ -1,4 +1,5 @@
 import { Dispatch, SetStateAction } from "react";
+import { format, isValid, parse } from "date-fns";
 
 export interface membersPendingComponentProps {
   form: any;
@@ -49,6 +50,80 @@ export interface MemberRow {
   ind_Code?: string | null;
   Ind_Name?: string | null;
 }
+
+export interface CollectReceiptDetail {
+  Id?: number;
+  Rec_Type?: number | string;
+  Rec_Type_Name?: string;
+  Date?: string;
+  Name?: string;
+  Rank?: string | null;
+  Br_Add?: string;
+  Mobile?: string | null;
+  Rec_No?: string;
+  Br_Code?: string;
+  Agent_Code?: string | null;
+  Dep_Branch?: string;
+  Member_Code?: string;
+  Particular_Data?: Array<Record<string, unknown>>;
+  Amount?: number | string;
+  Pay_Mode?: string;
+  Remarks?: string;
+  Status?: string;
+  [key: string]: unknown;
+}
+
+export type ReceiptOption = Record<string, unknown>;
+
+export type ReceiptStatus = "Approved" | "Pending" | "";
+
+export interface ReceiptChoice {
+  id: number;
+  label: string;
+  kind: "member" | "collector";
+  recNo: string;
+  date: string;
+  amount: number;
+  status: ReceiptStatus;
+}
+
+export const getReceiptStatus = (
+  src?: Record<string, unknown> | null,
+): ReceiptStatus => {
+  if (!src) return "";
+  const raw =
+    src.status ??
+    src.Status ??
+    src.Approval_Status ??
+    src.approval_status ??
+    src.Rec_Status ??
+    src.is_approved ??
+    src.Is_Approved ??
+    src.approved;
+  if (raw === true || raw === 1) return "Approved";
+  if (raw === false || raw === 0) return "Pending";
+  const s = String(raw ?? "").toLowerCase();
+  if (s.includes("pend")) return "Pending";
+  if (s.includes("approv")) return "Approved";
+  return "";
+};
+
+export const getReceiptAmount = (receipt?: CollectReceiptDetail | null) => {
+  const amount = Number(receipt?.Amount);
+  return Number.isFinite(amount) ? amount : 0;
+};
+
+const RECEIPT_DATE_FORMATS = ["yyyy-MM-dd", "dd-MM-yyyy", "dd/MM/yyyy"];
+
+export const formatReceiptDate = (value?: string | null) => {
+  if (!value) return "";
+  const day = String(value).slice(0, 10);
+  for (const pattern of RECEIPT_DATE_FORMATS) {
+    const parsed = parse(day, pattern, new Date(2000, 0, 1, 12));
+    if (isValid(parsed)) return format(parsed, "dd MMM yyyy");
+  }
+  return String(value);
+};
 
 export const fmt = (v: string) =>
   v

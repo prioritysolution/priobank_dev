@@ -1,5 +1,6 @@
 import { ArrowUpDown, Pencil, Landmark } from "lucide-react";
 import type { DepositeSchemeRow } from "@/src/container/HO/depositeScheme/depositeSchemeTypes";
+import DeleteActionButton from "@/src/common/DeleteActionButton";
 
 interface DepositeSchemeTableProps {
   rows: DepositeSchemeRow[];
@@ -9,6 +10,7 @@ interface DepositeSchemeTableProps {
   sortDir: "asc" | "desc";
   onSort: (key: string) => void;
   onEdit: (row: DepositeSchemeRow) => void;
+  onDelete: (row: DepositeSchemeRow) => void;
   loading?: boolean;
 }
 
@@ -48,6 +50,7 @@ const DepositeSchemeTable = ({
   sortKey,
   onSort,
   onEdit,
+  onDelete,
   loading = false,
 }: DepositeSchemeTableProps) => {
   if (loading) {
@@ -164,14 +167,17 @@ const DepositeSchemeTable = ({
                       </span>
                     </td>
                     <td className="px-3 py-3.5 pr-5 text-center">
-                      <button
-                        type="button"
-                        onClick={() => onEdit(row)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-[11.5px] font-semibold text-blue-700 transition-all hover:bg-blue-100"
-                      >
-                        <Pencil className="h-3 w-3" />
-                        Edit
-                      </button>
+                      <div className="flex items-center justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onEdit(row)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-[11.5px] font-semibold text-blue-700 transition-all hover:bg-blue-100"
+                        >
+                          <Pencil className="h-3 w-3" />
+                          Edit
+                        </button>
+                        <DeleteActionButton onClick={() => onDelete(row)} />
+                      </div>
                     </td>
                   </tr>
                 );
@@ -199,13 +205,16 @@ const DepositeSchemeTable = ({
                     #{((page - 1) * pageSize + index + 1).toString().padStart(2, "0")}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onEdit(row)}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700"
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                </button>
+                <div className="flex shrink-0 items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onEdit(row)}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                  <DeleteActionButton showLabel onClick={() => onDelete(row)} />
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div className="rounded-lg bg-slate-50 px-3 py-2">

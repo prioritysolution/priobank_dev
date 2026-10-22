@@ -15,7 +15,9 @@ import {
 import toast from "react-hot-toast";
 
 import {
+  CollectReceiptDetail,
   MemberRow,
+  ReceiptChoice,
 } from "@/src/container/collectors/approvedList/approvedListTypes";
 import ApprovedForm from "./approvedForm";
 // import MemberUpdateDialog from "../pending/MemberUpdateDialog";
@@ -24,6 +26,9 @@ import { ScrollArea } from "@/src/components/ui/scroll-area";
 import { PageHeader } from "@/src/components/shared";
 import MemberUpdateDialog from "./MemberUpdateDialog";
 import PreviewReport from "./PreviewReport";
+import ReceiptChooserDialog from "./ReceiptChooserDialog";
+import ConfirmDeleteDialog from "@/src/common/ConfirmDeleteDialog";
+import { useDeleteConfirm } from "@/src/hooks/use-delete-confirm";
 
 const ApprovedListComponent = ({
   form,
@@ -31,7 +36,12 @@ const ApprovedListComponent = ({
   genCollectReceiptApiCall,
   previewReceiptOpen,
   setPreviewReceiptOpen,
+  receiptChooserOpen,
+  setReceiptChooserOpen,
+  receiptChoices,
+  onReceiptChoice,
   handleUpdateCollectorProfileApiCall,
+  deleteCollectorApiCall,
   loading,
 }: {
   form: any;
@@ -39,7 +49,12 @@ const ApprovedListComponent = ({
   genCollectReceiptApiCall: any;
   previewReceiptOpen: boolean;
   setPreviewReceiptOpen: (open: boolean) => void;
+  receiptChooserOpen: boolean;
+  setReceiptChooserOpen: (open: boolean) => void;
+  receiptChoices: ReceiptChoice[];
+  onReceiptChoice: (recIds: number[]) => void;
   handleUpdateCollectorProfileApiCall: (data: any) => Promise<void>;
+  deleteCollectorApiCall: (row: MemberRow) => Promise<boolean>;
   loading: boolean;
 }) => {
   const [selectedMember, setSelectedMember] = useState<MemberRow | null>(null);
@@ -48,6 +63,7 @@ const ApprovedListComponent = ({
   const [page, setPage] = useState(1);
   const [sortKey, setSortKey] = useState("Adm_Date");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const collectorDelete = useDeleteConfirm<MemberRow>(deleteCollectorApiCall);
 
   const raw: MemberRow[] = useSelector(
     (state: any) =>
@@ -59,7 +75,7 @@ const ApprovedListComponent = ({
       state?.CollectorApprovedSlice?.MembersApprovedListPagination,
   );
 
-  const GenCollectReceiptData = useSelector(
+  const GenCollectReceiptData: CollectReceiptDetail[] = useSelector(
     (state: any) => state?.CollectorApprovedSlice?.GenCollectReceiptData || [],
   );
 
@@ -251,6 +267,7 @@ const ApprovedListComponent = ({
                   onUpdate={handleOpenUpdate}
                   // onApprove={() => {}}
                   onCollectReceipt={genCollectReceiptApiCall}
+                  onDelete={collectorDelete.requestDelete}
                   search={search}
                 />
 
@@ -321,11 +338,33 @@ const ApprovedListComponent = ({
         member={selectedMember}
         onUpdate={handleUpdate}
       />
+      <ConfirmDeleteDialog
+        open={collectorDelete.open}
+        onOpenChange={collectorDelete.onOpenChange}
+        onConfirm={collectorDelete.confirmDelete}
+        loading={collectorDelete.deleting}
+        title="Delete approved collector?"
+        description="This collector will be permanently removed."
+        details={[
+          { label: "Agent Code", value: collectorDelete.target?.Agent_Code },
+          { label: "Name", value: collectorDelete.target?.Name },
+          { label: "Mobile", value: collectorDelete.target?.Mobile },
+          { label: "Branch", value: collectorDelete.target?.Org_Br_Name },
+        ]}
+      />
+      {receiptChooserOpen && (
+        <ReceiptChooserDialog
+          open={receiptChooserOpen}
+          onOpenChange={setReceiptChooserOpen}
+          options={receiptChoices}
+          onPrint={onReceiptChoice}
+        />
+      )}
       {previewReceiptOpen && (
         <PreviewReport
           openDialog={previewReceiptOpen}
           setOpenDialog={setPreviewReceiptOpen}
-          data={GenCollectReceiptData}
+          receipts={GenCollectReceiptData}
         />
       )}
     </>

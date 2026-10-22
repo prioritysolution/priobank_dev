@@ -14,6 +14,7 @@ const CollectionRejectionListContainer = () => {
     onSubmit,
     loading,
     getApprvReceiptApiCall,
+    deleteCollectionApiCall,
     previewReceiptOpen,
     setPreviewReceiptOpen,
   } = useCollectionrejectionList();
@@ -40,6 +41,7 @@ const CollectionRejectionListContainer = () => {
       onSubmit={onSubmit}
       loading={loading}
       getApprvReceiptApiCall={getApprvReceiptApiCall}
+      deleteCollectionApiCall={deleteCollectionApiCall}
       previewReceiptOpen={previewReceiptOpen}
       setPreviewReceiptOpen={setPreviewReceiptOpen}
     />

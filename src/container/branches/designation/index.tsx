@@ -10,6 +10,7 @@ const DesignationContainer = () => {
     getDegListApiCall,
     handeladdNewDegApiCall,
     handelupdateDegApiCall,
+    deleteDegApiCall,
   } = useDesignation();
 
   useEffect(() => {
@@ -21,6 +22,7 @@ const DesignationContainer = () => {
       form={form}
       handeladdNewDegApiCall={handeladdNewDegApiCall}
       handelupdateDegApiCall={handelupdateDegApiCall}
+      deleteDegApiCall={deleteDegApiCall}
     />
   );
 };

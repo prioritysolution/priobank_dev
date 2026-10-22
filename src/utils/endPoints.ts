@@ -59,6 +59,8 @@ export const endPoints = {
   },
   addBusinessRatio: `${createApi}Org/MasterSetup/AddBusinessRatio`,
   updateBusinessRatio: `${createApi}Org/MasterSetup/UpdateBusinessRatio`,
+  deleteBusinessRatio: (ratio_id: string | number) =>
+    `${createApi}Org/MasterSetup/DeleteBusinessRatio?ratio_id=${encodeURIComponent(String(ratio_id))}`,
   getPerformanceBonus: (params?: {
     id?: string | number;
     rank_id?: string | number;
@@ -112,6 +114,8 @@ export const endPoints = {
   },
   addPerformanceBonus: `${createApi}Org/MasterSetup/AddPerformanceBonus`,
   updatePerformanceBonus: `${createApi}Org/MasterSetup/UpdatePerformanceBonus`,
+  deletePerformanceBonus: (id: string | number) =>
+    `${createApi}Org/MasterSetup/DeletePerformanceBonus?id=${encodeURIComponent(String(id))}`,
   addCollector: `${createApi}Org/MemberShip/AddCollector`,
   memberToCollector: `${createApi}Org/MemberShip/MemberToCollector`,
 
@@ -127,6 +131,9 @@ export const endPoints = {
   updateMemberProfile: `${createApi}Org/MemberShip/UpdateMemberProfile`,
 
   approveReject: `${createApi}Org/MemberShip/ApproveReject`,
+  // members/pending + members/approvedList
+  deleteMember: (mem_id: string | number) =>
+    `${createApi}Org/MemberShip/DeleteMember?mem_id=${encodeURIComponent(String(mem_id))}`,
 
   // Policy specific endpoints
   approveRejectPolicy: (
@@ -138,6 +145,9 @@ export const endPoints = {
   },
 
   updatePolicy: `${createApi}Org/ProcessDeposit/UpdatePolicy`,
+  // policies/pendingList + policies/approvedList
+  deletePolicy: (pol_id: string | number) =>
+    `${createApi}Org/ProcessDeposit/DeletePolicy?pol_id=${encodeURIComponent(String(pol_id))}`,
   getMemberRefInfo: (memno: string, branchid: string) =>
     `${createApi}Org/MemberShip/GetMemberRefInfo?mem_no=${memno}&branch_id=${branchid}`,
   changeReferance: `${createApi}Org/MemberShip/ChangeReferance`,
@@ -222,6 +232,9 @@ export const endPoints = {
   ) =>
     `${createApi}Org/MemberShip/GetPendingCollectorList?page_no=${pageno}&branch_id=${branchid}&search=${search}&from_date=${fromdate}&to_date=${todate}`,
   updateCollectorProfile: `${createApi}Org/MemberShip/UpdateCollector`,
+  // collectors/pending + collectors/approvedList
+  deleteCollector: (coll_id: string | number) =>
+    `${createApi}Org/MemberShip/DeleteCollector?coll_id=${encodeURIComponent(String(coll_id))}`,
   getCollectorData: (collno: string, branchid: string) =>
     `${createApi}Org/MemberShip/GetCollectorData?coll_no=${collno}&branch_id=${branchid}`,
   changeCollRank: `${createApi}Org/MemberShip/ChangeCollRank`,
@@ -323,17 +336,23 @@ export const endPoints = {
     `${createApi}Org/MasterSetup/GetBranchList?branch_id=${branchid}`,
   addBranch: `${createApi}Org/MasterSetup/AddBranch`,
   updateBranch: `${createApi}Org/MasterSetup/UpdateBranch`,
+  deleteBranch: (branch_id: string | number) =>
+    `${createApi}Org/MasterSetup/DeleteBranch?branch_id=${encodeURIComponent(String(branch_id))}`,
 
   // Designation
   getDegList: `${createApi}Org/MasterSetup/GetDegList`,
   addNewDeg: `${createApi}Org/MasterSetup/AddNewDeg`,
   updateDeg: `${createApi}Org/MasterSetup/UpdateDeg`,
+  deleteDeg: (deg_id: string | number) =>
+    `${createApi}Org/MasterSetup/DeleteDeg?deg_id=${encodeURIComponent(String(deg_id))}`,
 
   // Employee
   employeeList: (branchid: string) =>
     `${createApi}Org/MasterSetup/EmployeeList?branch_id=${branchid}`,
   addEmployee: `${createApi}Org/MasterSetup/AddEmployee`,
   updateEmployee: `${createApi}Org/MasterSetup/UpdateEmployee`,
+  deleteEmployee: (emp_id: string | number) =>
+    `${createApi}Org/MasterSetup/DeleteEmployee?emp_id=${encodeURIComponent(String(emp_id))}`,
   // TODO: collection
   // pendingList
   getPayType: `${createApi}Org/Approvel/GetPayType`,
@@ -367,6 +386,14 @@ export const endPoints = {
     page_no: string,
   ) =>
     `${createApi}Org/Approvel/GetRejectList?branch_id=${branch_id}&type=${type}&from_date=${from_date}&to_date=${to_date}&page_no=${page_no}`,
+
+  // collectionApproval pending / approved / rejection lists
+  deleteCollection: (type: string, type_id: string, rec_id: string) =>
+    `${createApi}Org/Approvel/DeleteCollection?${new URLSearchParams({
+      type: String(type),
+      type_id: String(type_id),
+      rec_id: String(rec_id),
+    }).toString()}`,
 
   // Add Installment
   getInstallmentData: (pol_no: string) =>
@@ -473,6 +500,8 @@ export const endPoints = {
   getUserGroup: () => `${createApi}Org/MasterSetup/GetUserGroup`,
   addUser: `${createApi}Org/MasterSetup/AddUser`,
   updateUser: `${createApi}Org/MasterSetup/UpdateUser`,
+  deleteUser: (user_id: string | number) =>
+    `${createApi}Org/MasterSetup/DeleteUser?user_id=${encodeURIComponent(String(user_id))}`,
 
   // HO/loginSettings — security policy (login attempts + password rules)
   getSecurityPolicy: `${createApi}Org/MasterSetup/GetSecurityPolicy`,
@@ -547,13 +576,33 @@ export const endPoints = {
 
   postAgentPayout: `${createApi}Org/MemberShip/PostAgentPayout`,
 
+  // /collectors/eligiblePayoutList
+  getEligiblePayoutList: (
+    branch_id: string,
+    for_month: string,
+    for_year: string,
+    search: string,
+  ) => {
+    const params = new URLSearchParams({ branch_id, for_month, for_year });
+    if (search?.trim()) params.append("search", search.trim());
+    return `${createApi}Org/MemberShip/GetEligiblePayoutList?${params.toString()}`;
+  },
+  generateAchievementCommission: `${createApi}Org/MemberShip/GenerateAchievementCommission`,
+  deleteAgentPayout: (pay_id: string | number) =>
+    `${createApi}Org/MemberShip/DeleteAgentPayout?pay_id=${encodeURIComponent(String(pay_id))}`,
+
   // Deposit Services — Open Savings A/c
   getProdDeposit: `${createApi}Org/ProcessDeposit/GetProdDeposit`,
   addProdDeposit: `${createApi}Org/ProcessDeposit/AddProdDeposit`,
   updateProdDeposit: `${createApi}Org/ProcessDeposit/UpdateProdDeposit`,
+  deleteProdDeposit: (product_id: string | number) =>
+    `${createApi}Org/ProcessDeposit/DeleteProdDeposit?product_id=${encodeURIComponent(String(product_id))}`,
   getOperationMode: `${createApi}Org/ProcessDeposit/GetOperationMode`,
   getSavingsTransMode: `${createApi}Org/ProcessDeposit/GetSavingsTransMode`,
   openSavingsAccount: `${createApi}Org/ProcessDeposit/OpenSavingsAccount`,
+  // depositServices/savingsAcList
+  deleteSavingsAccount: (account_id: string | number) =>
+    `${createApi}Org/ProcessDeposit/DeleteSavingsAccount?account_id=${encodeURIComponent(String(account_id))}`,
 
   // Deposit Services — Account Lookup (shared)
   getAccountLookup: (params?: { search?: string; account_no?: string }) => {
@@ -599,6 +648,8 @@ export const endPoints = {
   getProdLoan: `${createApi}Org/ProcessLoan/GetProdLoan`,
   addProdLoan: `${createApi}Org/ProcessLoan/AddProdLoan`,
   updateProdLoan: `${createApi}Org/ProcessLoan/UpdateProdLoan`,
+  deleteProdLoan: (product_id: string | number) =>
+    `${createApi}Org/ProcessLoan/DeleteProdLoan?product_id=${encodeURIComponent(String(product_id))}`,
   getLoanType: `${createApi}Org/ProcessLoan/GetLoanType`,
   getLoanPurpose: `${createApi}Org/ProcessLoan/GetLoanPurpose`,
   getRepayMode: `${createApi}Org/ProcessLoan/GetRepayMode`,
@@ -614,6 +665,8 @@ export const endPoints = {
       ? `${createApi}Org/ProcessLoan/GetLoanGroup?group_id=${encodeURIComponent(String(group_id))}`
       : `${createApi}Org/ProcessLoan/GetLoanGroup`,
   formLoanGroup: `${createApi}Org/ProcessLoan/FormLoanGroup`,
+  deleteLoanGroup: (group_id: string | number) =>
+    `${createApi}Org/ProcessLoan/DeleteLoanGroup?group_id=${encodeURIComponent(String(group_id))}`,
 
   // 3. Loan Disbursement
   getDisbursePaymentMode: `${createApi}Org/ProcessLoan/GetDisbursePaymentMode`,
@@ -673,6 +726,12 @@ export const endPoints = {
     branch_id: string,
   ) =>
     `${createApi}Org/ProcessLoan/GetLoanReport?opt_code=${opt_code}&product_id=${product_id}&from_date=${from_date}&to_date=${to_date}&branch_id=${branch_id}`,
+
+  // Support tickets (proxied by src/app/api/support/tickets to the ticket service)
+  getSupportTickets: (query: string) => `/api/support/tickets?${query}`,
+  addSupportTicket: `/api/support/tickets`,
+  getSupportTicketDetail: (ticketNo: string, phone: string) =>
+    `/api/support/tickets/${encodeURIComponent(ticketNo)}?phone=${encodeURIComponent(phone)}`,
 };
 
 

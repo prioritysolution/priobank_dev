@@ -51,7 +51,7 @@ const FALLBACK_CHARGE_TYPES = [
 const calcCharge = (base: number, value: number, type: number) =>
   type === CHARGE_TYPE.PERCENTAGE ? +((base * value) / 100).toFixed(2) : +value;
 
-const toNumber = (value: unknown) => {
+export const toNumber = (value: unknown) => {
   const num = Number(value);
   return Number.isFinite(num) ? num : 0;
 };
@@ -63,6 +63,27 @@ const toChargeType = (value: unknown) =>
 
 const capChargeValue = (value: number, type: number) =>
   type === CHARGE_TYPE.PERCENTAGE ? Math.min(value, MAX_PERCENTAGE) : value;
+
+/** Product charge values stored on the application, capped like prefillCharges. */
+export const chargeValuesFromDetails = (details: any) => {
+  const type = toChargeType(details?.Charge_Type);
+  const insuranceType = toChargeType(details?.Insurance_Charge_Type);
+  return {
+    charge_type: type,
+    charges_amount: capChargeValue(toNumber(details?.Charges_Amount), type),
+    insurance_charge_type: insuranceType,
+    insurance_charge: capChargeValue(
+      toNumber(details?.Insurance_Charge),
+      insuranceType,
+    ),
+  };
+};
+
+export const getRemainingAmount = (details: any) => {
+  const sancAmount = Number(details?.Sanc_Amount ?? 0);
+  const alreadyDisbursed = Number(details?.Disb_Amount ?? 0);
+  return Number(details?.Remain_Amount ?? sancAmount - alreadyDisbursed);
+};
 
 const normalizeChargeTypes = (rows: any): any[] =>
   (Array.isArray(rows) ? rows : [])
@@ -83,7 +104,7 @@ const getOptionLabel = (option: any) =>
     .toLowerCase();
 
 // The loan account stores the repayment/disbursement mode chosen at application time.
-const findAccountPaymentMode = (details: any, modes: any[]) => {
+export const findAccountPaymentMode = (details: any, modes: any[]) => {
   if (!details || !Array.isArray(modes) || modes.length === 0) return null;
 
   const code = details.Repay_Mode ?? details.Payment_Mode ?? details.Disb_Mode;
@@ -145,7 +166,7 @@ const chargeValueSchema = (typeField: string, label: string) =>
       return true;
     });
 
-const computeCharges = (base: number, values: any) => {
+export const computeCharges = (base: number, values: any) => {
   const chargeType = toChargeType(values.charge_type);
   const chargeValue = toNumber(values.charges_amount);
   const insuranceType = toChargeType(values.insurance_charge_type);
@@ -165,6 +186,8 @@ const computeCharges = (base: number, values: any) => {
     netPayable: +(base - loanCharge - insuranceCharge).toFixed(2),
   };
 };
+
+export type DisburseMode = "single" | "bulk";
 
 const normalizeGroupMembers = (members: any[]): GroupMemberRow[] =>
   (Array.isArray(members) ? members : []).map((member) => ({
@@ -196,6 +219,7 @@ export const useDisbursementHook = () => {
   const [successMessage, setSuccessMessage] = useState("");
   const [groupMembers, setGroupMembers] = useState<GroupMemberRow[]>([]);
   const [paymentModeLocked, setPaymentModeLocked] = useState(false);
+  const [disburseMode, setDisburseMode] = useState<DisburseMode>("single");
 
   const applicationDetails = useSelector(
     (state: any) => state.loanDisbursementSlice?.applicationDetails || null,
@@ -383,6 +407,7 @@ export const useDisbursementHook = () => {
     form.setValue("ref_ac_no", "");
     form.setValue("remarks", "");
     resetCharges();
+    setDisburseMode("single");
 
     if (applicationFor === APPLICATION_FOR.GROUP) {
       form.setValue("search_appl_no", "");
@@ -572,9 +597,44 @@ export const useDisbursementHook = () => {
     }
   };
 
+  const handleDisburseModeChange = (mode: DisburseMode) => {
+    if (mode === disburseMode) return;
+    setDisburseMode(mode);
+    dispatch(clearDisbursementData());
+    form.setValue("disb_amount", "");
+    resetCharges();
+  };
+
+  /** Re-fetch group members without toasts, e.g. after a bulk run. */
+  const reloadGroupMembers = async () => {
+    const groupId = String(form.getValues("group_id") || "").trim();
+    if (!groupId) return;
+    try {
+      const res = await getLoanGroupApi(groupId);
+      const details = res?.data?.details;
+      const list = Array.isArray(details)
+        ? details
+        : details && typeof details === "object"
+          ? [details]
+          : [];
+      const group =
+        list.find((g: any) => String(g.Group_Id) === groupId) || list[0];
+      if (res?.status === 200 && group) {
+        setGroupMembers(
+          normalizeGroupMembers(
+            Array.isArray(group.Members) ? group.Members : [],
+          ),
+        );
+      }
+    } catch (error) {
+      console.error("Failed to reload group members", error);
+    }
+  };
+
   const resetForm = () => {
     form.reset(defaultValues);
     setGroupMembers([]);
+    setDisburseMode("single");
     dispatch(clearDisbursementData());
   };
 
@@ -687,5 +747,10 @@ export const useDisbursementHook = () => {
     openSuccessMessage,
     setOpenSuccessMessage,
     successMessage,
+    setSuccessMessage,
+    orgBranchId,
+    disburseMode,
+    handleDisburseModeChange,
+    reloadGroupMembers,
   };
 };

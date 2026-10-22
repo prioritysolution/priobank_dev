@@ -17,7 +17,20 @@ import { useCallback, useEffect, useState } from "react";
 import getCookieData from "@/src/utils/getCookieData";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
-import { genCollectReceiptApi, getApprvMemListApi } from "./approvedListApi";
+import {
+  deleteCollectorApi,
+  genCollectReceiptApi,
+  getApprvMemListApi,
+} from "./approvedListApi";
+import {
+  CollectReceiptDetail,
+  formatReceiptDate,
+  getReceiptStatus,
+  MemberRow,
+  ReceiptChoice,
+  ReceiptOption,
+} from "./approvedListTypes";
+import { getApiErrorMessage } from "@/src/utils/getApiErrorMessage";
 import {
   setGenCollectReceiptData,
   setMembersApprovedListData,
@@ -34,6 +47,11 @@ export const useApprovedListHooks = () => {
   // const [showSuccessMessage, setShowSuccessMessage] = useState("");
   // const [openSuccessMessage, setOpenSuccessMessage] = useState(false);
   const [previewReceiptOpen, setPreviewReceiptOpen] = useState(false);
+  const [receiptChooserOpen, setReceiptChooserOpen] = useState(false);
+  const [receiptChoices, setReceiptChoices] = useState<ReceiptChoice[]>([]);
+  const [receiptChoiceDetails, setReceiptChoiceDetails] = useState<
+    CollectReceiptDetail[]
+  >([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -118,16 +136,79 @@ export const useApprovedListHooks = () => {
     [getMembersApprovedListApiCall],
   );
 
+  const openReceiptPreview = (receipts: CollectReceiptDetail[]) => {
+    dispatch(setGenCollectReceiptData(receipts));
+    setPreviewReceiptOpen(true);
+  };
+
+  const toReceiptChoice = (
+    option: ReceiptOption,
+    details: CollectReceiptDetail[],
+  ): ReceiptChoice => {
+    const id = Number(option?.rec_id ?? option?.Rec_Id ?? option?.Id ?? option?.id);
+    const detail = details.find((d) => Number(d.Id) === id);
+    const label = String(
+      option?.label ?? option?.Label ?? detail?.Rec_Type_Name ?? "Receipt",
+    );
+    const amount = Number(option?.amount ?? option?.Amount ?? detail?.Amount);
+    return {
+      id,
+      label,
+      kind: /collector/i.test(label) ? "collector" : "member",
+      recNo: String(option?.rec_no ?? option?.Rec_No ?? detail?.Rec_No ?? ""),
+      date: formatReceiptDate(
+        String(option?.date ?? option?.Date ?? detail?.Date ?? ""),
+      ),
+      amount: Number.isFinite(amount) ? amount : 0,
+      status: getReceiptStatus(option) || getReceiptStatus(detail),
+    };
+  };
+
   const genCollectReceiptApiCall = async (memid: string) => {
     try {
       const res = await genCollectReceiptApi(memid);
-      if (res?.status === 200) {
-        dispatch(setGenCollectReceiptData(res?.data.details[0]));
-        setPreviewReceiptOpen(true);
+      if (res?.status !== 200) return;
+
+      const body: {
+        details?: CollectReceiptDetail[];
+        Data?: CollectReceiptDetail[];
+        choose_required?: boolean;
+        options?: ReceiptOption[];
+      } = res?.data ?? {};
+      const details = body.details ?? body.Data ?? [];
+      if (!details.length) {
+        dispatch(setGenCollectReceiptData([]));
+        toast.error("No receipt found for this collector");
+        return;
       }
+
+      if (!body.choose_required) {
+        openReceiptPreview([details[0]]);
+        return;
+      }
+
+      const rawOptions = body.options?.length
+        ? body.options
+        : details.map((d) => ({ rec_id: d.Id }));
+      setReceiptChoices(rawOptions.map((o) => toReceiptChoice(o, details)));
+      setReceiptChoiceDetails(details);
+      setReceiptChooserOpen(true);
     } catch (error) {
       dispatch(setGenCollectReceiptData([]));
+      toast.error(getApiErrorMessage(error, "Failed to load receipt"));
     }
+  };
+
+  const handleReceiptChoice = (recIds: number[]) => {
+    const receipts = recIds
+      .map((id) => receiptChoiceDetails.find((d) => Number(d.Id) === id))
+      .filter((d): d is CollectReceiptDetail => Boolean(d));
+    setReceiptChooserOpen(false);
+    if (!receipts.length) {
+      toast.error("Selected receipt not found");
+      return;
+    }
+    openReceiptPreview(receipts);
   };
 
   const updateCollectorProfileApiCall = async (data: any) => {
@@ -200,6 +281,21 @@ export const useApprovedListHooks = () => {
     }
   };
 
+  const deleteCollectorApiCall = async (row: MemberRow): Promise<boolean> => {
+    try {
+      const res = await deleteCollectorApi(row.Assoc_Id);
+      if (res?.status === 200) {
+        toast.success(res?.data?.message || "Collector deleted successfully");
+        onSubmit(form.getValues());
+        return true;
+      }
+      return false;
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to delete collector"));
+      return false;
+    }
+  };
+
   return {
     form,
     onSubmit,
@@ -208,7 +304,12 @@ export const useApprovedListHooks = () => {
     genCollectReceiptApiCall,
     previewReceiptOpen,
     setPreviewReceiptOpen,
+    receiptChooserOpen,
+    setReceiptChooserOpen,
+    receiptChoices,
+    handleReceiptChoice,
     updateCollectorProfileApiCall,
+    deleteCollectorApiCall,
     loading,
     getRankApiCALL,
   };

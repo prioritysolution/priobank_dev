@@ -4,14 +4,16 @@ import { useForm, useWatch } from "react-hook-form";
 import * as yup from "yup";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useDispatch, useSelector } from "react-redux";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { format } from "date-fns";
 import getCookieData from "@/src/utils/getCookieData";
 
 import {
+  getInstallmentSbAcDetailsApi,
   getLoanTransModeApi,
   getLoanAcDemandApi,
+  getMemberDepositAccountsApi,
   postLoanInstallmentApi,
 } from "./InstallmentCollectionApi";
 import {
@@ -39,6 +41,134 @@ const defaultValues = {
   no_of_installment: "1",
   collection_amount: "",
   trans_mode: "",
+  trans_no: "",
+  sb_account_no: "",
+};
+
+const getUnpaidSchedule = (account: any, schedule: any[]) => {
+  const lastPaid = Number(account?.Last_Paid_Instl_No) || 0;
+  return (Array.isArray(schedule) ? schedule : [])
+    .filter((row) => Number(row?.Instl_No) > lastPaid)
+    .sort((a, b) => Number(a.Instl_No) - Number(b.Instl_No));
+};
+
+const sumInstallments = (rows: any[], count: number, fallback: number) =>
+  rows
+    .slice(0, Math.max(0, count))
+    .reduce((sum, row) => sum + (Number(row?.Instl_Amount) || fallback), 0);
+
+/**
+ * Amount for the next `count` unpaid installments. Demand_Amount already covers
+ * the due installments plus any overdue extras, so other counts are adjusted
+ * from it by the schedule's installment amounts.
+ */
+export const calcCollectionAmount = (
+  account: any,
+  schedule: any[],
+  count: number,
+) => {
+  if (!account || !Number.isFinite(count) || count < 1) return null;
+  const unpaid = getUnpaidSchedule(account, schedule);
+  const installAmt = Number(account.Install_Amount) || 0;
+  const demand = Number(account.Demand_Amount) || 0;
+  const dueCount = Number(account.Due_Installment_Count) || 0;
+  if (unpaid.length === 0 && !installAmt) return null;
+
+  const rows = unpaid.length ? unpaid : [];
+  const sumFor = (n: number) =>
+    rows.length
+      ? sumInstallments(rows, n, installAmt) +
+        Math.max(0, n - rows.length) * installAmt
+      : n * installAmt;
+
+  const amount =
+    demand > 0 && dueCount > 0
+      ? demand + sumFor(count) - sumFor(dueCount)
+      : sumFor(count);
+  return +Math.max(0, amount).toFixed(2);
+};
+
+export type SbAccountDetails = {
+  accountNo: string;
+  holderName: string;
+  productName: string;
+  balance: number;
+  operationMode: string;
+};
+
+export type MemberSbAccountOption = {
+  Id: string;
+  Account_No: string;
+  Label: string;
+};
+
+const normalizeCode = (value: unknown) =>
+  String(value ?? "").trim().toUpperCase();
+
+/** Loan demand rows carry either Member_Code or "CODE - Name" in Member_Code_Name. */
+const getLoanMemberCode = (account: any) =>
+  normalizeCode(
+    account?.Member_Code ||
+      String(account?.Member_Code_Name ?? "").split(/\s+[-—–]\s+/)[0],
+  );
+
+const toMemberSbOptions = (details: any, memberCode: string) => {
+  const list = Array.isArray(details)
+    ? details
+    : details && typeof details === "object"
+      ? [details]
+      : [];
+
+  const own = list.filter((row: any) => {
+    if (!row?.Account_No) return false;
+    const code = normalizeCode(
+      row.Member_Code ||
+        String(row.Member_Code_Name ?? "").split(/\s+[-—–]\s+/)[0],
+    );
+    return code === memberCode;
+  });
+
+  const savings = own.filter((row: any) =>
+    /saving|\bsb\b/i.test(String(row.Prod_Name ?? "")),
+  );
+
+  return (savings.length ? savings : own).map((row: any) => {
+    const balance = Number(row.Cur_Balance);
+    return {
+      Id: String(row.Account_No).trim(),
+      Account_No: String(row.Account_No).trim(),
+      Label: [
+        String(row.Account_No).trim(),
+        row.Prod_Name,
+        Number.isFinite(balance)
+          ? `₹${balance.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" — "),
+    };
+  });
+};
+
+const getTransModeLabel = (transModes: any[], code: unknown) => {
+  if (code === null || code === undefined || code === "") return "";
+  const mode = transModes.find(
+    (item: any) => String(item?.Opt_Code) === String(code),
+  );
+  return String(mode?.Opt_Description ?? mode?.Option_Value ?? "");
+};
+
+export const isSavingsTransMode = (transModes: any[], code: unknown) =>
+  /saving|\bsb\b/i.test(getTransModeLabel(transModes, code));
+
+/** Non-cash, non-savings modes (Online/UPI, NEFT, ...) need a transaction reference. */
+export const isNonCashTransMode = (transModes: any[], code: unknown) => {
+  const label = getTransModeLabel(transModes, code);
+  return (
+    Boolean(label) &&
+    !/cash/i.test(label) &&
+    !isSavingsTransMode(transModes, code)
+  );
 };
 
 const normalizeGroupMembers = (members: any[]): GroupMemberRow[] =>
@@ -64,12 +194,22 @@ export const useInstallmentCollectionHook = () => {
   const [openSuccessMessage, setOpenSuccessMessage] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [groupMembers, setGroupMembers] = useState<GroupMemberRow[]>([]);
+  const [sbAccount, setSbAccount] = useState<SbAccountDetails | null>(null);
+  const [sbLoading, setSbLoading] = useState(false);
+  const [memberSbAccounts, setMemberSbAccounts] = useState<
+    MemberSbAccountOption[]
+  >([]);
+  const [memberSbLoading, setMemberSbLoading] = useState(false);
+  const skipAutoAmountFor = useRef<string | null>(null);
 
   const demandDetails = useSelector(
     (state: any) => state.loanInstallmentSlice?.demandDetails || null,
   );
 
   const account = demandDetails?.account || null;
+  const transModes = useSelector(
+    (state: any) => state.loanInstallmentSlice?.transModes || [],
+  );
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -103,9 +243,57 @@ export const useInstallmentCollectionHook = () => {
     group_code: yup.string().notRequired(),
     group_name: yup.string().notRequired(),
     collection_date: yup.mixed().required("Collection date is required"),
-    no_of_installment: yup.string().required("No. of installments is required"),
+    no_of_installment: yup
+      .string()
+      .required("No. of installments is required")
+      .test("installment-count", function (value) {
+        const count = Number(value);
+        if (!Number.isInteger(count) || count < 1) {
+          return this.createError({ message: "Enter at least 1 installment" });
+        }
+        const remaining = getUnpaidSchedule(
+          demandDetails?.account,
+          demandDetails?.schedule || [],
+        ).length;
+        if (remaining > 0 && count > remaining) {
+          return this.createError({
+            message: `Only ${remaining} installment(s) remaining`,
+          });
+        }
+        return true;
+      }),
     collection_amount: yup.string().required("Collection amount is required"),
     trans_mode: yup.string().required("Transaction mode is required"),
+    trans_no: yup
+      .string()
+      .trim()
+      .test("trans-no-required", function (value) {
+        if (!isNonCashTransMode(transModes, this.parent.trans_mode)) return true;
+        if (value) return true;
+        return this.createError({ message: "Transaction ID is required" });
+      }),
+    sb_account_no: yup
+      .string()
+      .trim()
+      .test("sb-account", function (value) {
+        if (!isSavingsTransMode(transModes, this.parent.trans_mode)) return true;
+        if (!value) {
+          return this.createError({
+            message: "Savings account number is required",
+          });
+        }
+        if (!sbAccount || sbAccount.accountNo !== value) {
+          return this.createError({
+            message: "Load a valid savings account",
+          });
+        }
+        if (Number(this.parent.collection_amount) > sbAccount.balance) {
+          return this.createError({
+            message: "Insufficient balance in savings account",
+          });
+        }
+        return true;
+      }),
   });
 
   const form = useForm<any>({
@@ -118,12 +306,157 @@ export const useInstallmentCollectionHook = () => {
     name: "application_for",
   });
   const isGroup = String(applicationFor) === APPLICATION_FOR.GROUP;
+  const noOfInstallment = String(
+    useWatch({ control: form.control, name: "no_of_installment" }) ?? "",
+  );
+
+  useEffect(() => {
+    if (skipAutoAmountFor.current === noOfInstallment) {
+      skipAutoAmountFor.current = null;
+      return;
+    }
+    if (!demandDetails?.account) return;
+    const amount = calcCollectionAmount(
+      demandDetails.account,
+      demandDetails.schedule || [],
+      Number(noOfInstallment),
+    );
+    if (amount === null) return;
+    form.setValue("collection_amount", amount.toFixed(2), {
+      shouldValidate: true,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [noOfInstallment]);
+
+  const transMode = useWatch({ control: form.control, name: "trans_mode" });
+  const showTransNo = isNonCashTransMode(transModes, transMode);
+  const showSbAccount = isSavingsTransMode(transModes, transMode);
+  const sbAccountNo = String(
+    useWatch({ control: form.control, name: "sb_account_no" }) || "",
+  ).trim();
+
+  useEffect(() => {
+    if (!showTransNo) {
+      form.setValue("trans_no", "");
+      form.clearErrors("trans_no");
+    }
+  }, [showTransNo, form]);
+
+  useEffect(() => {
+    if (!showSbAccount) {
+      form.setValue("sb_account_no", "");
+      form.clearErrors("sb_account_no");
+      setSbAccount(null);
+    }
+  }, [showSbAccount, form]);
+
+  useEffect(() => {
+    if (!showSbAccount) return;
+    if (!sbAccountNo) {
+      setSbAccount(null);
+      return;
+    }
+    if (sbAccount?.accountNo === sbAccountNo) return;
+
+    setSbAccount(null);
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setSbLoading(true);
+      try {
+        const res = await getInstallmentSbAcDetailsApi(sbAccountNo);
+        if (cancelled) return;
+        const details = (res?.data as any)?.details;
+        const ok =
+          res?.status === 200 &&
+          details &&
+          typeof details === "object" &&
+          (!details.Error_No || details.Error_No === 0) &&
+          details.Account_No;
+
+        if (ok) {
+          setSbAccount({
+            accountNo: String(details.Account_No ?? sbAccountNo),
+            holderName:
+              details.Member_Name && details.Member_Code
+                ? `${details.Member_Code} — ${details.Member_Name}`
+                : details.Member_Name || "—",
+            productName: details.Prod_Name || "—",
+            balance: Number(details.Cur_Balance) || 0,
+            operationMode: details.Operation_Mode_Name || "—",
+          });
+          form.clearErrors("sb_account_no");
+        } else {
+          form.setError("sb_account_no", {
+            message:
+              details?.Message ||
+              (typeof details === "string" ? details : "") ||
+              "Savings account not found",
+          });
+        }
+      } catch (error: any) {
+        if (cancelled) return;
+        form.setError("sb_account_no", {
+          message:
+            error?.response?.data?.details || "Failed to fetch savings account",
+        });
+      } finally {
+        if (!cancelled) setSbLoading(false);
+      }
+    }, 500);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sbAccountNo, showSbAccount]);
+
+  const loanMemberCode = getLoanMemberCode(account);
+
+  useEffect(() => {
+    setMemberSbAccounts([]);
+    if (!showSbAccount || !loanMemberCode) return;
+
+    let cancelled = false;
+    const loadMemberAccounts = async () => {
+      setMemberSbLoading(true);
+      try {
+        const res = await getMemberDepositAccountsApi(loanMemberCode);
+        if (cancelled) return;
+        const options =
+          res?.status === 200
+            ? toMemberSbOptions(res.data?.details, loanMemberCode)
+            : [];
+        setMemberSbAccounts(options);
+
+        const current = String(form.getValues("sb_account_no") || "");
+        if (!options.some((opt) => opt.Account_No === current)) {
+          form.setValue(
+            "sb_account_no",
+            options.length === 1 ? options[0].Account_No : "",
+          );
+        }
+      } catch (error) {
+        if (!cancelled) setMemberSbAccounts([]);
+        console.error("Failed to fetch member savings accounts", error);
+      } finally {
+        if (!cancelled) setMemberSbLoading(false);
+      }
+    };
+
+    loadMemberAccounts();
+    return () => {
+      cancelled = true;
+    };
+  }, [showSbAccount, loanMemberCode, form]);
 
   useEffect(() => {
     dispatch(clearDemandDetails());
     form.setValue("collection_amount", "");
     form.setValue("no_of_installment", "1");
     form.setValue("trans_mode", "");
+    form.setValue("trans_no", "");
+    form.setValue("sb_account_no", "");
 
     if (applicationFor === APPLICATION_FOR.GROUP) {
       form.setValue("search_account_no", "");
@@ -172,6 +505,14 @@ export const useInstallmentCollectionHook = () => {
 
       const demandAmt = accountData.Demand_Amount;
       const installAmt = accountData.Install_Amount;
+      const defaultCount = String(
+        Math.max(1, Number(accountData.Due_Installment_Count) || 0),
+      );
+      skipAutoAmountFor.current =
+        String(form.getValues("no_of_installment")) === defaultCount
+          ? null
+          : defaultCount;
+      form.setValue("no_of_installment", defaultCount);
       form.setValue(
         "collection_amount",
         String(Number(demandAmt) > 0 ? demandAmt : (installAmt ?? "")),
@@ -340,6 +681,7 @@ export const useInstallmentCollectionHook = () => {
 
   const resetForm = () => {
     form.reset(defaultValues);
+    setSbAccount(null);
     setGroupMembers([]);
     dispatch(clearDemandDetails());
   };
@@ -366,6 +708,9 @@ export const useInstallmentCollectionHook = () => {
         no_of_installment: Number(data.no_of_installment),
         collection_amount: Number(data.collection_amount),
         trans_mode: Number(data.trans_mode),
+        trans_no: showTransNo ? String(data.trans_no || "").trim() : null,
+        sb_account_no:
+          showSbAccount && sbAccount ? Number(sbAccount.accountNo) : null,
         branch_id: Number(orgBranchId),
       };
 
@@ -411,5 +756,11 @@ export const useInstallmentCollectionHook = () => {
     openSuccessMessage,
     setOpenSuccessMessage,
     successMessage,
+    showTransNo,
+    showSbAccount,
+    sbAccount,
+    sbLoading,
+    memberSbAccounts,
+    memberSbLoading,
   };
 };

@@ -14,6 +14,8 @@ interface ReceiptPaymentRow {
   cash?: number;
   transfer?: number;
   type: "receipt" | "payment";
+  /** Breakdown line (principal / interest) shown under its parent; excluded from totals. */
+  isSub?: boolean;
 }
 
 interface ApiDataFormat {
@@ -22,6 +24,10 @@ interface ApiDataFormat {
   Receipt_Transfer: string;
   Payment_Cash: string;
   Payment_Transfer: string;
+  Receipt_Cash_Prn?: string;
+  Receipt_Cash_Intt?: string;
+  Receipt_Transfer_Prn?: string;
+  Receipt_Transfer_Intt?: string;
 }
 
 interface SummaryData {
@@ -60,10 +66,16 @@ const formatCurrency = (amount: number | undefined): string => {
 };
 
 const sumField = (data: ReceiptPaymentRow[], field: "cash" | "transfer") =>
-  data.reduce((s, r) => s + (r[field] || 0), 0);
+  data.reduce((s, r) => (r.isSub ? s : s + (r[field] || 0)), 0);
 
 const grandTotal = (data: ReceiptPaymentRow[]) =>
-  data.reduce((s, r) => s + (r.cash || 0) + (r.transfer || 0), 0);
+  data.reduce(
+    (s, r) => (r.isSub ? s : s + (r.cash || 0) + (r.transfer || 0)),
+    0,
+  );
+
+const hasSplitValue = (value?: string) =>
+  value !== undefined && value !== null && value !== "";
 
 // Transform API data to component format
 const transformApiData = (
@@ -89,6 +101,34 @@ const transformApiData = (
         transfer: parseFloat(item.Receipt_Transfer) || 0,
         type: "receipt",
       });
+
+      const hasSplit = [
+        item.Receipt_Cash_Prn,
+        item.Receipt_Cash_Intt,
+        item.Receipt_Transfer_Prn,
+        item.Receipt_Transfer_Intt,
+      ].some(hasSplitValue);
+
+      if (hasSplit) {
+        receipts.push(
+          {
+            id: `receipt-${index}-prn`,
+            particulars: "Principal",
+            cash: parseFloat(item.Receipt_Cash_Prn ?? "") || 0,
+            transfer: parseFloat(item.Receipt_Transfer_Prn ?? "") || 0,
+            type: "receipt",
+            isSub: true,
+          },
+          {
+            id: `receipt-${index}-intt`,
+            particulars: "Interest",
+            cash: parseFloat(item.Receipt_Cash_Intt ?? "") || 0,
+            transfer: parseFloat(item.Receipt_Transfer_Intt ?? "") || 0,
+            type: "receipt",
+            isSub: true,
+          },
+        );
+      }
     }
 
     // Add payment entry if there are payment amounts
@@ -108,6 +148,37 @@ const transformApiData = (
 
   return { receipts, payments };
 };
+
+// ── Principal / Interest breakdown helpers ────────────────────────────────────
+const BreakdownPill = ({ label }: { label: string }) => {
+  const isInterest = /interest/i.test(label);
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+        isInterest
+          ? "bg-amber-50 text-amber-700 ring-1 ring-amber-200"
+          : "bg-sky-50 text-sky-700 ring-1 ring-sky-200"
+      }`}
+    >
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${
+          isInterest ? "bg-amber-500" : "bg-sky-500"
+        }`}
+      />
+      {label}
+    </span>
+  );
+};
+
+const SubNumCell = ({ value }: { value?: number }) => (
+  <td className="py-1.5 px-3 text-right font-mono text-[13px] tabular-nums">
+    {value ? (
+      <span className="text-slate-600">₹{formatCurrency(value)}</span>
+    ) : (
+      <span className="text-slate-300">—</span>
+    )}
+  </td>
+);
 
 // ── Mobile Card Section ───────────────────────────────────────────────────────
 const MobileSection = ({
@@ -144,9 +215,37 @@ const MobileSection = ({
         {data.length === 0 ? (
           <p className="text-center text-slate-400 text-sm py-6">No entries</p>
         ) : (
-          data.map((row) => (
+          data.map((row) =>
+            row.isSub ? (
+              <div
+                key={row.id}
+                className="border-t-0! bg-teal-50/40 px-4 pb-2 pt-0"
+              >
+                <div className="ml-1 flex items-center justify-between gap-3 border-l-2 border-teal-300 py-1.5 pl-3">
+                  <BreakdownPill label={row.particulars} />
+                  <div className="flex gap-4 text-right font-mono text-[13px] tabular-nums text-slate-600">
+                    {row.cash ? (
+                      <span>
+                        <span className="mr-1 font-sans text-[10px] uppercase text-slate-400">
+                          Cash
+                        </span>
+                        ₹{formatCurrency(row.cash)}
+                      </span>
+                    ) : null}
+                    {row.transfer ? (
+                      <span>
+                        <span className="mr-1 font-sans text-[10px] uppercase text-slate-400">
+                          Trf
+                        </span>
+                        ₹{formatCurrency(row.transfer)}
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+            ) : (
             <div key={row.id} className="px-4 py-3">
-              <p className="text-sm font-medium text-slate-800 mb-2">
+              <p className="mb-2 text-sm font-medium text-slate-800">
                 {row.particulars}
               </p>
               <div className="grid grid-cols-2 gap-2">
@@ -168,7 +267,8 @@ const MobileSection = ({
                 </div>
               </div>
             </div>
-          ))
+            ),
+          )
         )}
       </div>
 
@@ -398,22 +498,48 @@ const ReceiptPaymentTable = ({
                   Array.from({ length: maxRows }).map((_, i) => {
                     const r = finalReceiptData[i];
                     const p = finalPaymentData[i];
+                    const isLastSub = r?.isSub && !finalReceiptData[i + 1]?.isSub;
+                    const blankPayment = r?.isSub && !p;
                     return (
                       <tr
                         key={i}
-                        className="hover:bg-slate-50/60 transition-colors"
+                        className={`transition-colors ${
+                          r?.isSub
+                            ? "border-t-0! bg-teal-50/40"
+                            : "hover:bg-slate-50/60"
+                        }`}
                       >
-                        <td className="py-2.5 px-3 text-sm text-slate-800">
-                          {r?.particulars ?? ""}
-                        </td>
-                        <NumCell value={r?.cash} />
-                        <NumCell value={r?.transfer} />
+                        {r?.isSub ? (
+                          <>
+                            <td className={`py-0 pl-5 pr-3 ${isLastSub ? "pb-1.5" : ""}`}>
+                              <div className="flex items-center gap-2 border-l-2 border-teal-300 py-1.5 pl-3">
+                                <BreakdownPill label={r.particulars} />
+                              </div>
+                            </td>
+                            <SubNumCell value={r.cash} />
+                            <SubNumCell value={r.transfer} />
+                          </>
+                        ) : (
+                          <>
+                            <td className="py-2.5 px-3 text-sm text-slate-800">
+                              {r?.particulars ?? ""}
+                            </td>
+                            <NumCell value={r?.cash} />
+                            <NumCell value={r?.transfer} />
+                          </>
+                        )}
                         <td className="p-0 bg-slate-100 w-px" />
-                        <td className="py-2.5 px-3 text-sm text-slate-800">
-                          {p?.particulars ?? ""}
-                        </td>
-                        <NumCell value={p?.cash} />
-                        <NumCell value={p?.transfer} />
+                        {blankPayment ? (
+                          <td colSpan={3} />
+                        ) : (
+                          <>
+                            <td className="py-2.5 px-3 text-sm text-slate-800">
+                              {p?.particulars ?? ""}
+                            </td>
+                            <NumCell value={p?.cash} />
+                            <NumCell value={p?.transfer} />
+                          </>
+                        )}
                       </tr>
                     );
                   })

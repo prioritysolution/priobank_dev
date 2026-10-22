@@ -179,20 +179,34 @@ const REPORT_META: Record<
       {
         key: "memberName",
         label: "Member Code & Name",
-        width: "28%",
+        width: "20%",
         nowrap: false,
       },
       {
         key: "noOfInstallment",
         label: "Instl",
-        width: "6%",
+        width: "5%",
+        nowrap: true,
+      },
+      {
+        key: "principalAmount",
+        label: "Principal",
+        align: "right",
+        width: "10%",
+        nowrap: true,
+      },
+      {
+        key: "interestAmount",
+        label: "Interest",
+        align: "right",
+        width: "9%",
         nowrap: true,
       },
       {
         key: "collectionAmount",
-        label: "Collection Amt",
+        label: "Total Coll.",
         align: "right",
-        width: "12%",
+        width: "11%",
         nowrap: true,
       },
       {

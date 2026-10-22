@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import {
   approveRejectPolicyApi,
+  deletePolicyApi,
   getOperateBranchApi,
   getPendingListApi,
   getPolicyTypeApi,
@@ -26,6 +27,7 @@ import {
 } from "./pendingListReducer";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@/src/utils/getApiErrorMessage";
 // import { setActivePolList, setActivepolType } from "./ApprovedListReducer";
 
 export const usePendingList = () => {
@@ -255,6 +257,21 @@ export const usePendingList = () => {
     }
   };
 
+  const deletePolicyApiCall = async (row: any): Promise<boolean> => {
+    try {
+      const res = await deletePolicyApi(row.Policy_Id);
+      if (res?.status === 200) {
+        toast.success(res?.data?.message || "Policy deleted successfully");
+        onSubmit(form.getValues());
+        return true;
+      }
+      return false;
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to delete policy"));
+      return false;
+    }
+  };
+
   return {
     form,
     onSubmit,
@@ -265,6 +282,7 @@ export const usePendingList = () => {
     getOperateBranchApiCall,
     approveRejectPolicyApiCall,
     updatePolicyApiCall,
+    deletePolicyApiCall,
     loading,
     loadingUpdate,
   };

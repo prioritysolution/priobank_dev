@@ -18,13 +18,17 @@ import DropdownField from "@/src/common/formFields/DropdownField";
 import { DatePicker } from "@/src/common/formFields/DatePicker";
 import TextareaField from "@/src/common/formFields/TextareaField";
 import { PageHeader } from "@/src/components/shared";
+import ConfirmDeleteDialog from "@/src/common/ConfirmDeleteDialog";
+import { useDeleteConfirm } from "@/src/hooks/use-delete-confirm";
 
 const NewBranchComponent = ({
   form,
   hendeladdBranchApiCall,
   hendelupdateBranchApiCall,
   getDistListApiCall,
+  deleteBranchApiCall,
 }: NewBranchTypes) => {
+  const branchDelete = useDeleteConfirm<BranchRow>(deleteBranchApiCall);
   const branchList = useSelector(
     (state: any) => state.newBranchSlice.branchList,
   );
@@ -290,12 +294,26 @@ const NewBranchComponent = ({
               sortDir={sortDir}
               onSort={handleSort}
               onUpdate={handleUpdate}
-              //   onDelete={handleDelete}
+              onDelete={branchDelete.requestDelete}
               search={search}
             />
           </div>
         </ScrollArea>
       </div>
+
+      <ConfirmDeleteDialog
+        open={branchDelete.open}
+        onOpenChange={branchDelete.onOpenChange}
+        onConfirm={branchDelete.confirmDelete}
+        loading={branchDelete.deleting}
+        title="Delete branch?"
+        description="This branch will be permanently removed."
+        details={[
+          { label: "Branch Code", value: branchDelete.target?.Branch_Code },
+          { label: "Name", value: branchDelete.target?.Branch_Name },
+          { label: "Contact", value: branchDelete.target?.Branch_Contact },
+        ]}
+      />
     </div>
   );
 };

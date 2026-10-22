@@ -17,6 +17,7 @@ const PendingListContainer = () => {
     getOperateBranchApiCall,
     approveRejectPolicyApiCall,
     updatePolicyApiCall,
+    deletePolicyApiCall,
     loading,
     loadingUpdate
   } = usePendingList();
@@ -73,6 +74,7 @@ const PendingListContainer = () => {
       onSubmit={onSubmit}
       onApproveReject={approveRejectPolicyApiCall}
       onUpdate={updatePolicyApiCall}
+      deletePolicyApiCall={deletePolicyApiCall}
       loading={loading}
       loadingUpdate={loadingUpdate}
       orgBranchId={orgBranchId}

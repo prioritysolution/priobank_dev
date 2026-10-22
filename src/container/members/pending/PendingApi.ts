@@ -1,4 +1,9 @@
-import { doGetApiCall, doPostApiCall, doPutApiCall } from "@/src/utils/apiConfig";
+import {
+  doDeleteApiCall,
+  doGetApiCall,
+  doPostApiCall,
+  doPutApiCall,
+} from "@/src/utils/apiConfig";
 import { endPoints } from "@/src/utils/endPoints";
 
 export const getMembersPendingListApi = async (
@@ -36,5 +41,13 @@ export const approveRejectApi = async (body: any) => {
     bodyData: body,
   };
   const res = await doPostApiCall(data);
+  return res;
+};
+
+export const deleteMemberApi = async (memId: string | number) => {
+  let data = {
+    url: endPoints.deleteMember(memId),
+  };
+  const res = await doDeleteApiCall(data);
   return res;
 };

@@ -24,6 +24,8 @@ import MembershipReceipt from "./PreviewReport";
 import SuccessMessage from "@/src/common/SuccessMessage";
 import { ScrollArea } from "@/src/components/ui/scroll-area";
 import { PageHeader } from "@/src/components/shared";
+import ConfirmDeleteDialog from "@/src/common/ConfirmDeleteDialog";
+import { useDeleteConfirm } from "@/src/hooks/use-delete-confirm";
 // import PreviewReport from "./PreviewReport";
 // import MembersTable from "./Memberstable";
 
@@ -31,6 +33,7 @@ const CollectorPendingComponent = ({
   form,
   onSubmit,
   updateCollectorProfileApiCall,
+  deleteCollectorApiCall,
   approveRejectApiCall,
   showSuccessMessage,
   openSuccessMessage,
@@ -52,6 +55,9 @@ const CollectorPendingComponent = ({
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [openPdf, setopenPdf] = useState(false);
   const skipInitialPageFetch = useRef(true);
+  const collectorDelete = useDeleteConfirm<CollectorRow>(
+    deleteCollectorApiCall,
+  );
 
   const raw: CollectorRow[] = useSelector((state: any) => {
     const list = state?.collectorPendingSlice?.CollectorPendingListData;
@@ -271,6 +277,7 @@ const CollectorPendingComponent = ({
                   onSort={toggleSort}
                   onUpdate={handleOpenUpdate}
                   onApprove={handleApprove}
+                  onDelete={collectorDelete.requestDelete}
                   search={search}
                 />
 
@@ -352,6 +359,20 @@ const CollectorPendingComponent = ({
         }}
         member={selectedMemberForApproval}
         onSubmit={handleApproveReject}
+      />
+      <ConfirmDeleteDialog
+        open={collectorDelete.open}
+        onOpenChange={collectorDelete.onOpenChange}
+        onConfirm={collectorDelete.confirmDelete}
+        loading={collectorDelete.deleting}
+        title="Delete pending collector?"
+        description="This collector application will be permanently removed."
+        details={[
+          { label: "Agent Code", value: collectorDelete.target?.Agent_Code },
+          { label: "Name", value: collectorDelete.target?.Name },
+          { label: "Mobile", value: collectorDelete.target?.Mobile },
+          { label: "Branch", value: collectorDelete.target?.Org_Br_Name },
+        ]}
       />
       <SuccessMessage
         showSuccessMessage={openSuccessMessage}

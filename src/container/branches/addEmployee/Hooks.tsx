@@ -9,6 +9,7 @@ import * as yup from "yup";
 import toast from "react-hot-toast";
 import {
   addEmployeeApi,
+  deleteEmployeeApi,
   employeeListApi,
   getOperateBranchApi,
   updateEmployeeApi,
@@ -16,6 +17,8 @@ import {
 import { setEmployeeList, setOperateBranch } from "./AddEmployeeReducer";
 import { getBankDetailsApi } from "@/src/container/members/addNew/AddNewApi";
 import { format } from "date-fns";
+import { EmployeeRow } from "@/src/components/branches/addEmployee/EmployeeTable";
+import { getApiErrorMessage } from "@/src/utils/getApiErrorMessage";
 
 // ✅ Custom debounce (stable)
 const debounce = <T extends (...args: any[]) => void>(
@@ -258,10 +261,28 @@ export const useAddEmployee = () => {
     }
   };
 
+  const deleteEmployeeApiCall = async (row: EmployeeRow): Promise<boolean> => {
+    try {
+      const res = await deleteEmployeeApi(row.Emp_Id);
+      if (res?.status === 200) {
+        toast.success(res?.data?.message || "Employee deleted successfully");
+        if (orgBranchId) {
+          employeeListApiCall(orgBranchId.toString());
+        }
+        return true;
+      }
+      return false;
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to delete employee"));
+      return false;
+    }
+  };
+
   return {
     form,
     handleaddEmployeeApiCall,
     handleupdateEmployeeApiCall,
+    deleteEmployeeApiCall,
     employeeListApiCall,
     getBankDetailsApiCALL,
     getOperateBranchApiCall,

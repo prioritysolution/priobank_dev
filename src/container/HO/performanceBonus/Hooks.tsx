@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import {
   addPerformanceBonusApi,
+  deletePerformanceBonusApi,
   getPerformanceBonusListApi,
   getPlanListApi,
   getRankListApi,
@@ -24,7 +25,9 @@ import {
 import type {
   PerformanceBonusFormValues,
   PerformanceBonusPagination,
+  PerformanceBonusRow,
 } from "./performanceBonusTypes";
+import { getApiErrorMessage } from "@/src/utils/getApiErrorMessage";
 
 export const DEFAULT_PAGE_SIZE = 50;
 
@@ -308,11 +311,35 @@ export const usePerformanceBonusHook = () => {
     }
   };
 
+  const deleteBonusApiCall = async (
+    row: PerformanceBonusRow,
+  ): Promise<boolean> => {
+    try {
+      const res = await deletePerformanceBonusApi(row.Id);
+      if (res?.status === 200) {
+        toast.success(
+          res?.data?.details ||
+            res?.data?.message ||
+            "Performance bonus deleted successfully",
+        );
+        await loadBonusList(pageRef.current, pageSizeRef.current);
+        return true;
+      }
+      return false;
+    } catch (error) {
+      toast.error(
+        getApiErrorMessage(error, "Failed to delete performance bonus"),
+      );
+      return false;
+    }
+  };
+
   return {
     form,
     page,
     handlePageChange,
     handleAddBonus,
     handleUpdateBonus,
+    deleteBonusApiCall,
   };
 };

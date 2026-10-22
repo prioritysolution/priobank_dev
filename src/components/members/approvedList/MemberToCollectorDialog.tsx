@@ -56,7 +56,6 @@ interface DialogFormValues {
   gender: string;
   pan_no: string;
   aadhar_no: string;
-  mem_fees: string;
   join_fees: string;
   paidMode: string;
   ref_no: string;
@@ -115,11 +114,9 @@ const formSchema = yup.object({
   gender: yup.string().required("Gender is required"),
   pan_no: yup.string().optional(),
   aadhar_no: yup.string().optional(),
-  mem_fees: yup.string().required("Share fees is required"),
   join_fees: yup.string().required("Registration fees is required"),
-  paidMode: yup.string().when(["mem_fees", "join_fees"], {
-    is: (mem_fees: string, join_fees: string) =>
-      Number(mem_fees || 0) + Number(join_fees || 0) > 0,
+  paidMode: yup.string().when("join_fees", {
+    is: (join_fees: string) => Number(join_fees || 0) > 0,
     then: (schema) => schema.required("Payment mode is required"),
     otherwise: (schema) => schema.optional(),
   }),
@@ -159,7 +156,6 @@ const MemberToCollectorDialog = ({
       gender: "",
       pan_no: "",
       aadhar_no: "",
-      mem_fees: "0",
       join_fees: "0",
       paidMode: "Cash",
       ref_no: "",
@@ -176,9 +172,8 @@ const MemberToCollectorDialog = ({
     name: "introducer_Id",
   });
   const paidMode = useWatch({ control: form.control, name: "paidMode" });
-  const memFees = useWatch({ control: form.control, name: "mem_fees" });
   const joinFees = useWatch({ control: form.control, name: "join_fees" });
-  const totalFees = Number(memFees || 0) + Number(joinFees || 0);
+  const totalFees = Number(joinFees || 0);
 
   useEffect(() => {
     if (!open || !member) return;
@@ -196,7 +191,6 @@ const MemberToCollectorDialog = ({
       gender: toGenderLabel(member.Gender),
       pan_no: member.PAN_No ?? "",
       aadhar_no: member.Aadhaar_No ?? "",
-      mem_fees: "0",
       join_fees: "0",
       paidMode: "Cash",
       ref_no: "",
@@ -216,10 +210,6 @@ const MemberToCollectorDialog = ({
         if (cancelled) return;
         if (res?.status === 200) {
           const charge = res?.data?.details?.[0];
-          form.setValue(
-            "mem_fees",
-            charge?.Share != null ? String(charge.Share) : "0",
-          );
           form.setValue(
             "join_fees",
             charge?.Registration != null ? String(charge.Registration) : "0",
@@ -332,7 +322,7 @@ const MemberToCollectorDialog = ({
         mem_id: Number(member.Assoc_Id),
         rank_id: Number(data.rankId),
         ref_id: Number(data.introducer_Id),
-        mem_fees: Number(data.mem_fees || 0),
+        mem_fees: 0,
         join_fees: Number(data.join_fees || 0),
         paid_mode: data.paidMode === "UPI" ? 2 : 1,
         adm_date: data.adm_date
@@ -592,20 +582,15 @@ const MemberToCollectorDialog = ({
                   </span>
                 </div>
                 <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <InputField
-                    control={form.control}
-                    name="mem_fees"
-                    label="Share Fees"
-                    type="number"
-                    isRequired
-                  />
-                  <InputField
-                    control={form.control}
-                    name="join_fees"
-                    label="Registration Fees"
-                    type="number"
-                    isRequired
-                  />
+                  <div className="sm:col-span-2">
+                    <InputField
+                      control={form.control}
+                      name="join_fees"
+                      label="Registration Fees"
+                      type="number"
+                      isRequired
+                    />
+                  </div>
 
                   <div className="sm:col-span-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">
                     Total:{" "}

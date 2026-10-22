@@ -22,6 +22,7 @@ interface PreviewReportProps {
       cash?: number;
       transfer?: number;
       type: "receipt" | "payment";
+      isSub?: boolean;
     }>;
     paymentData?: Array<{
       id: string;
@@ -81,7 +82,7 @@ const PreviewReport = ({
   };
 
   const sumField = (arr: any[], field: "cash" | "transfer") =>
-    arr.reduce((s, r) => s + (r[field] || 0), 0);
+    arr.reduce((s, r) => (r.isSub ? s : s + (r[field] || 0)), 0);
 
   // ── Data ──────────────────────────────────────────────────────────────────────
   const finalReceiptData = data?.receiptData || [];
@@ -180,7 +181,15 @@ const PreviewReport = ({
       ) : (
         items.map((item, i) => (
           <div key={i} className="flex items-center justify-between px-3 py-2 border-t border-slate-100">
-            <span className="text-xs text-slate-700 flex-1 pr-2">{item.particulars}</span>
+            <span
+              className={
+                item.isSub
+                  ? "ml-2 flex-1 border-l-2 border-slate-300 pl-2 pr-2 text-[11px] text-slate-600"
+                  : "flex-1 pr-2 text-xs text-slate-700"
+              }
+            >
+              {item.particulars}
+            </span>
             <div className="flex gap-3 shrink-0 text-right">
               {item.cash !== undefined && item.cash > 0 && (
                 <div>
@@ -423,7 +432,21 @@ const PreviewReport = ({
                         const p = finalPaymentData[i];
                         return (
                           <tr key={i} className="hover:bg-slate-50/60 transition-colors">
-                            <td className="py-2 px-3 text-xs text-slate-800">{r?.particulars ?? ""}</td>
+                            <td
+                              className={
+                                r?.isSub
+                                  ? "py-0.5 pl-5 pr-3 text-[11px] text-slate-600"
+                                  : "py-2 px-3 text-xs text-slate-800"
+                              }
+                            >
+                              {r?.isSub ? (
+                                <span className="block border-l-2 border-slate-300 py-0.5 pl-2">
+                                  {r.particulars}
+                                </span>
+                              ) : (
+                                (r?.particulars ?? "")
+                              )}
+                            </td>
                             <NumCell value={r?.cash} />
                             <NumCell value={r?.transfer} />
                             <td className="p-0 bg-slate-600" />

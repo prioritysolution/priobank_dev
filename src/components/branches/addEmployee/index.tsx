@@ -27,6 +27,8 @@ import TextareaField from "@/src/common/formFields/TextareaField";
 import RadioField from "@/src/common/formFields/RadioFields";
 import { DatePicker } from "@/src/common/formFields/DatePicker";
 import { PageHeader } from "@/src/components/shared";
+import ConfirmDeleteDialog from "@/src/common/ConfirmDeleteDialog";
+import { useDeleteConfirm } from "@/src/hooks/use-delete-confirm";
 
 const FORM_ID = "employee-form";
 
@@ -34,7 +36,9 @@ const AddEmployeeComponent = ({
   form,
   handleaddEmployeeApiCall,
   handleupdateEmployeeApiCall,
+  deleteEmployeeApiCall,
 }: AddEmployeeComponentProps) => {
+  const employeeDelete = useDeleteConfirm<EmployeeRow>(deleteEmployeeApiCall);
   const employeeList = useSelector(
     (state: any) => state.addEmployeeSlice?.employeeList || [],
   );
@@ -407,11 +411,27 @@ const AddEmployeeComponent = ({
               sortDir={sortDir}
               onSort={handleSort}
               onUpdate={handleUpdate}
+              onDelete={employeeDelete.requestDelete}
               search={search}
             />
           </div>
         </ScrollArea>
       </div>
+
+      <ConfirmDeleteDialog
+        open={employeeDelete.open}
+        onOpenChange={employeeDelete.onOpenChange}
+        onConfirm={employeeDelete.confirmDelete}
+        loading={employeeDelete.deleting}
+        title="Delete employee?"
+        description="This employee record will be permanently removed."
+        details={[
+          { label: "Name", value: employeeDelete.target?.Name },
+          { label: "Mobile", value: employeeDelete.target?.Mobile_No },
+          { label: "Designation", value: employeeDelete.target?.Designation },
+          { label: "Branch", value: employeeDelete.target?.Branch_Name },
+        ]}
+      />
     </div>
   );
 };

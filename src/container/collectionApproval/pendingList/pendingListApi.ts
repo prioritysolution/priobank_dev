@@ -1,4 +1,8 @@
-import { doGetApiCall, doPostApiCall } from "@/src/utils/apiConfig";
+import {
+  doDeleteApiCall,
+  doGetApiCall,
+  doPostApiCall,
+} from "@/src/utils/apiConfig";
 import { endPoints } from "@/src/utils/endPoints";
 
 export const getPayTypeApi = async () => {
@@ -37,5 +41,17 @@ export const getOperateBranchApi = async (branchid: string) => {
     url: endPoints.getOperateBranch(branchid),
   };
   const res = await doGetApiCall(data);
+  return res;
+};
+
+export const deleteCollectionApi = async (
+  type: string,
+  type_id: string,
+  rec_id: string,
+) => {
+  let data = {
+    url: endPoints.deleteCollection(type, type_id, rec_id),
+  };
+  const res = await doDeleteApiCall(data);
   return res;
 };

@@ -1,4 +1,9 @@
-import { doGetApiCall, doPostApiCall, doPutApiCall } from "@/src/utils/apiConfig";
+import {
+  doDeleteApiCall,
+  doGetApiCall,
+  doPostApiCall,
+  doPutApiCall,
+} from "@/src/utils/apiConfig";
 import { endPoints } from "@/src/utils/endPoints";
 
 /** GET /MasterSetup/GetPerformanceBonus */
@@ -28,6 +33,12 @@ export const updatePerformanceBonusApi = async (body: any) => {
     url: endPoints.updatePerformanceBonus,
     bodyData: body,
   });
+};
+
+export const deletePerformanceBonusApi = async (id: string | number) => {
+  let data = { url: endPoints.deletePerformanceBonus(id) };
+  const res = await doDeleteApiCall(data);
+  return res;
 };
 
 /** GET /MasterSetup/GetRank — Rank dropdown */

@@ -11,6 +11,7 @@ import {
   avatarBg,
 } from "@/src/container/members/pending/PendingTypes";
 import { ArrowUpDown, Pencil, CheckCircle2, Inbox, SearchX } from "lucide-react";
+import DeleteActionButton from "@/src/common/DeleteActionButton";
 // import { MemberRow, fmt, initials, avatarBg } from "./memberTypes";
 
 // ── Props ─────────────────────────────────────────────────────────────────────
@@ -23,6 +24,7 @@ interface MembersTableProps {
   onSort: (key: string) => void;
   onUpdate: (row: MemberRow) => void;
   onApprove: (row: MemberRow) => void;
+  onDelete: (row: MemberRow) => void;
   search: string;
 }
 
@@ -137,6 +139,7 @@ const MembersTable = ({
   onSort,
   onUpdate,
   onApprove,
+  onDelete,
   search,
 }: MembersTableProps) => {
   const SortIcon = ({ k }: { k: string }) => (
@@ -276,6 +279,7 @@ const MembersTable = ({
                   <div className="flex items-center gap-2">
                     <UpdateBtn onClick={() => onUpdate(row)} />
                     {/* <ApproveBtn onClick={() => onApprove(row)} /> */}
+                    <DeleteActionButton onClick={() => onDelete(row)} />
                   </div>
                 </td>
               </tr>
@@ -368,6 +372,7 @@ const MembersTable = ({
               <div className="flex-1">
                 <UpdateBtn onClick={() => onUpdate(row)} />
               </div>
+              <DeleteActionButton showLabel onClick={() => onDelete(row)} />
               {/* <div className="flex-1">
                 <ApproveBtn onClick={() => onApprove(row)} />
               </div> */}

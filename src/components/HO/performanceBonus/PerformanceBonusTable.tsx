@@ -1,5 +1,6 @@
 import { ArrowUpDown, Gift, Pencil } from "lucide-react";
 import type { PerformanceBonusRow } from "@/src/container/HO/performanceBonus/performanceBonusTypes";
+import DeleteActionButton from "@/src/common/DeleteActionButton";
 
 interface PerformanceBonusTableProps {
   rows: PerformanceBonusRow[];
@@ -9,6 +10,7 @@ interface PerformanceBonusTableProps {
   sortDir: "asc" | "desc";
   onSort: (key: string) => void;
   onEdit: (row: PerformanceBonusRow) => void;
+  onDelete: (row: PerformanceBonusRow) => void;
   loading?: boolean;
 }
 
@@ -45,6 +47,7 @@ const PerformanceBonusTable = ({
   sortKey,
   onSort,
   onEdit,
+  onDelete,
   loading = false,
 }: PerformanceBonusTableProps) => {
   if (loading) {
@@ -148,14 +151,17 @@ const PerformanceBonusTable = ({
                     </span>
                   </td>
                   <td className="px-3 py-3.5 pr-5 text-center">
-                    <button
-                      type="button"
-                      onClick={() => onEdit(row)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-[11.5px] font-semibold text-blue-700 transition-all hover:bg-blue-100"
-                    >
-                      <Pencil className="h-3 w-3" />
-                      Edit
-                    </button>
+                    <div className="flex items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onEdit(row)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-[11.5px] font-semibold text-blue-700 transition-all hover:bg-blue-100"
+                      >
+                        <Pencil className="h-3 w-3" />
+                        Edit
+                      </button>
+                      <DeleteActionButton onClick={() => onDelete(row)} />
+                    </div>
                   </td>
                 </tr>
               ))
@@ -188,14 +194,17 @@ const PerformanceBonusTable = ({
                       .padStart(2, "0")}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onEdit(row)}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[11px] font-semibold text-blue-700"
-                >
-                  <Pencil className="h-3 w-3" />
-                  Edit
-                </button>
+                <div className="flex shrink-0 items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onEdit(row)}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[11px] font-semibold text-blue-700"
+                  >
+                    <Pencil className="h-3 w-3" />
+                    Edit
+                  </button>
+                  <DeleteActionButton showLabel onClick={() => onDelete(row)} />
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div className="rounded-lg bg-slate-50 px-3 py-2">

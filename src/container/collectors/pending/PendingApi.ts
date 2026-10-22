@@ -1,4 +1,8 @@
-import { doGetApiCall, doPutApiCall } from "@/src/utils/apiConfig";
+import {
+  doDeleteApiCall,
+  doGetApiCall,
+  doPutApiCall,
+} from "@/src/utils/apiConfig";
 import { endPoints } from "@/src/utils/endPoints";
 
 export const getCollectorPendingListApi = async (
@@ -35,5 +39,13 @@ export const getRankApi = async () => {
     url: endPoints.getRank,
   };
   const res = await doGetApiCall(data);
+  return res;
+};
+
+export const deleteCollectorApi = async (collId: string | number) => {
+  let data = {
+    url: endPoints.deleteCollector(collId),
+  };
+  const res = await doDeleteApiCall(data);
   return res;
 };

@@ -31,8 +31,18 @@ import {
   type GroupMemberRow,
 } from "@/src/components/loanServices/newApplication/GroupMembersTable";
 import type { LoanGroupRow } from "@/src/container/loanServices/groupFormation/GroupFormationReducer";
-import { CHARGE_TYPE } from "@/src/container/loanServices/loanDisbursement/Hooks";
+import {
+  CHARGE_TYPE,
+  type DisburseMode,
+} from "@/src/container/loanServices/loanDisbursement/Hooks";
+import type { BulkDisbursementState } from "@/src/container/loanServices/loanDisbursement/BulkHooks";
 import { useSelector } from "react-redux";
+import {
+  BulkApplicationsTable,
+  BulkConfirmDialog,
+  BulkDisbursementEntry,
+  DisburseModeToggle,
+} from "./BulkDisbursement";
 
 type ChargeSummary = {
   base: number;
@@ -190,6 +200,9 @@ const DisbursementComponent = ({
   openSuccessMessage,
   setOpenSuccessMessage,
   successMessage,
+  disburseMode,
+  onDisburseModeChange,
+  bulk,
 }: {
   form: any;
   onSubmit: any;
@@ -208,19 +221,15 @@ const DisbursementComponent = ({
   openSuccessMessage: boolean;
   setOpenSuccessMessage: Dispatch<SetStateAction<boolean>>;
   successMessage: string;
+  disburseMode: DisburseMode;
+  onDisburseModeChange: (mode: DisburseMode) => void;
+  bulk: BulkDisbursementState;
 }) => {
   const [openApplSearch, setOpenApplSearch] = useState(false);
   const [openGroupSearch, setOpenGroupSearch] = useState(false);
   const paymentModes = useSelector(
     (state: any) => state.loanDisbursementSlice?.paymentModes || [],
   );
-  const chargeTypes = useSelector(
-    (state: any) => state.loanDisbursementSlice?.chargeTypes || [],
-  );
-
-  const isChargePercent = chargeSummary.chargeType === CHARGE_TYPE.PERCENTAGE;
-  const isInsurancePercent =
-    chargeSummary.insuranceType === CHARGE_TYPE.PERCENTAGE;
 
   const selectedApplNo = String(
     applicationDetails?.Appl_No || form.watch("search_appl_no") || "",
@@ -247,7 +256,22 @@ const DisbursementComponent = ({
               >
                 <RefreshCcw size={15} />
               </button>
-              {applicationDetails && (
+              {bulk.isBulk && bulk.selected.length > 0 && (
+                <button
+                  type="button"
+                  onClick={bulk.requestSubmit}
+                  disabled={bulk.submitting}
+                  className="flex h-9 items-center gap-1.5 rounded-xl bg-[#00264D] px-3 text-[12px] font-bold text-white shadow-[0_4px_14px_rgba(0,38,77,0.25)] transition-all hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 sm:h-10 sm:gap-2 sm:px-5 sm:text-[13px]"
+                >
+                  {bulk.submitting ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <Save size={14} />
+                  )}
+                  <span>Disburse ({bulk.selected.length})</span>
+                </button>
+              )}
+              {!bulk.isBulk && applicationDetails && (
                 <button
                   type="submit"
                   form="loanDisbursementForm"
@@ -379,8 +403,25 @@ const DisbursementComponent = ({
                     iconBg="bg-violet-50"
                     iconColor="text-violet-600"
                     title="Group Applications"
-                    subtitle="Select a member application to disburse"
+                    subtitle={
+                      bulk.isBulk
+                        ? "Tick the member applications to disburse together"
+                        : "Select a member application to disburse"
+                    }
                   >
+                    <div className="mb-4">
+                      <DisburseModeToggle
+                        value={disburseMode}
+                        onChange={onDisburseModeChange}
+                        disabled={bulk.submitting || loading}
+                      />
+                    </div>
+                    {bulk.isBulk ? (
+                      <BulkApplicationsTable
+                        members={groupMembers}
+                        bulk={bulk}
+                      />
+                    ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full min-w-[720px] text-left text-sm">
                         <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wide text-slate-500">
@@ -441,6 +482,7 @@ const DisbursementComponent = ({
                         </tbody>
                       </table>
                     </div>
+                    )}
                   </SectionCard>
                 )}
 
@@ -557,58 +599,7 @@ const DisbursementComponent = ({
                       title="Charges"
                       subtitle="Processing & insurance"
                     >
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <DropdownField
-                          control={form.control}
-                          name="charge_type"
-                          label="Processing Charge Type"
-                          options={chargeTypes}
-                          optionLabelKey="Opt_Description"
-                          optionValueKey="Opt_Code"
-                          sortValue="Opt_Code"
-                          disabled
-                        />
-                        <InputField
-                          control={form.control}
-                          name="charges_amount"
-                          label={
-                            isChargePercent
-                              ? "Processing Charge (%)"
-                              : "Processing Charge (₹)"
-                          }
-                          placeholder={
-                            isChargePercent ? "0 – 100" : "Enter fixed amount"
-                          }
-                          type="number"
-                          isRequired
-                        />
-                        <DropdownField
-                          control={form.control}
-                          name="insurance_charge_type"
-                          label="Insurance Charge Type"
-                          options={chargeTypes}
-                          optionLabelKey="Opt_Description"
-                          optionValueKey="Opt_Code"
-                          sortValue="Opt_Code"
-                          disabled
-                        />
-                        <InputField
-                          control={form.control}
-                          name="insurance_charge"
-                          label={
-                            isInsurancePercent
-                              ? "Insurance Charge (%)"
-                              : "Insurance Charge (₹)"
-                          }
-                          placeholder={
-                            isInsurancePercent ? "0 – 100" : "Enter fixed amount"
-                          }
-                          type="number"
-                          isRequired
-                        />
-                      </div>
-
-                      <div className="mt-4 divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-100">
+                      <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-100">
                         <SummaryRow
                           label="Disbursement amount"
                           value={fmtRupees(chargeSummary.base)}
@@ -646,6 +637,18 @@ const DisbursementComponent = ({
                 )}
               </form>
             </Form>
+
+            {bulk.isBulk && bulk.selected.length > 0 && (
+              <SectionCard
+                icon={<Banknote size={18} />}
+                iconBg="bg-amber-50"
+                iconColor="text-amber-600"
+                title="Bulk Disbursement"
+                subtitle="Common details & totals"
+              >
+                <BulkDisbursementEntry bulk={bulk} paymentModes={paymentModes} />
+              </SectionCard>
+            )}
           </div>
         </ScrollArea>
       </div>
@@ -656,6 +659,8 @@ const DisbursementComponent = ({
         successMessage={successMessage}
         showNextButton={false}
       />
+
+      <BulkConfirmDialog bulk={bulk} />
 
       <ApplSearchDialog
         open={openApplSearch}
