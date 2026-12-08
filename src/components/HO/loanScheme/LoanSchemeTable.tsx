@@ -6,6 +6,7 @@ import type {
   LoanTypeOption,
 } from "@/src/container/HO/loanScheme/loanSchemeTypes";
 import DeleteActionButton from "@/src/common/DeleteActionButton";
+import AdminOnly from "@/src/common/AdminOnly";
 
 interface LoanSchemeTableProps {
   rows: LoanSchemeRow[];
@@ -262,14 +263,16 @@ const LoanSchemeTable = ({
                     </td>
                     <td className="px-3 py-3.5 pr-5 text-center">
                       <div className="flex items-center justify-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => onEdit(row)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-[11.5px] font-semibold text-blue-700 transition-all hover:bg-blue-100"
-                        >
-                          <Pencil className="h-3 w-3" />
-                          Edit
-                        </button>
+                        <AdminOnly>
+                          <button
+                            type="button"
+                            onClick={() => onEdit(row)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-[11.5px] font-semibold text-blue-700 transition-all hover:bg-blue-100"
+                          >
+                            <Pencil className="h-3 w-3" />
+                            Edit
+                          </button>
+                        </AdminOnly>
                         <DeleteActionButton onClick={() => onDelete(row)} />
                       </div>
                     </td>
@@ -303,13 +306,15 @@ const LoanSchemeTable = ({
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onEdit(row)}
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700"
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                  </button>
+                  <AdminOnly>
+                    <button
+                      type="button"
+                      onClick={() => onEdit(row)}
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                  </AdminOnly>
                   <DeleteActionButton showLabel onClick={() => onDelete(row)} />
                 </div>
               </div>

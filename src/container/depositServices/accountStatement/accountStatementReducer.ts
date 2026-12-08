@@ -4,6 +4,12 @@ import type { StatementRow } from "@/src/components/depositServices/accountState
 export type MemberInfo = {
   memberCode: string;
   memberName: string;
+  accountNo?: string;
+  productName?: string;
+  jointHolder?: string;
+  openDate?: string;
+  operationMode?: string;
+  branchName?: string;
 } | null;
 
 const initialState = {

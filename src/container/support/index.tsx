@@ -19,14 +19,8 @@ const SupportContainer = () => {
     openSuccessMessage,
     setOpenSuccessMessage,
     successMessage,
-    viewOpen,
-    viewTicketNo,
-    viewTicket,
-    viewLoading,
-    viewError,
-    openViewDialog,
-    closeViewDialog,
-    retryViewDialog,
+    openTicket,
+    unreadTickets,
     filterForm,
     isFiltered,
     onFilterSearch,
@@ -55,14 +49,8 @@ const SupportContainer = () => {
       openSuccessMessage={openSuccessMessage}
       setOpenSuccessMessage={setOpenSuccessMessage}
       successMessage={successMessage}
-      viewOpen={viewOpen}
-      viewTicketNo={viewTicketNo}
-      viewTicket={viewTicket}
-      viewLoading={viewLoading}
-      viewError={viewError}
-      onView={openViewDialog}
-      onCloseView={closeViewDialog}
-      onRetryView={retryViewDialog}
+      onView={openTicket}
+      unreadTickets={unreadTickets}
       filterForm={filterForm}
       isFiltered={isFiltered}
       onFilterSearch={onFilterSearch}

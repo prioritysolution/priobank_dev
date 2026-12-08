@@ -2,7 +2,6 @@
 
 import {
   MdCall,
-  MdNotifications,
   MdOutlineArrowForwardIos,
   MdMenu,
   MdPerson,
@@ -29,6 +28,9 @@ import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import getCookieData from "@/src/utils/getCookieData";
 import { useRouter } from "next/navigation";
+import { cn } from "@/src/lib/utils";
+import type { SupportNotice } from "@/src/container/support/SupportReducer";
+import SupportBell, { CountBadge } from "./SupportBell";
 
 interface SidebarState {
   notification: string;
@@ -38,7 +40,21 @@ interface RootState {
   sidebar: SidebarState;
 }
 
-const Navbar = ({ onLogout }: { onLogout?: () => void }) => {
+type NavbarProps = {
+  onLogout?: () => void;
+  supportUnreadCount?: number;
+  supportNotices?: SupportNotice[];
+  onOpenSupportNotice?: (number: string) => void;
+  onMarkAllSupportRead?: () => void;
+};
+
+const Navbar = ({
+  onLogout,
+  supportUnreadCount = 0,
+  supportNotices = [],
+  onOpenSupportNotice = () => {},
+  onMarkAllSupportRead = () => {},
+}: NavbarProps) => {
   const { handleToggle } = useModalOpen();
   const router = useRouter();
   const [orgName, setOrgName] = useState<string | null>(null);
@@ -82,46 +98,41 @@ const Navbar = ({ onLogout }: { onLogout?: () => void }) => {
         </div>
 
         <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
-          <button
-            type="button"
-            disabled
-            aria-label="Support"
-            className="cursor-not-allowed rounded-lg p-2 text-white/75"
-          >
-            <MdSupportAgent className="text-xl" />
-          </button>
-
-          {!!notification ? (
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    className="relative rounded-lg p-2 text-white/75 transition-colors hover:bg-white/10 hover:text-white"
-                    aria-label="Notifications"
-                  >
-                    <MdNotifications className="text-xl" />
-                    <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full border border-[#00264D] bg-red-400" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent
-                  side="bottom"
-                  className="w-55 p-2 text-sm font-medium sm:w-75"
-                  sideOffset={5}
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={() => router.push("/support")}
+                  data-support-icon
+                  data-count={supportUnreadCount}
+                  aria-label={
+                    supportUnreadCount > 0
+                      ? `Support, ${supportUnreadCount} new`
+                      : "Support"
+                  }
+                  className={cn(
+                    "relative rounded-lg p-2 text-white/75 transition-colors hover:bg-white/10 hover:text-white",
+                    supportUnreadCount > 0 && "has-news",
+                  )}
                 >
-                  {notification}
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          ) : (
-            <button
-              type="button"
-              className="rounded-lg p-2 text-white/75 transition-colors hover:bg-white/10 hover:text-white"
-              aria-label="Notifications"
-            >
-              <MdNotifications className="text-xl" />
-            </button>
-          )}
+                  <MdSupportAgent className="text-xl" />
+                  <CountBadge count={supportUnreadCount} />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" sideOffset={5}>
+                Support
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+
+          <SupportBell
+            count={supportUnreadCount}
+            notices={supportNotices}
+            notification={notification}
+            onOpenNotice={onOpenSupportNotice}
+            onMarkAllRead={onMarkAllSupportRead}
+          />
 
           <button
             type="button"

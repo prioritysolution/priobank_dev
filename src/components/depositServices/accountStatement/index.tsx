@@ -4,6 +4,7 @@ import { Form, FormMessage } from "@/src/components/ui/form";
 import { PageHeader } from "@/src/components/shared";
 import {
   Loader2,
+  Printer,
   RefreshCcw,
   Search,
   UserRound,
@@ -12,7 +13,9 @@ import AccountSearchFormInput, {
   type DepositAccountRow,
 } from "@/src/common/form/AccountSearchFormInput";
 import { useSelector } from "react-redux";
+import { useState } from "react";
 import AccountStatementTable from "./AccountStatementTable";
+import StatementPrintDialog from "./StatementPrintDialog";
 
 const SectionCard = ({
   icon,
@@ -76,6 +79,9 @@ const AccountStatementComponent = ({
   const detailsVisible = useSelector(
     (state: any) => state.accountStatementSlice.detailsVisible,
   );
+  const [printOpen, setPrintOpen] = useState(false);
+  const canPrint =
+    detailsVisible && !loading && !!memberInfo && (statementData?.length ?? 0) > 0;
 
   return (
     <div className="w-full min-w-0 rounded-lg border border-[#e2eaf3] bg-[#fefefe] p-2 sm:p-3">
@@ -84,14 +90,26 @@ const AccountStatementComponent = ({
         title="Account Statement"
         description="View deposit and withdrawal ledger"
         action={
-          <button
-            type="button"
-            onClick={resetForm}
-            className="shrink-0 rounded-xl border border-[#d0e4f5] p-2 text-[#6b90b5] transition-all hover:border-[#1560bd] hover:bg-[#eaf3ff] hover:text-[#1560bd] active:scale-95 sm:p-2.5"
-            title="Reset form"
-          >
-            <RefreshCcw size={15} />
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={resetForm}
+              className="shrink-0 rounded-xl border border-[#d0e4f5] p-2 text-[#6b90b5] transition-all hover:border-[#1560bd] hover:bg-[#eaf3ff] hover:text-[#1560bd] active:scale-95 sm:p-2.5"
+              title="Reset form"
+            >
+              <RefreshCcw size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setPrintOpen(true)}
+              disabled={!canPrint}
+              title={canPrint ? "Print statement" : "Load a statement to print"}
+              className="flex h-9 items-center gap-1.5 rounded-xl bg-[#00264D] px-3 text-[12px] font-bold text-white shadow-[0_4px_14px_rgba(0,38,77,0.25)] transition-all hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:h-10 sm:px-5 sm:text-[13px]"
+            >
+              <Printer size={14} />
+              <span>Print</span>
+            </button>
+          </div>
         }
       />
 
@@ -155,6 +173,13 @@ const AccountStatementComponent = ({
           <AccountStatementTable data={statementData || []} loading={loading} />
         )}
       </div>
+
+      <StatementPrintDialog
+        open={printOpen && canPrint}
+        onOpenChange={setPrintOpen}
+        memberInfo={memberInfo}
+        rows={statementData || []}
+      />
     </div>
   );
 };

@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import toast from "react-hot-toast";
 import { format } from "date-fns";
+import { useEffect, useRef } from "react";
 import {
   clearStatement,
   setDetailsVisible,
@@ -51,7 +52,19 @@ export const useAccountStatementHook = () => {
     defaultValues,
   });
 
+  // The slice outlives the page; clear it on entry and exit so a previous statement never reappears.
+  const requestRef = useRef(0);
+
+  useEffect(() => {
+    dispatch(clearStatement());
+    return () => {
+      requestRef.current += 1;
+      dispatch(clearStatement());
+    };
+  }, [dispatch]);
+
   const resetForm = () => {
+    requestRef.current += 1;
     form.reset(defaultValues);
     dispatch(clearStatement());
   };
@@ -78,11 +91,15 @@ export const useAccountStatementHook = () => {
       return;
     }
 
+    const requestId = ++requestRef.current;
+    const isStale = () => requestId !== requestRef.current;
+
     try {
       dispatch(setLoading(true));
       dispatch(setDetailsVisible(true));
 
       const res = await getSavingsStatementApi(accountNo);
+      if (isStale()) return;
       const details = (res.data as any)?.details;
       const account = details?.account;
       const statement = details?.statement;
@@ -99,6 +116,8 @@ export const useAccountStatementHook = () => {
           return;
         }
 
+        const jointName = account?.Joint_Member_Name;
+        const jointCode = account?.Joint_Member_Code;
         dispatch(
           setMemberInfo({
             memberCode: account?.Member_Code || "",
@@ -106,6 +125,19 @@ export const useAccountStatementHook = () => {
               account?.Member_Name ||
               account?.Member_Code_Name ||
               "—",
+            accountNo: String(account?.Account_No ?? accountNo),
+            productName: account?.Prod_Name || account?.Short_Name || "",
+            jointHolder:
+              jointCode && jointName
+                ? `${jointCode} — ${jointName}`
+                : jointName || "",
+            openDate: account?.Open_Date
+              ? formatStatementDate(account.Open_Date)
+              : "",
+            operationMode: account?.Operation_Mode_Name || "",
+            branchName:
+              account?.Branch_Name ||
+              (account?.Branch_Id ? `Branch ${account.Branch_Id}` : ""),
           }),
         );
 
@@ -132,6 +164,7 @@ export const useAccountStatementHook = () => {
         );
       }
     } catch (error: any) {
+      if (isStale()) return;
       dispatch(clearStatement());
       toast.error(
         error?.response?.data?.details ||
@@ -139,7 +172,7 @@ export const useAccountStatementHook = () => {
           "Failed to fetch account statement",
       );
     } finally {
-      dispatch(setLoading(false));
+      if (!isStale()) dispatch(setLoading(false));
     }
   };
 

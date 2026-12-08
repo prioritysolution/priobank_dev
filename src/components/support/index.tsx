@@ -11,12 +11,10 @@ import {
   type SupportFilterValues,
   type SupportFormValues,
   type SupportTicket,
-  type SupportTicketDetail,
 } from "@/src/container/support/Hooks";
 import SupportPagination from "./SupportPagination";
 import SupportTicketTable from "./SupportTicketTable";
 import AddSupportDialog from "./AddSupportDialog";
-import ViewSupportDialog from "./ViewSupportDialog";
 import SupportFilterForm from "./SupportFilterForm";
 
 type Props = {
@@ -34,14 +32,8 @@ type Props = {
   openSuccessMessage: boolean;
   setOpenSuccessMessage: Dispatch<SetStateAction<boolean>>;
   successMessage: string;
-  viewOpen: boolean;
-  viewTicketNo: string;
-  viewTicket: SupportTicketDetail | null;
-  viewLoading: boolean;
-  viewError: string;
   onView: (ticketNo: string) => void;
-  onCloseView: () => void;
-  onRetryView: () => void;
+  unreadTickets: string[];
   filterForm: UseFormReturn<SupportFilterValues>;
   isFiltered: boolean;
   onFilterSearch: (values: SupportFilterValues) => void;
@@ -69,14 +61,8 @@ const SupportComponent = ({
   openSuccessMessage,
   setOpenSuccessMessage,
   successMessage,
-  viewOpen,
-  viewTicketNo,
-  viewTicket,
-  viewLoading,
-  viewError,
   onView,
-  onCloseView,
-  onRetryView,
+  unreadTickets,
   filterForm,
   isFiltered,
   onFilterSearch,
@@ -140,6 +126,7 @@ const SupportComponent = ({
               onRetry={onRetry}
               onView={onView}
               isFiltered={isFiltered}
+              unreadTickets={unreadTickets}
             />
             {!listLoading && !listError && (
               <SupportPagination
@@ -161,16 +148,6 @@ const SupportComponent = ({
         onClose={onCloseAdd}
         onReset={onReset}
         onSubmit={onSubmit}
-      />
-
-      <ViewSupportDialog
-        open={viewOpen}
-        ticketNo={viewTicketNo}
-        ticket={viewTicket}
-        loading={viewLoading}
-        error={viewError}
-        onClose={onCloseView}
-        onRetry={onRetryView}
       />
 
       <SuccessMessage

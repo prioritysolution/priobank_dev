@@ -8,11 +8,12 @@ import toast from "react-hot-toast";
 import axios from "axios";
 import Cookies from "js-cookie";
 import { format } from "date-fns";
-import {
-  addSupportTicketApi,
-  getSupportTicketDetailApi,
-  getSupportTicketsApi,
-} from "./SupportApi";
+import { useDispatch, useSelector } from "react-redux";
+import { useRouter } from "next/navigation";
+import type { RootState } from "@/src/app/redux/configureStore";
+import { addSupportTicketApi, getSupportTicketsApi } from "./SupportApi";
+import { bumpSupportSession, clearSupportTicket } from "./SupportReducer";
+import { subscribeSupportSignal } from "./supportSignal";
 
 export const SUPPORT_PRIORITIES = ["Low", "Medium", "High", "Urgent"] as const;
 export const SUPPORT_STATUSES = ["Open", "In Progress", "Closed"] as const;
@@ -46,9 +47,8 @@ const hasFilters = (filters: SupportFilterValues) =>
   );
 export type SupportPriority = (typeof SUPPORT_PRIORITIES)[number];
 
-// Limits mirror the ticket API: up to 4 PNG/JPG/WEBP/GIF images, 1.5 MB each.
+// Up to 4 PNG/JPG/WEBP/GIF images; file size is not limited here.
 export const MAX_ATTACHMENTS = 4;
-export const MAX_ATTACHMENT_SIZE_MB = 1.5;
 export const ATTACHMENT_ACCEPT = "image/png,image/jpeg,image/webp,image/gif";
 
 const ALLOWED_EXTENSIONS = ["jpg", "jpeg", "png", "gif", "webp"];
@@ -87,6 +87,27 @@ export type SupportFormValues = {
   attachments: File[];
 };
 
+export type SupportMessage = {
+  id: string;
+  side: "client" | "staff";
+  author: string;
+  text: string;
+  createdAt: string;
+  screenshots: { name: string; url: string }[];
+};
+
+export type SupportReplyValues = {
+  message: string;
+  attachments: File[];
+};
+
+export const MAX_REPLY_LENGTH = 4000;
+
+export const defaultReplyValues: SupportReplyValues = {
+  message: "",
+  attachments: [],
+};
+
 const defaultValues: SupportFormValues = {
   subject: "",
   issue: "",
@@ -97,9 +118,9 @@ const defaultValues: SupportFormValues = {
 const fileExtension = (name: string) =>
   name.includes(".") ? name.split(".").pop()!.toLowerCase() : "";
 
-type ApiRow = Record<string, unknown>;
+export type ApiRow = Record<string, unknown>;
 
-type ApiPayload = {
+export type ApiPayload = {
   success?: boolean;
   message?: string;
   details?: unknown;
@@ -107,7 +128,7 @@ type ApiPayload = {
   data?: unknown;
 };
 
-const apiErrorMessage = (error: unknown, fallback: string) => {
+export const apiErrorMessage = (error: unknown, fallback: string) => {
   if (axios.isAxiosError(error)) {
     const data = error.response?.data as ApiPayload | undefined;
     const text = data?.details ?? data?.message;
@@ -130,7 +151,7 @@ const cookieText = (key: string) => {
 
 // The ticket API maps a client only by phone number: tickets are raised and listed
 // under the signed-in user's phone, falling back to the organisation contact.
-const getTicketClient = () => {
+export const getTicketClient = () => {
   // Read raw: getCookieData would turn "0331234567" into a number and drop the leading 0.
   const phone = (cookieText("PrioBankUserPhone") || cookieText("PriOrgCont"))
     .split(/[,/;|]/)[0]
@@ -149,7 +170,7 @@ const getTicketDomain = () =>
   process.env.NEXT_PUBLIC_TICKET_PROJECT_DOMAIN ||
   (typeof window !== "undefined" ? window.location.hostname : "");
 
-const fileToBase64 = (file: File) =>
+export const fileToBase64 = (file: File) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
@@ -183,11 +204,11 @@ const normalizeTicket = (row: ApiRow, index: number): SupportTicket => {
   return {
     id: String(id || index),
     ticketNo: String(
-      pick(row, ["number", "Ticket_No", "ticket_no", "Ticket_Code"]) || id || "—",
+      pick(row, ["number", "Ticket_No", "ticket_no", "Ticket_Code"]) || id || "â€”",
     ),
-    subject: String(pick(row, ["subject", "Subject"]) || "—"),
+    subject: String(pick(row, ["subject", "Subject"]) || "â€”"),
     issue: String(pick(row, ["description", "Issue", "issue", "Description"]) || ""),
-    priority: toTitle(String(pick(row, ["priority", "Priority"]) || "—")),
+    priority: toTitle(String(pick(row, ["priority", "Priority"]) || "â€”")),
     status: toTitle(
       String(pick(row, ["status", "Status", "Ticket_Status"]) || "Open"),
     ),
@@ -209,7 +230,7 @@ const normalizeTicket = (row: ApiRow, index: number): SupportTicket => {
   };
 };
 
-const normalizeTicketDetail = (row: ApiRow): SupportTicketDetail => {
+export const normalizeTicketDetail = (row: ApiRow): SupportTicketDetail => {
   const text = (key: string) => {
     const value = row?.[key];
     return value === undefined || value === null ? "" : String(value);
@@ -236,7 +257,58 @@ const normalizeTicketDetail = (row: ApiRow): SupportTicketDetail => {
   };
 };
 
+export const normalizeMessage = (row: ApiRow, index: number): SupportMessage => {
+  const screenshots = Array.isArray(row?.screenshots)
+    ? (row.screenshots as ApiRow[])
+        .map((s) => ({ name: String(s?.name ?? ""), url: String(s?.url ?? "") }))
+        .filter((s) => s.url)
+    : [];
+
+  return {
+    id: String(pick(row, ["id"]) || index),
+    side: String(pick(row, ["side"])).toLowerCase() === "staff" ? "staff" : "client",
+    author: String(
+      pick(row, ["authorName", "author", "senderName", "name", "customerName"]) ||
+        "",
+    ),
+    text: String(pick(row, ["message", "body", "text", "description"]) || ""),
+    createdAt: String(pick(row, ["createdAt", "created_at", "at"]) || ""),
+    screenshots,
+  };
+};
+
+export const listFrom = (payload: ApiPayload | undefined) => {
+  const data = payload?.data ?? payload?.details ?? payload?.Data;
+  const list = data as { items?: unknown; messages?: unknown } | undefined;
+  if (Array.isArray(data)) return data as ApiRow[];
+  if (Array.isArray(list?.messages)) return list.messages as ApiRow[];
+  if (Array.isArray(list?.items)) return list.items as ApiRow[];
+  return [];
+};
+
+export const attachmentsSchema = () =>
+  yup
+    .array()
+    .of(yup.mixed<File>().required())
+    .max(MAX_ATTACHMENTS, `You can attach up to ${MAX_ATTACHMENTS} files`)
+    .test(
+      "fileType",
+      "Only PNG, JPG, WEBP or GIF images are allowed",
+      (files) =>
+        (files || []).every((file) =>
+          ALLOWED_EXTENSIONS.includes(fileExtension(file.name)),
+        ),
+    )
+    .default([]);
+
+export const REFRESH_DEBOUNCE_MS = 300;
+
 export const useSupport = () => {
+  const dispatch = useDispatch();
+  const router = useRouter();
+  const unreadTickets = useSelector(
+    (state: RootState) => state.supportNotify.unread,
+  );
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [listLoading, setListLoading] = useState(false);
   const [listError, setListError] = useState("");
@@ -244,11 +316,6 @@ export const useSupport = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [openSuccessMessage, setOpenSuccessMessage] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
-  const [viewOpen, setViewOpen] = useState(false);
-  const [viewTicketNo, setViewTicketNo] = useState("");
-  const [viewTicket, setViewTicket] = useState<SupportTicketDetail | null>(null);
-  const [viewLoading, setViewLoading] = useState(false);
-  const [viewError, setViewError] = useState("");
 
   const formSchema: yup.ObjectSchema<SupportFormValues> = yup.object({
     subject: yup
@@ -265,27 +332,7 @@ export const useSupport = () => {
       .string()
       .required("Priority is required")
       .oneOf([...SUPPORT_PRIORITIES], "Select a valid priority"),
-    attachments: yup
-      .array()
-      .of(yup.mixed<File>().required())
-      .max(MAX_ATTACHMENTS, `You can attach up to ${MAX_ATTACHMENTS} files`)
-      .test(
-        "fileSize",
-        `Each file must be ${MAX_ATTACHMENT_SIZE_MB} MB or smaller`,
-        (files) =>
-          (files || []).every(
-            (file) => file.size <= MAX_ATTACHMENT_SIZE_MB * 1024 * 1024,
-          ),
-      )
-      .test(
-        "fileType",
-        "Only PNG, JPG, WEBP or GIF images are allowed",
-        (files) =>
-          (files || []).every((file) =>
-            ALLOWED_EXTENSIONS.includes(fileExtension(file.name)),
-          ),
-      )
-      .default([]),
+    attachments: attachmentsSchema(),
   });
 
   const form = useForm<SupportFormValues>({
@@ -329,10 +376,16 @@ export const useSupport = () => {
 
   // Filtering and paging are done by the ticket API; each call returns one page.
   const loadTickets = useCallback(
-    async (filters: SupportFilterValues = defaultFilters, page = 1) => {
+    async (
+      filters: SupportFilterValues = defaultFilters,
+      page = 1,
+      silent = false,
+    ) => {
       const requestId = ++latestRequest.current;
-      setListLoading(true);
-      setListError("");
+      if (!silent) {
+        setListLoading(true);
+        setListError("");
+      }
       try {
         const { phone } = getTicketClient();
         if (!phone) {
@@ -354,6 +407,7 @@ export const useSupport = () => {
 
         const payload = res?.data as ApiPayload | undefined;
         if (res?.status !== 200 || !payload?.success) {
+          if (silent) return;
           setTickets([]);
           setTotalTickets(0);
           setListError(payload?.message || "Unable to load support tickets");
@@ -371,9 +425,10 @@ export const useSupport = () => {
         setTickets(items.map(normalizeTicket));
         setTotalTickets(count);
         setCurrentPage(page);
+        setListError("");
         if (!hasFilters(filters)) setAllTicketsTotal(count);
       } catch (error) {
-        if (requestId !== latestRequest.current) return;
+        if (requestId !== latestRequest.current || silent) return;
         setTickets([]);
         setTotalTickets(0);
         setListError(apiErrorMessage(error, "Unable to load support tickets"));
@@ -415,39 +470,46 @@ export const useSupport = () => {
     form.reset(defaultValues);
   };
 
-  const loadTicketDetail = async (ticketNo: string) => {
-    setViewLoading(true);
-    setViewError("");
-    setViewTicket(null);
-    try {
-      const { phone } = getTicketClient();
-      const res = await getSupportTicketDetailApi(ticketNo, phone);
-      const payload = res?.data as ApiPayload | undefined;
-      if (res?.status === 200 && payload?.success && payload?.data) {
-        setViewTicket(normalizeTicketDetail(payload.data as ApiRow));
-      } else {
-        setViewError(payload?.message || "Unable to load ticket details");
+  // Clear the unread badge right away, before the ticket page loads.
+  const openTicket = (ticketNo: string) => {
+    dispatch(clearSupportTicket(ticketNo));
+    router.push(`/support/${encodeURIComponent(ticketNo)}`);
+  };
+
+  // Live updates: collect signals and reload the list once.
+  const refreshState = useRef({ filters: appliedFilters, page: currentPage });
+  const loadTicketsRef = useRef(loadTickets);
+  useEffect(() => {
+    refreshState.current = { filters: appliedFilters, page: currentPage };
+    loadTicketsRef.current = loadTickets;
+  });
+
+  useEffect(() => {
+    let refresh = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const unsubscribe = subscribeSupportSignal((event) => {
+      // A staff update often leaves the row unchanged, so reload to show it.
+      if (
+        (event.refresh || []).includes("tickets") ||
+        (event.sound === true && event.number)
+      ) {
+        refresh = true;
       }
-    } catch (error) {
-      setViewError(apiErrorMessage(error, "Unable to load ticket details"));
-    } finally {
-      setViewLoading(false);
-    }
-  };
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!refresh) return;
+        refresh = false;
+        const { filters, page } = refreshState.current;
+        loadTicketsRef.current(filters, page, true);
+      }, REFRESH_DEBOUNCE_MS);
+    });
 
-  const openViewDialog = (ticketNo: string) => {
-    setViewTicketNo(ticketNo);
-    setViewOpen(true);
-    loadTicketDetail(ticketNo);
-  };
-
-  const closeViewDialog = () => {
-    setViewOpen(false);
-  };
-
-  const retryViewDialog = () => {
-    if (viewTicketNo) loadTicketDetail(viewTicketNo);
-  };
+    return () => {
+      clearTimeout(timer);
+      unsubscribe();
+    };
+  }, []);
 
   const openAddDialog = () => {
     resetForm();
@@ -499,6 +561,8 @@ export const useSupport = () => {
         setOpenSuccessMessage(true);
         setDialogOpen(false);
         resetForm();
+        // The first ticket issues the client token, so the live socket can connect now.
+        dispatch(bumpSupportSession());
         // Clear filters so the newly raised ticket is visible at the top.
         filterForm.reset(defaultFilters);
         setAppliedFilters(defaultFilters);
@@ -529,14 +593,8 @@ export const useSupport = () => {
     openSuccessMessage,
     setOpenSuccessMessage,
     successMessage,
-    viewOpen,
-    viewTicketNo,
-    viewTicket,
-    viewLoading,
-    viewError,
-    openViewDialog,
-    closeViewDialog,
-    retryViewDialog,
+    openTicket,
+    unreadTickets,
     filterForm,
     isFiltered,
     onFilterSearch,

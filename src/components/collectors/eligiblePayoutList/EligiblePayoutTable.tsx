@@ -40,16 +40,30 @@ function StatusBadge({ status }: { status: EligiblePayoutStatus }) {
   );
 }
 
-function MaxLeg({ value }: { value: number | null }) {
+function MaxLeg({ row }: { row: EligiblePayoutRow }) {
+  const value = row.maxLegPercentage;
   if (value === null) return <span className="text-slate-400">—</span>;
+  const withinLimit = value <= 60 && row.teamBusiness > 0;
   return (
-    <span
-      className={cn(
-        "font-semibold",
-        value <= 60 ? "text-emerald-600" : "text-red-600",
+    <span className="inline-flex flex-col items-end leading-tight">
+      <span
+        className={cn(
+          "font-semibold",
+          withinLimit ? "text-emerald-600" : "text-red-600",
+        )}
+      >
+        {formatPercentage(value)}
+      </span>
+      {row.maxLegVolume !== null && (
+        <span className="text-[10px] text-slate-500">
+          {formatCurrency(row.maxLegVolume)}
+        </span>
       )}
-    >
-      {formatPercentage(value)}
+      {row.otherLegsPercentage !== null && (
+        <span className="text-[10px] text-blue-600">
+          Others {formatPercentage(row.otherLegsPercentage)}
+        </span>
+      )}
     </span>
   );
 }
@@ -155,7 +169,7 @@ export default function EligiblePayoutTable({
                     {formatCurrency(row.totalBusiness)}
                   </td>
                   <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                    <MaxLeg value={row.maxLegPercentage} />
+                    <MaxLeg row={row} />
                   </td>
                   <td className="px-3 py-2.5 text-right whitespace-nowrap">
                     {row.commRate ? formatPercentage(row.commRate) : "—"}
@@ -233,7 +247,7 @@ export default function EligiblePayoutTable({
                   </span>
                   <span className="text-slate-500">Max Leg</span>
                   <span className="text-right">
-                    <MaxLeg value={row.maxLegPercentage} />
+                    <MaxLeg row={row} />
                   </span>
                   <span className="text-slate-500">Commission</span>
                   <span className="text-right font-bold text-slate-900">

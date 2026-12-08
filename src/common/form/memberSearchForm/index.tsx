@@ -14,6 +14,7 @@ const MemberSearchFormInput = ({
   setonOpenModal,
   isRequired = false,
   label = "Member No",
+  disabled = false,
 }: {
   formMethod: any;
   name: string;
@@ -21,6 +22,7 @@ const MemberSearchFormInput = ({
   setonOpenModal: (value: boolean) => void;
   isRequired?: boolean;
   label?: string;
+  disabled?: boolean;
 }) => {
   const handleSelectData = (data: any) => {
     // console.log("Selected member:", data);
@@ -50,6 +52,7 @@ const MemberSearchFormInput = ({
               isBlurUpdate
               isRequired={isRequired}
               isUpper={true}
+              disabled={disabled}
             />
           </div>
 
@@ -57,6 +60,7 @@ const MemberSearchFormInput = ({
           <Button
             type="button"
             variant="outline"
+            disabled={disabled}
             onClick={() => setonOpenModal(true)}
             className="
               h-10

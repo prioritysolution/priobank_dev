@@ -1,24 +1,44 @@
 "use client";
 
 import { useSelector } from "react-redux";
+import type { UseFormReturn } from "react-hook-form";
 import { Wallet } from "lucide-react";
-import { ScrollArea } from "@/src/components/ui/scroll-area";
 import { PageHeader } from "@/src/components/shared";
 import SavingsAcListTable from "./SavingsAcListTable";
+import SavingsAcListFilterForm from "./SavingsAcListFilterForm";
 import ConfirmDeleteDialog from "@/src/common/ConfirmDeleteDialog";
 import { useDeleteConfirm } from "@/src/hooks/use-delete-confirm";
-import type { SavingsAcListRow } from "@/src/container/depositServices/savingsAcList/savingsAcListTypes";
+import type {
+  SavingsAcListFilterValues,
+  SavingsAcListRow,
+  SavingsAcProductOption,
+} from "@/src/container/depositServices/savingsAcList/savingsAcListTypes";
+
+type Props = {
+  deleteSavingsAccountApiCall: (row: SavingsAcListRow) => Promise<boolean>;
+  filterForm: UseFormReturn<SavingsAcListFilterValues>;
+  rows: SavingsAcListRow[];
+  totalCount: number;
+  productOptions: SavingsAcProductOption[];
+  isFiltered: boolean;
+  onFilterSearch: (values: SavingsAcListFilterValues) => void;
+  onFilterReset: () => void;
+  onEdit: (row: SavingsAcListRow) => void;
+};
 
 const SavingsAcListComponent = ({
   deleteSavingsAccountApiCall,
-}: {
-  deleteSavingsAccountApiCall: (row: SavingsAcListRow) => Promise<boolean>;
-}) => {
+  filterForm,
+  rows,
+  totalCount,
+  productOptions,
+  isFiltered,
+  onFilterSearch,
+  onFilterReset,
+  onEdit,
+}: Props) => {
   const accountDelete = useDeleteConfirm<SavingsAcListRow>(
     deleteSavingsAccountApiCall,
-  );
-  const accountList = useSelector(
-    (state: any) => state.savingsAcListSlice?.accountList || [],
   );
   const loading = useSelector(
     (state: any) => state.savingsAcListSlice?.loading || false,
@@ -38,25 +58,34 @@ const SavingsAcListComponent = ({
                   Total
                 </p>
                 <p className="font-mono text-base font-bold leading-none text-blue-700">
-                  {accountList.length}
+                  {isFiltered ? `${rows.length}/${totalCount}` : totalCount}
                 </p>
               </div>
             </div>
           }
         />
 
-        <ScrollArea className="w-full">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain">
+          <SavingsAcListFilterForm
+            form={filterForm}
+            productOptions={productOptions}
+            onSearch={onFilterSearch}
+            onReset={onFilterReset}
+          />
+
           <div
             className="overflow-hidden rounded-2xl border border-slate-100 bg-white"
             style={{ boxShadow: "0 2px 16px #0000000d" }}
           >
             <SavingsAcListTable
-              rows={accountList}
+              rows={rows}
               loading={loading}
+              isFiltered={isFiltered}
+              onEdit={onEdit}
               onDelete={accountDelete.requestDelete}
             />
           </div>
-        </ScrollArea>
+        </div>
       </div>
 
       <ConfirmDeleteDialog

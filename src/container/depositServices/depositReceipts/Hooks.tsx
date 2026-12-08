@@ -19,9 +19,14 @@ import {
 import {
   getDepositReceiptsTransModeApi,
   getSavingsAcDetailsApi,
+  getSavingsSpecimenApi,
   postSavingsReceiptApi,
 } from "./depositReceiptsApi";
 import type { DepositAccountRow } from "@/src/components/depositServices/AccountSearchDialog";
+import {
+  isNoSpecimenFlag,
+  useSpecimenImage,
+} from "@/src/hooks/use-specimen-image";
 
 const defaultValues = {
   entryDate: "",
@@ -49,6 +54,14 @@ export const useDepositReceiptsHook = () => {
       setOrgBranchId(cookieBranchId);
     }
   }, []);
+
+  const {
+    specimen,
+    loadSpecimen,
+    reloadSpecimen,
+    clearSpecimen,
+    markNoSpecimen,
+  } = useSpecimenImage(getSavingsSpecimenApi);
 
   // Clear Redux account data when leaving the page
   useEffect(() => {
@@ -82,6 +95,7 @@ export const useDepositReceiptsHook = () => {
   const resetForm = () => {
     form.reset(defaultValues);
     dispatch(clearAccountDetails());
+    clearSpecimen();
   };
 
   const loadDropdownData = async () => {
@@ -135,6 +149,7 @@ export const useDepositReceiptsHook = () => {
       ) {
         if (details?.Error_No && details.Error_No !== 0) {
           dispatch(clearAccountDetails());
+          clearSpecimen();
           toast.error(details?.Message || "Account not found");
           return;
         }
@@ -161,8 +176,15 @@ export const useDepositReceiptsHook = () => {
         dispatch(setDetailsVisible(true));
         form.clearErrors(["receiptAmount", "receiptMode", "transactionNo"]);
         toast.success("Account details loaded");
+
+        if (isNoSpecimenFlag(details.Has_Specimen)) {
+          markNoSpecimen();
+        } else {
+          loadSpecimen(String(details.Account_No ?? accountNo));
+        }
       } else {
         dispatch(clearAccountDetails());
+        clearSpecimen();
         toast.error(
           details?.Message ||
             (res.data as any)?.details ||
@@ -172,6 +194,7 @@ export const useDepositReceiptsHook = () => {
       }
     } catch (error: any) {
       dispatch(clearAccountDetails());
+      clearSpecimen();
       toast.error(
         error?.response?.data?.details ||
           error?.response?.data?.message ||
@@ -240,5 +263,7 @@ export const useDepositReceiptsHook = () => {
     openSuccessMessage,
     setOpenSuccessMessage,
     successMessage,
+    specimen,
+    reloadSpecimen,
   };
 };

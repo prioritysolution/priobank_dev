@@ -18,7 +18,6 @@ import {
 import {
   ATTACHMENT_ACCEPT,
   MAX_ATTACHMENTS,
-  MAX_ATTACHMENT_SIZE_MB,
   SUPPORT_PRIORITIES,
   type SupportFormValues,
 } from "@/src/container/support/Hooks";
@@ -103,7 +102,6 @@ const AddSupportDialog = ({
                 label="Attach File"
                 accept={ATTACHMENT_ACCEPT}
                 maxFiles={MAX_ATTACHMENTS}
-                maxSizeMb={MAX_ATTACHMENT_SIZE_MB}
                 disabled={submitting}
               />
             </form>

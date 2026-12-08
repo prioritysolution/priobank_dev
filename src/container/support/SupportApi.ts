@@ -1,4 +1,8 @@
-import { doGetApiCall, doPostApiCall } from "@/src/utils/apiConfig";
+import {
+  doDeleteApiCall,
+  doGetApiCall,
+  doPostApiCall,
+} from "@/src/utils/apiConfig";
 import { endPoints } from "@/src/utils/endPoints";
 
 export type AddSupportTicketBody = {
@@ -48,4 +52,48 @@ export const addSupportTicketApi = async (body: AddSupportTicketBody) => {
     url: endPoints.addSupportTicket,
     bodyData: body,
   });
+};
+
+export type AddSupportReplyBody = {
+  message?: string;
+  screenshots?: { name: string; data: string }[];
+};
+
+export const getSupportMessagesApi = async (ticketNo: string, phone: string) => {
+  return await doGetApiCall({
+    url: endPoints.supportTicketMessages(ticketNo, phone),
+  });
+};
+
+export const addSupportReplyApi = async (
+  ticketNo: string,
+  phone: string,
+  body: AddSupportReplyBody,
+) => {
+  return await doPostApiCall({
+    url: endPoints.supportTicketMessages(ticketNo, phone),
+    bodyData: body,
+  });
+};
+
+export const getSupportRealtimeApi = async (phone: string, number = "") => {
+  const params = new URLSearchParams({ phone });
+  if (number) params.set("number", number);
+  return await doGetApiCall({
+    url: endPoints.getSupportRealtime(params.toString()),
+  });
+};
+
+export const authSupportRealtimeApi = async (
+  socketId: string,
+  channelName: string,
+) => {
+  return await doPostApiCall({
+    url: endPoints.supportRealtimeAuth,
+    bodyData: { socket_id: socketId, channel_name: channelName },
+  });
+};
+
+export const clearSupportSessionApi = async () => {
+  return await doDeleteApiCall({ url: endPoints.supportSession });
 };

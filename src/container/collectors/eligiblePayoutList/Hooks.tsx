@@ -48,7 +48,44 @@ const pickList = (res: any) => {
   return Array.isArray(list) ? list : [];
 };
 
+const toNumOrNull = (value: any) =>
+  value === undefined || value === null || value === "" ? null : toNum(value);
+
+/**
+ * Same 60-40 inputs as Achievement Details (`overview` of
+ * FinancialReporting/AchievementDetails), evaluated per agent.
+ */
+const evaluateSixtyForty = (raw: any, teamBusiness: number, totalBusiness: number) => {
+  const groupVolume = toNum(raw?.Total_Group_Volume ?? totalBusiness);
+  const maxLegVolume = toNumOrNull(raw?.Max_Leg_Volume);
+
+  let maxLegPercentage = toNumOrNull(raw?.Max_Leg_Percentage);
+  if (maxLegPercentage === null && maxLegVolume !== null && groupVolume > 0) {
+    maxLegPercentage = +((maxLegVolume / groupVolume) * 100).toFixed(2);
+  }
+  const otherLegsPercentage = toNumOrNull(raw?.Other_Legs_Percentage);
+
+  let failure = "";
+  if (teamBusiness <= 0 && !(maxLegVolume && maxLegVolume > 0)) {
+    failure = "No team business, so the 60-40 rule is not met";
+  } else if (maxLegPercentage === null) {
+    failure = "60-40 leg data not available";
+  } else if (maxLegPercentage > MAX_LEG_LIMIT) {
+    failure = `Max leg ${maxLegPercentage.toFixed(2)}% exceeds ${MAX_LEG_LIMIT}%`;
+  }
+
+  return {
+    groupVolume,
+    maxLegVolume,
+    maxLegPercentage,
+    otherLegsPercentage,
+    failure,
+  };
+};
+
 const normalizeRow = (raw: any, index: number): EligiblePayoutRow => {
+  const selfBusiness = toNum(getSelfBusinessAmount(raw));
+  const teamBusiness = toNum(getTeamBusinessAmount(raw));
   const totalBusiness = toNum(getTotalBusinessAmount(raw));
   const commRate = toNum(raw?.Comm_Rate ?? raw?.Commission_Rate);
   const rawCommission = raw?.Commission_Amount ?? raw?.Comm_Amount;
@@ -57,20 +94,16 @@ const normalizeRow = (raw: any, index: number): EligiblePayoutRow => {
       ? toNum(rawCommission)
       : +((totalBusiness * commRate) / 100).toFixed(2);
 
-  const maxLegRaw = raw?.Max_Leg_Percentage;
-  const maxLegPercentage =
-    maxLegRaw === undefined || maxLegRaw === null ? null : toNum(maxLegRaw);
+  const legs = evaluateSixtyForty(raw, teamBusiness, totalBusiness);
 
   const payId = String(raw?.Pay_Id ?? raw?.Comm_Id ?? "");
   const isGenerated = Number(raw?.Is_Generated) === 1 || payId !== "";
-  const isEligible = Number(raw?.Is_Eligible) === 1;
+  const backendEligible = Number(raw?.Is_Eligible) === 1;
+  const isEligible = backendEligible && !legs.failure;
 
   let reason = String(raw?.Reason ?? raw?.Remarks ?? "").trim();
-  if (!reason && !isEligible && !isGenerated) {
-    reason =
-      maxLegPercentage !== null && maxLegPercentage > MAX_LEG_LIMIT
-        ? `Max leg ${maxLegPercentage.toFixed(2)}% exceeds ${MAX_LEG_LIMIT}%`
-        : "Business target not achieved";
+  if (!isEligible && !isGenerated) {
+    reason = legs.failure || reason || "Business target not achieved";
   }
 
   const agentId = String(raw?.Agent_Id ?? raw?.Assoc_Id ?? "");
@@ -82,10 +115,13 @@ const normalizeRow = (raw: any, index: number): EligiblePayoutRow => {
     agentCode,
     name: String(raw?.Name ?? raw?.Agent_Name ?? ""),
     rankName: String(raw?.Rank_Name ?? raw?.Agent_Rank ?? ""),
-    selfBusiness: toNum(getSelfBusinessAmount(raw)),
-    teamBusiness: toNum(getTeamBusinessAmount(raw)),
+    selfBusiness,
+    teamBusiness,
     totalBusiness,
-    maxLegPercentage,
+    groupVolume: legs.groupVolume,
+    maxLegVolume: legs.maxLegVolume,
+    maxLegPercentage: legs.maxLegPercentage,
+    otherLegsPercentage: legs.otherLegsPercentage,
     commRate,
     commissionAmount,
     status: isGenerated ? "generated" : isEligible ? "eligible" : "not_eligible",

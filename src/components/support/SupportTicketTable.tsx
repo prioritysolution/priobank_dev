@@ -12,7 +12,14 @@ type Props = {
   onView?: (ticketNo: string) => void;
   isFiltered?: boolean;
   startIndex?: number;
+  unreadTickets?: string[];
 };
+
+const NewReplyLabel = () => (
+  <span className="ml-2 inline-flex items-center rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-semibold text-white">
+    New reply
+  </span>
+);
 
 export const fmtDate = (value?: string | null) => {
   if (!value) return "—";
@@ -68,7 +75,10 @@ export const StatusBadge = ({ value }: { value: string }) => (
 const ViewButton = ({ onClick }: { onClick: () => void }) => (
   <button
     type="button"
-    onClick={onClick}
+    onClick={(e) => {
+      e.stopPropagation();
+      onClick();
+    }}
     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-[#00264D] transition-colors hover:border-[#00264D]/30 hover:bg-[#f3f8fd]"
   >
     <Eye className="h-3.5 w-3.5" />
@@ -124,7 +134,10 @@ const SupportTicketTable = ({
   onView,
   isFiltered = false,
   startIndex = 0,
+  unreadTickets = [],
 }: Props) => {
+  const isUpdated = (ticketNo: string) => unreadTickets.includes(ticketNo);
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16 text-sm text-slate-400">
@@ -178,13 +191,20 @@ const SupportTicketTable = ({
               rows.map((row, index) => (
                 <tr
                   key={row.id}
-                  className="transition-colors hover:bg-amber-50/50"
+                  onClick={onView ? () => onView(row.ticketNo) : undefined}
+                  className={cn(
+                    "transition-colors hover:bg-amber-50/50",
+                    onView && "cursor-pointer",
+                    isUpdated(row.ticketNo) &&
+                      "support-row-updated bg-amber-50/80 shadow-[inset_3px_0_0_#ef4444]",
+                  )}
                 >
                   <td className="px-3 py-3.5 pl-5 font-mono text-xs text-slate-400">
                     {startIndex + index + 1}
                   </td>
                   <td className="whitespace-nowrap px-3 py-3.5 font-medium text-slate-800">
                     {row.ticketNo}
+                    {isUpdated(row.ticketNo) && <NewReplyLabel />}
                   </td>
                   <td className="max-w-[320px] px-3 py-3.5">
                     <p className="truncate font-medium text-slate-700">
@@ -237,7 +257,11 @@ const SupportTicketTable = ({
           rows.map((row) => (
             <div
               key={row.id}
-              className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm"
+              className={cn(
+                "rounded-2xl border border-slate-100 bg-white p-4 shadow-sm",
+                isUpdated(row.ticketNo) &&
+                  "support-row-updated border-red-200 bg-amber-50/80",
+              )}
             >
               <div className="mb-2 flex items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -246,6 +270,7 @@ const SupportTicketTable = ({
                   </p>
                   <p className="mt-0.5 text-xs text-slate-400">
                     #{row.ticketNo} · {fmtDate(row.createdOn)}
+                    {isUpdated(row.ticketNo) && <NewReplyLabel />}
                   </p>
                 </div>
                 <StatusBadge value={row.status} />

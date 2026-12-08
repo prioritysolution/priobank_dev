@@ -6,6 +6,7 @@ import getCookieData from "@/src/utils/getCookieData";
 import Cookies from "js-cookie";
 import { getPasswordApi } from "@/src/container/autoLogout/AutoLogoutApi";
 import toast from "react-hot-toast";
+import { clearSupportSession } from "@/src/container/support/RealtimeHooks";
 
 const INACTIVITY_LIMIT = 15 * 60 * 1000; // 15 minutes
 // const INACTIVITY_LIMIT = 30 * 1000; // 30 seconds for development
@@ -85,6 +86,7 @@ export default function useAutoLogout() {
   const handleLogout = useCallback(() => {
     setShowModal(false);
     Cookies.remove("PrioBankToken");
+    clearSupportSession();
     router.push("/login");
   }, [router]);
 

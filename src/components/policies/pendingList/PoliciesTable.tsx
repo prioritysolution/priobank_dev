@@ -18,6 +18,7 @@ import { useState } from "react";
 import PolicyApproveRejectDialog from "./PolicyApproveRejectDialog";
 import PolicyUpdateDialog from "./PolicyUpdateDialog";
 import DeleteActionButton from "@/src/common/DeleteActionButton";
+import AdminOnly from "@/src/common/AdminOnly";
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 interface PoliciesTableProps {
@@ -84,7 +85,13 @@ const PendingBadge = () => (
   </span>
 );
 
-const UpdateBtn = ({ onClick }: { onClick: () => void }) => (
+const UpdateBtn = (props: { onClick: () => void }) => (
+  <AdminOnly>
+    <UpdateBtnBase {...props} />
+  </AdminOnly>
+);
+
+const UpdateBtnBase = ({ onClick }: { onClick: () => void }) => (
   <button
     onClick={onClick}
     className="

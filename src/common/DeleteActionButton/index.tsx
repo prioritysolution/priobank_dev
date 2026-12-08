@@ -4,6 +4,7 @@ import { FC, MouseEvent } from "react";
 import { Trash2 } from "lucide-react";
 
 import { cn } from "@/src/lib/utils";
+import { useIsAdmin } from "@/src/hooks/use-is-admin";
 
 interface DeleteActionButtonProps {
   onClick: () => void;
@@ -20,11 +21,16 @@ const DeleteActionButton: FC<DeleteActionButtonProps> = ({
   disabled = false,
   className,
 }) => {
+  const isAdmin = useIsAdmin();
+
   const handleClick = (e: MouseEvent<HTMLButtonElement>) => {
     // Rows are often clickable themselves (open/view); don't trigger that too.
     e.stopPropagation();
     onClick();
   };
+
+  // Deleting records is restricted to admins (Is_Admin === 1) across every list.
+  if (!isAdmin) return null;
 
   return (
     <button

@@ -1,6 +1,11 @@
-import { doGetApiCall, doPostApiCall } from "@/src/utils/apiConfig";
+import {
+  doGetApiCall,
+  doGetBlobApiCall,
+  doPostApiCall,
+  doPutApiCall,
+} from "@/src/utils/apiConfig";
 import { endPoints } from "@/src/utils/endPoints";
-import { cachedGet } from "@/src/utils/cachedGet";
+import { cachedGet, clearCachedGet } from "@/src/utils/cachedGet";
 import {
   fetchNomRelationCached,
   fetchProdDepositCached,
@@ -29,8 +34,43 @@ export const getOpenSavingsNomRelationApi = async () => {
 };
 
 export const openSavingsAccountApi = async (body: any) => {
-  return await doPostApiCall({
+  const res = await doPostApiCall({
     url: endPoints.openSavingsAccount,
     bodyData: body,
   });
+  clearCachedGet(endPoints.getAccountLookup());
+  return res;
+};
+
+export const uploadSavingsSpecimenApi = async (body: FormData) => {
+  return await doPostApiCall(
+    { url: endPoints.uploadSavingsSpecimen, bodyData: body },
+    "multipart/form-data",
+  );
+};
+
+export const getOpenSavingsSpecimenApi = async (accountNo: string) => {
+  return await doGetBlobApiCall({
+    url: endPoints.getSavingsSpecimen(accountNo),
+  });
+};
+
+export const getSavingsAccountByIdApi = async (account_id: string | number) => {
+  return await doGetApiCall({
+    url: endPoints.getSavingsAccountById(account_id),
+  });
+};
+
+/** Same cached list the Savings A/c List screen uses — fallback source for edit prefill. */
+export const getSavingsAccountListApi = async () => {
+  return await cachedGet(endPoints.getAccountLookup());
+};
+
+export const updateSavingsAccountApi = async (body: any) => {
+  const res = await doPutApiCall({
+    url: endPoints.updateSavingsAccount,
+    bodyData: body,
+  });
+  clearCachedGet(endPoints.getAccountLookup());
+  return res;
 };

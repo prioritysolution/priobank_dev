@@ -91,4 +91,23 @@ export const doPostApiCall = (
 ) => makeApiCall("POST", data, content);
 export const doDeleteApiCall = (data: ApiRequestData) =>
   makeApiCall("DELETE", data);
+
+/** GET a binary file (image, PDF) with the auth header; resolves to the raw Blob. */
+export const doGetBlobApiCall = async (data: ApiRequestData) => {
+  const token =
+    typeof window !== "undefined" ? getCookieData<string>("PrioBankToken") : null;
+  try {
+    const response = await axios.get<Blob>(data.url, {
+      responseType: "blob",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    return { status: response.status, data: response.data };
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
+      Cookies.remove("PrioBankToken");
+      if (typeof window !== "undefined") window.location.href = "/login";
+    }
+    throw error;
+  }
+};
 export const doPutApiCall = (data: ApiRequestData) => makeApiCall("PUT", data);

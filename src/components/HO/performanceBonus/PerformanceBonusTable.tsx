@@ -1,6 +1,7 @@
 import { ArrowUpDown, Gift, Pencil } from "lucide-react";
 import type { PerformanceBonusRow } from "@/src/container/HO/performanceBonus/performanceBonusTypes";
 import DeleteActionButton from "@/src/common/DeleteActionButton";
+import AdminOnly from "@/src/common/AdminOnly";
 
 interface PerformanceBonusTableProps {
   rows: PerformanceBonusRow[];
@@ -152,14 +153,16 @@ const PerformanceBonusTable = ({
                   </td>
                   <td className="px-3 py-3.5 pr-5 text-center">
                     <div className="flex items-center justify-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => onEdit(row)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-[11.5px] font-semibold text-blue-700 transition-all hover:bg-blue-100"
-                      >
-                        <Pencil className="h-3 w-3" />
-                        Edit
-                      </button>
+                      <AdminOnly>
+                        <button
+                          type="button"
+                          onClick={() => onEdit(row)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-[11.5px] font-semibold text-blue-700 transition-all hover:bg-blue-100"
+                        >
+                          <Pencil className="h-3 w-3" />
+                          Edit
+                        </button>
+                      </AdminOnly>
                       <DeleteActionButton onClick={() => onDelete(row)} />
                     </div>
                   </td>
@@ -195,14 +198,16 @@ const PerformanceBonusTable = ({
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onEdit(row)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[11px] font-semibold text-blue-700"
-                  >
-                    <Pencil className="h-3 w-3" />
-                    Edit
-                  </button>
+                  <AdminOnly>
+                    <button
+                      type="button"
+                      onClick={() => onEdit(row)}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[11px] font-semibold text-blue-700"
+                    >
+                      <Pencil className="h-3 w-3" />
+                      Edit
+                    </button>
+                  </AdminOnly>
                   <DeleteActionButton showLabel onClick={() => onDelete(row)} />
                 </div>
               </div>

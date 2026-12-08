@@ -7,6 +7,7 @@
 import { ArrowUpDown, Pencil, Users, SearchX } from "lucide-react";
 import { NewUserRow } from "./NewUserTypes";
 import DeleteActionButton from "@/src/common/DeleteActionButton";
+import AdminOnly from "@/src/common/AdminOnly";
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 interface NewUserTableProps {
@@ -67,7 +68,13 @@ const COLUMNS = [
 ];
 
 // ── Shared sub-elements ───────────────────────────────────────────────────────
-const EditBtn = ({ onClick }: { onClick: () => void }) => (
+const EditBtn = (props: { onClick: () => void }) => (
+  <AdminOnly>
+    <EditBtnBase {...props} />
+  </AdminOnly>
+);
+
+const EditBtnBase = ({ onClick }: { onClick: () => void }) => (
   <button
     onClick={onClick}
     className="

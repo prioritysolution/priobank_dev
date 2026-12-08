@@ -249,6 +249,7 @@
 
 import { ArrowUpDown, Pencil, Briefcase, SearchX } from "lucide-react";
 import DeleteActionButton from "@/src/common/DeleteActionButton";
+import AdminOnly from "@/src/common/AdminOnly";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 export interface DesignationRow {
@@ -300,7 +301,13 @@ const Avatar = ({
 };
 
 // ── Buttons ───────────────────────────────────────────────────────────────────
-const EditBtn = ({
+const EditBtn = (props: { onClick: () => void; full?: boolean }) => (
+  <AdminOnly>
+    <EditBtnBase {...props} />
+  </AdminOnly>
+);
+
+const EditBtnBase = ({
   onClick,
   full,
 }: {
@@ -488,13 +495,15 @@ const MobileCards = ({
 
           {/* Actions — icon-only on the right */}
           <div className="flex items-center gap-1.5 flex-shrink-0">
-            <button
-              onClick={() => onUpdate(row)}
-              className="h-8 w-8 flex items-center justify-center rounded-lg border-[1.5px] bg-blue-50 border-blue-200 text-blue-600 hover:bg-blue-100 hover:shadow-sm hover:-translate-y-px active:translate-y-0 transition-all duration-100 cursor-pointer"
-              title="Edit"
-            >
-              <Pencil className="h-3.5 w-3.5" />
-            </button>
+            <AdminOnly>
+              <button
+                onClick={() => onUpdate(row)}
+                className="h-8 w-8 flex items-center justify-center rounded-lg border-[1.5px] bg-blue-50 border-blue-200 text-blue-600 hover:bg-blue-100 hover:shadow-sm hover:-translate-y-px active:translate-y-0 transition-all duration-100 cursor-pointer"
+                title="Edit"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </button>
+            </AdminOnly>
 
             {onDelete && (
               <DeleteActionButton

@@ -600,9 +600,15 @@ export const endPoints = {
   getOperationMode: `${createApi}Org/ProcessDeposit/GetOperationMode`,
   getSavingsTransMode: `${createApi}Org/ProcessDeposit/GetSavingsTransMode`,
   openSavingsAccount: `${createApi}Org/ProcessDeposit/OpenSavingsAccount`,
+  uploadSavingsSpecimen: `${createApi}Org/ProcessDeposit/UploadSavingsSpecimen`,
+  getSavingsSpecimen: (account_no: string | number) =>
+    `${createApi}Org/ProcessDeposit/GetSavingsSpecimen?account_no=${encodeURIComponent(String(account_no))}`,
   // depositServices/savingsAcList
   deleteSavingsAccount: (account_id: string | number) =>
     `${createApi}Org/ProcessDeposit/DeleteSavingsAccount?account_id=${encodeURIComponent(String(account_id))}`,
+  getSavingsAccountById: (account_id: string | number) =>
+    `${createApi}Org/ProcessDeposit/GetSavingsAccountById?account_id=${encodeURIComponent(String(account_id))}`,
+  updateSavingsAccount: `${createApi}Org/ProcessDeposit/UpdateSavingsAccount`,
 
   // Deposit Services — Account Lookup (shared)
   getAccountLookup: (params?: { search?: string; account_no?: string }) => {
@@ -732,6 +738,11 @@ export const endPoints = {
   addSupportTicket: `/api/support/tickets`,
   getSupportTicketDetail: (ticketNo: string, phone: string) =>
     `/api/support/tickets/${encodeURIComponent(ticketNo)}?phone=${encodeURIComponent(phone)}`,
+  supportTicketMessages: (ticketNo: string, phone: string) =>
+    `/api/support/tickets/${encodeURIComponent(ticketNo)}/messages?phone=${encodeURIComponent(phone)}`,
+  getSupportRealtime: (query: string) => `/api/support/realtime?${query}`,
+  supportRealtimeAuth: `/api/support/realtime/auth`,
+  supportSession: `/api/support/session`,
 };
 
 

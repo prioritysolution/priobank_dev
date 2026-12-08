@@ -6,10 +6,14 @@ import RadioField from "@/src/common/formFields/RadioFields";
 import { DatePicker } from "@/src/common/formFields/DatePicker";
 import { Form, FormMessage } from "@/src/components/ui/form";
 import { ScrollArea } from "@/src/components/ui/scroll-area";
+import Link from "next/link";
 import {
+  AlertTriangle,
+  ArrowLeft,
   Calendar,
   CreditCard,
   Loader2,
+  PenLine,
   RefreshCcw,
   Save,
   UserRound,
@@ -21,6 +25,14 @@ import SuccessMessage from "@/src/common/SuccessMessage";
 import MemberSearchFormInput from "@/src/common/form/memberSearchForm";
 import { PageHeader } from "@/src/components/shared";
 import { useState, type Dispatch, type SetStateAction } from "react";
+import SpecimenUploadField from "./SpecimenUploadField";
+import SpecimenViewer from "@/src/components/depositServices/depositReceipts/SpecimenViewer";
+import type { SpecimenState } from "@/src/hooks/use-specimen-image";
+import {
+  SPECIMEN_ACCEPT,
+  SPECIMEN_MAX_SIZE_MB,
+  getSpecimenFileError,
+} from "@/src/container/depositServices/openSavingsAc/Hooks";
 
 const SectionCard = ({
   icon,
@@ -68,6 +80,13 @@ const OpenSavingsAcComponent = ({
   openSuccessMessage,
   setOpenSuccessMessage,
   successMessage,
+  isEdit = false,
+  editAccountNo,
+  editLoading = false,
+  editLoadError = "",
+  partialPrefill = false,
+  currentSpecimen,
+  onRetrySpecimen,
 }: {
   form: any;
   onSubmit: any;
@@ -75,6 +94,13 @@ const OpenSavingsAcComponent = ({
   openSuccessMessage: boolean;
   setOpenSuccessMessage: Dispatch<SetStateAction<boolean>>;
   successMessage: string;
+  isEdit?: boolean;
+  editAccountNo?: string | number;
+  editLoading?: boolean;
+  editLoadError?: string;
+  partialPrefill?: boolean;
+  currentSpecimen?: SpecimenState;
+  onRetrySpecimen?: () => void;
 }) => {
   const [onOpenFirstHolderModal, setOnOpenFirstHolderModal] = useState(false);
   const [onOpenJointHolderModal, setOnOpenJointHolderModal] = useState(false);
@@ -106,13 +132,32 @@ const OpenSavingsAcComponent = ({
     <div className="w-full h-full flex justify-between bg-[#fefefe] rounded-lg">
       <div className="flex flex-col justify-start rounded-lg border-2 p-2 w-full gap-5 overflow-hidden">
         <PageHeader
-          title="Open Savings A/c"
-          description="Open a new savings account for members"
+          title={
+            isEdit
+              ? `Edit Savings A/c${editAccountNo ? ` — ${editAccountNo}` : ""}`
+              : "Open Savings A/c"
+          }
+          description={
+            isEdit
+              ? "Update joint holder, operation mode, nominee and specimen"
+              : "Open a new savings account for members"
+          }
           action={
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              {isEdit && (
+                <Link
+                  href="/depositServices/savingsAcList"
+                  className="flex items-center gap-1.5 px-3 h-9 sm:h-10 border border-[#d0e4f5] rounded-xl text-[12px] sm:text-[13px] font-semibold text-[#6b90b5] hover:bg-[#eaf3ff] hover:text-[#1560bd] hover:border-[#1560bd] transition-all"
+                  title="Back to Savings A/c List"
+                >
+                  <ArrowLeft size={14} />
+                  <span className="hidden sm:inline">Back</span>
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={resetForm}
+                disabled={editLoading}
                 className="p-2 sm:p-2.5 border border-[#d0e4f5] rounded-xl text-[#6b90b5] hover:bg-[#eaf3ff] hover:text-[#1560bd] hover:border-[#1560bd] transition-all active:scale-95"
                 title="Reset form"
               >
@@ -121,7 +166,7 @@ const OpenSavingsAcComponent = ({
               <button
                 type="submit"
                 form="openSavingsAcForm"
-                disabled={loading}
+                disabled={loading || editLoading || !!editLoadError}
                 className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 h-9 sm:h-10 bg-[#00264D] text-white rounded-xl text-[12px] sm:text-[13px] font-bold shadow-[0_4px_14px_rgba(0,38,77,0.25)] hover:brightness-110 transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {loading ? (
@@ -129,7 +174,7 @@ const OpenSavingsAcComponent = ({
                 ) : (
                   <Save size={14} />
                 )}
-                <span>Save</span>
+                <span>{isEdit ? "Update" : "Save"}</span>
               </button>
             </div>
           }
@@ -137,6 +182,35 @@ const OpenSavingsAcComponent = ({
 
         <ScrollArea className="w-full">
           <div>
+            {isEdit && editLoading && (
+              <div className="mb-4 flex items-center gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-700">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Loading account details...
+              </div>
+            )}
+            {isEdit && partialPrefill && !editLoading && (
+              <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                Full account details could not be loaded. Fields were filled
+                from the account list — check nominee age, relation and address
+                before updating.
+              </div>
+            )}
+            {isEdit && editLoadError ? (
+              <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-red-100 bg-red-50/50 py-16 text-center">
+                <AlertTriangle className="h-8 w-8 text-red-400" />
+                <p className="text-sm font-semibold text-red-600">
+                  {editLoadError}
+                </p>
+                <Link
+                  href="/depositServices/savingsAcList"
+                  className="flex items-center gap-1.5 rounded-lg border border-[#d0e4f5] bg-white px-4 py-2 text-xs font-semibold text-[#1560bd] hover:bg-[#eaf3ff]"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  Back to Savings A/c List
+                </Link>
+              </div>
+            ) : (
             <Form {...form}>
               {form.formState.errors.root && (
                 <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
@@ -164,7 +238,8 @@ const OpenSavingsAcComponent = ({
                         placeholder="Select opening date"
                         isRequired={true}
                         disableFuture={true}
-                        showCurrentDate={true}
+                        showCurrentDate={!isEdit}
+                        disabled={isEdit}
                       />
                       <DropdownField
                         control={form.control}
@@ -175,6 +250,7 @@ const OpenSavingsAcComponent = ({
                         optionValueKey="Product_Id"
                         isSearch
                         isRequired={true}
+                        disabled={isEdit}
                       />
                       <div className="sm:col-span-2 space-y-4">
                         <MemberSearchFormInput
@@ -183,6 +259,7 @@ const OpenSavingsAcComponent = ({
                           onOpenModal={onOpenFirstHolderModal}
                           setonOpenModal={setOnOpenFirstHolderModal}
                           isRequired={true}
+                          disabled={isEdit}
                         />
                         <InputField
                           control={form.control}
@@ -206,6 +283,11 @@ const OpenSavingsAcComponent = ({
                           placeholder="Auto-filled from member search"
                           disabled={true}
                         />
+                        {form.formState.errors.jointHolderId && (
+                          <p className="text-xs font-medium text-red-500">
+                            {String(form.formState.errors.jointHolderId.message)}
+                          </p>
+                        )}
                       </div>
                     </div>
                   </SectionCard>
@@ -272,6 +354,7 @@ const OpenSavingsAcComponent = ({
                     />
                   </SectionCard>
 
+                  {!isEdit && (
                   <SectionCard
                     icon={<CreditCard size={18} />}
                     iconBg="bg-purple-50"
@@ -307,9 +390,45 @@ const OpenSavingsAcComponent = ({
                       )}
                     </div>
                   </SectionCard>
+                  )}
+
+                  <SectionCard
+                    icon={<PenLine size={18} />}
+                    iconBg="bg-sky-50"
+                    iconColor="text-sky-600"
+                    title="Specimen Signature"
+                    subtitle="Image Upload"
+                  >
+                    {isEdit && currentSpecimen && (
+                      <div className="mb-4 flex flex-col gap-1.5">
+                        <p className="text-sm font-medium text-foreground">
+                          Current Specimen
+                        </p>
+                        <SpecimenViewer
+                          specimen={currentSpecimen}
+                          accountNo={
+                            editAccountNo != null ? String(editAccountNo) : ""
+                          }
+                          onRetry={onRetrySpecimen ?? (() => {})}
+                        />
+                      </div>
+                    )}
+                    <SpecimenUploadField
+                      control={form.control}
+                      name="specimen"
+                      label={
+                        isEdit ? "Replace Specimen (optional)" : "Specimen Image"
+                      }
+                      accept={SPECIMEN_ACCEPT}
+                      maxSizeMb={SPECIMEN_MAX_SIZE_MB}
+                      validateFile={getSpecimenFileError}
+                      disabled={loading || editLoading}
+                    />
+                  </SectionCard>
                 </div>
               </form>
             </Form>
+            )}
           </div>
         </ScrollArea>
 

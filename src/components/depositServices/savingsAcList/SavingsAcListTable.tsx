@@ -1,10 +1,13 @@
 import { Wallet } from "lucide-react";
 import type { SavingsAcListRow } from "@/src/container/depositServices/savingsAcList/savingsAcListTypes";
 import DeleteActionButton from "@/src/common/DeleteActionButton";
+import EditActionButton from "@/src/common/EditActionButton";
 
 type Props = {
   rows?: SavingsAcListRow[];
   loading?: boolean;
+  isFiltered?: boolean;
+  onEdit: (row: SavingsAcListRow) => void;
   onDelete: (row: SavingsAcListRow) => void;
 };
 
@@ -26,16 +29,25 @@ const fmtHolder = (code?: string | null, name?: string | null) => {
   return c || n || "—";
 };
 
-const EmptyState = () => (
+const EmptyState = ({ isFiltered = false }: { isFiltered?: boolean }) => (
   <div className="flex flex-col items-center justify-center gap-2 py-16 text-slate-400">
     <Wallet className="h-10 w-10 opacity-40" />
-    <p className="text-sm">No savings accounts found.</p>
+    {isFiltered ? (
+      <>
+        <p className="text-sm">No accounts match the selected filters.</p>
+        <p className="text-xs">Change the filters or click Reset.</p>
+      </>
+    ) : (
+      <p className="text-sm">No savings accounts found.</p>
+    )}
   </div>
 );
 
 const SavingsAcListTable = ({
   rows = [],
   loading = false,
+  isFiltered = false,
+  onEdit,
   onDelete,
 }: Props) => {
   if (loading) {
@@ -70,7 +82,7 @@ const SavingsAcListTable = ({
               <th className="px-3 py-2.5 text-left text-[10.5px] font-semibold uppercase tracking-widest text-slate-400">
                 Joint Holder
               </th>
-              <th className="w-24 px-3 py-2.5 pr-5 text-center text-[10.5px] font-semibold uppercase tracking-widest text-slate-400">
+              <th className="w-28 px-3 py-2.5 pr-5 text-center text-[10.5px] font-semibold uppercase tracking-widest text-slate-400">
                 Action
               </th>
             </tr>
@@ -79,7 +91,7 @@ const SavingsAcListTable = ({
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={7}>
-                  <EmptyState />
+                  <EmptyState isFiltered={isFiltered} />
                 </td>
               </tr>
             ) : (
@@ -108,7 +120,10 @@ const SavingsAcListTable = ({
                     {fmtHolder(row.Joint_Member_Code, row.Joint_Member_Name)}
                   </td>
                   <td className="px-3 py-3.5 pr-5 text-center">
-                    <DeleteActionButton onClick={() => onDelete(row)} />
+                    <div className="inline-flex items-center gap-1.5">
+                      <EditActionButton onClick={() => onEdit(row)} />
+                      <DeleteActionButton onClick={() => onDelete(row)} />
+                    </div>
                   </td>
                 </tr>
               ))
@@ -119,7 +134,9 @@ const SavingsAcListTable = ({
 
       <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 md:hidden">
         {rows.length === 0 ? (
-          <EmptyState />
+          <div className="sm:col-span-2">
+            <EmptyState isFiltered={isFiltered} />
+          </div>
         ) : (
           rows.map((row, index) => (
             <div
@@ -170,7 +187,8 @@ const SavingsAcListTable = ({
                   </p>
                 </div>
               </div>
-              <div className="mt-3 flex justify-end border-t border-slate-100 pt-3">
+              <div className="mt-3 flex justify-end gap-2 border-t border-slate-100 pt-3">
+                <EditActionButton showLabel onClick={() => onEdit(row)} />
                 <DeleteActionButton showLabel onClick={() => onDelete(row)} />
               </div>
             </div>

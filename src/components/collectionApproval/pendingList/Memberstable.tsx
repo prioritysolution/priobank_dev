@@ -33,6 +33,7 @@ import {
   SearchX,
 } from "lucide-react";
 import DeleteActionButton from "@/src/common/DeleteActionButton";
+import AdminOnly from "@/src/common/AdminOnly";
 // import { MemberRow, fmt, initials, avatarBg } from "./memberTypes";
 
 // ── Props ─────────────────────────────────────────────────────────────────────
@@ -93,7 +94,13 @@ const PendingBadge = () => (
   </span>
 );
 
-const UpdateBtn = ({ onClick }: { onClick: () => void }) => (
+const UpdateBtn = (props: { onClick: () => void }) => (
+  <AdminOnly>
+    <UpdateBtnBase {...props} />
+  </AdminOnly>
+);
+
+const UpdateBtnBase = ({ onClick }: { onClick: () => void }) => (
   <button
     onClick={onClick}
     className="

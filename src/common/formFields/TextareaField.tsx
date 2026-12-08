@@ -68,6 +68,12 @@ const TextareaField = <T extends FieldValues>({
               isReadOnly={disabled}
               minRows={rows}
               maxRows={maxRows}
+              // HeroUI's wrapper treats Space/Enter as a press and cancels them. react-aria stops
+              // propagation by default, so only those two keys stay inside the textarea.
+              onKeyDown={(e) => {
+                if (e.key === " " || e.key === "Enter") return;
+                if ("continuePropagation" in e) e.continuePropagation();
+              }}
               autoComplete="one-time-code"
               classNames={{
                 base: "w-full data-[disabled=true]:opacity-100",

@@ -15,6 +15,8 @@ const WithdrawalPaymentsContainer = () => {
     openSuccessMessage,
     setOpenSuccessMessage,
     successMessage,
+    specimen,
+    reloadSpecimen,
   } = useWithdrawalPaymentsHook();
 
   useEffect(() => {
@@ -31,6 +33,8 @@ const WithdrawalPaymentsContainer = () => {
       openSuccessMessage={openSuccessMessage}
       setOpenSuccessMessage={setOpenSuccessMessage}
       successMessage={successMessage}
+      specimen={specimen}
+      onRetrySpecimen={reloadSpecimen}
     />
   );
 };

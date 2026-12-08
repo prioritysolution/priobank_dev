@@ -15,6 +15,8 @@ const DepositReceiptsContainer = () => {
     openSuccessMessage,
     setOpenSuccessMessage,
     successMessage,
+    specimen,
+    reloadSpecimen,
   } = useDepositReceiptsHook();
 
   useEffect(() => {
@@ -31,6 +33,8 @@ const DepositReceiptsContainer = () => {
       openSuccessMessage={openSuccessMessage}
       setOpenSuccessMessage={setOpenSuccessMessage}
       successMessage={successMessage}
+      specimen={specimen}
+      onRetrySpecimen={reloadSpecimen}
     />
   );
 };

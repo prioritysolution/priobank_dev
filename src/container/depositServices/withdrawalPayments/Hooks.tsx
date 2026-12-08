@@ -18,10 +18,15 @@ import {
 } from "./withdrawalPaymentsReducer";
 import {
   getWithdrawalSavingsAcDetailsApi,
+  getWithdrawalSpecimenApi,
   getWithdrawalTransModeApi,
   postSavingsWithdrawalApi,
 } from "./withdrawalPaymentsApi";
 import type { DepositAccountRow } from "@/src/components/depositServices/AccountSearchDialog";
+import {
+  isNoSpecimenFlag,
+  useSpecimenImage,
+} from "@/src/hooks/use-specimen-image";
 
 const defaultValues = {
   entryDate: "",
@@ -50,6 +55,14 @@ export const useWithdrawalPaymentsHook = () => {
       setOrgBranchId(cookieBranchId);
     }
   }, []);
+
+  const {
+    specimen,
+    loadSpecimen,
+    reloadSpecimen,
+    clearSpecimen,
+    markNoSpecimen,
+  } = useSpecimenImage(getWithdrawalSpecimenApi);
 
   // Clear Redux account data when leaving the page
   useEffect(() => {
@@ -84,6 +97,7 @@ export const useWithdrawalPaymentsHook = () => {
   const resetForm = () => {
     form.reset(defaultValues);
     dispatch(clearAccountDetails());
+    clearSpecimen();
   };
 
   const loadDropdownData = async () => {
@@ -133,6 +147,7 @@ export const useWithdrawalPaymentsHook = () => {
       ) {
         if (details?.Error_No && details.Error_No !== 0) {
           dispatch(clearAccountDetails());
+          clearSpecimen();
           toast.error(details?.Message || "Account not found");
           return;
         }
@@ -164,8 +179,15 @@ export const useWithdrawalPaymentsHook = () => {
           "transactionNo",
         ]);
         toast.success("Account details loaded");
+
+        if (isNoSpecimenFlag(details.Has_Specimen)) {
+          markNoSpecimen();
+        } else {
+          loadSpecimen(String(details.Account_No ?? accountNo));
+        }
       } else {
         dispatch(clearAccountDetails());
+        clearSpecimen();
         toast.error(
           details?.Message ||
             (res.data as any)?.details ||
@@ -175,6 +197,7 @@ export const useWithdrawalPaymentsHook = () => {
       }
     } catch (error: any) {
       dispatch(clearAccountDetails());
+      clearSpecimen();
       toast.error(
         error?.response?.data?.details ||
           error?.response?.data?.message ||
@@ -247,5 +270,7 @@ export const useWithdrawalPaymentsHook = () => {
     openSuccessMessage,
     setOpenSuccessMessage,
     successMessage,
+    specimen,
+    reloadSpecimen,
   };
 };

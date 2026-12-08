@@ -6,6 +6,7 @@
 
 import { ArrowUpDown, Pencil, User, SearchX } from "lucide-react";
 import DeleteActionButton from "@/src/common/DeleteActionButton";
+import AdminOnly from "@/src/common/AdminOnly";
 
 // ── Employee Data Type ─────────────────────────────────────────────────────────────
 export interface EmployeeRow {
@@ -132,7 +133,13 @@ const COLUMNS = [
 ];
 
 // ── Shared sub-elements ───────────────────────────────────────────────────────
-const UpdateBtn = ({ onClick }: { onClick: () => void }) => (
+const UpdateBtn = (props: { onClick: () => void }) => (
+  <AdminOnly>
+    <UpdateBtnBase {...props} />
+  </AdminOnly>
+);
+
+const UpdateBtnBase = ({ onClick }: { onClick: () => void }) => (
   <button
     onClick={onClick}
     className="

@@ -18,7 +18,26 @@ export type SavingsAcListRow = {
   Operation_Mode?: number;
   Operation_Mode_Name?: string;
   Nominee_Name?: string | null;
+  Nominee_Age?: number | string | null;
+  Nominee_Relation?: number | string | null;
+  Nominee_Address?: string | null;
+  Has_Specimen?: boolean | number | string | null;
   Cur_Balance?: string | number;
   Branch_Id?: number;
   Ac_Status?: number;
+};
+
+export type SavingsAcHolderType = "" | "single" | "joint";
+
+export type SavingsAcListFilterValues = {
+  search: string;
+  productId: string | number;
+  holderType: SavingsAcHolderType;
+  fromDate: Date | null;
+  toDate: Date | null;
+};
+
+export type SavingsAcProductOption = {
+  Id: string | number;
+  Option_Value: string;
 };

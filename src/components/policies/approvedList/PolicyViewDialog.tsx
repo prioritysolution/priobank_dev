@@ -51,6 +51,8 @@ interface PaidDataItem {
   Branch_Code: string;
   Collector_Code: string;
   Collector_Name: string;
+  Purp_Id?: number;
+  Is_Deleted?: number | string | boolean;
 }
 
 interface PolicyViewDialogProps {
@@ -178,10 +180,17 @@ export default function PolicyViewDialog({
 
   const paidData: PaidDataItem[] = (() => {
     try {
-      if (Array.isArray(policy.Paid_Data)) {
-        return policy.Paid_Data;
-      }
-      return policy.Paid_Data ? JSON.parse(policy.Paid_Data) : [];
+      const list: PaidDataItem[] = Array.isArray(policy.Paid_Data)
+        ? policy.Paid_Data
+        : policy.Paid_Data
+          ? JSON.parse(policy.Paid_Data)
+          : [];
+      // Deleted transactions must never appear in payment history.
+      return Array.isArray(list)
+        ? list.filter(
+            (p) => p?.Is_Deleted !== true && Number(p?.Is_Deleted ?? 0) !== 1,
+          )
+        : [];
     } catch {
       return [];
     }

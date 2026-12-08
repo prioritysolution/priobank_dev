@@ -20,6 +20,8 @@ import AccountSearchFormInput, {
   type DepositAccountRow,
 } from "@/src/common/form/AccountSearchFormInput";
 import { useSelector } from "react-redux";
+import SpecimenViewer from "./SpecimenViewer";
+import type { SpecimenState } from "@/src/hooks/use-specimen-image";
 
 const SectionCard = ({
   icon,
@@ -86,6 +88,8 @@ const DepositReceiptsComponent = ({
   openSuccessMessage,
   setOpenSuccessMessage,
   successMessage,
+  specimen,
+  onRetrySpecimen,
 }: {
   form: any;
   onSubmit: any;
@@ -95,6 +99,8 @@ const DepositReceiptsComponent = ({
   openSuccessMessage: boolean;
   setOpenSuccessMessage: Dispatch<SetStateAction<boolean>>;
   successMessage: string;
+  specimen: SpecimenState;
+  onRetrySpecimen: () => void;
 }) => {
   const accountDetails = useSelector(
     (state: any) => state.depositReceiptsSlice.accountDetails,
@@ -222,7 +228,8 @@ const DepositReceiptsComponent = ({
                       title="A/c Details With Balance"
                       subtitle="Fetched Account Information"
                     >
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+                      <div className="grid grid-cols-1 content-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
                         <DetailItem
                           label="Account No."
                           value={accountDetails.accountNo}
@@ -251,6 +258,17 @@ const DepositReceiptsComponent = ({
                           label="Operation Mode"
                           value={accountDetails.operationMode}
                         />
+                      </div>
+                      <div className="flex flex-col gap-1.5">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-[#7a9bb5]">
+                          Specimen Signature
+                        </p>
+                        <SpecimenViewer
+                          specimen={specimen}
+                          accountNo={accountDetails.accountNo}
+                          onRetry={onRetrySpecimen}
+                        />
+                      </div>
                       </div>
                     </SectionCard>
 

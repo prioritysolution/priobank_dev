@@ -6,6 +6,7 @@
 
 import { ArrowUpDown, Pencil, Building2, SearchX } from "lucide-react";
 import DeleteActionButton from "@/src/common/DeleteActionButton";
+import AdminOnly from "@/src/common/AdminOnly";
 
 // ── Branch Data Type ─────────────────────────────────────────────────────────────
 export interface BranchRow {
@@ -46,7 +47,13 @@ const COLUMNS = [
 ];
 
 // ── Shared sub-elements ───────────────────────────────────────────────────────
-const UpdateBtn = ({ onClick }: { onClick: () => void }) => (
+const UpdateBtn = (props: { onClick: () => void }) => (
+  <AdminOnly>
+    <UpdateBtnBase {...props} />
+  </AdminOnly>
+);
+
+const UpdateBtnBase = ({ onClick }: { onClick: () => void }) => (
   <button
     onClick={onClick}
     className="

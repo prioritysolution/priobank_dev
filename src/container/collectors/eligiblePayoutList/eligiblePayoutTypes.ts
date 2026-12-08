@@ -9,7 +9,10 @@ export type EligiblePayoutRow = {
   selfBusiness: number;
   teamBusiness: number;
   totalBusiness: number;
+  groupVolume: number;
+  maxLegVolume: number | null;
   maxLegPercentage: number | null;
+  otherLegsPercentage: number | null;
   commRate: number;
   commissionAmount: number;
   status: EligiblePayoutStatus;
