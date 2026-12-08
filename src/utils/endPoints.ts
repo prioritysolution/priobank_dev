@@ -1,12 +1,12 @@
-const baseApiUrl = process.env.NEXT_PUBLIC_BASE_API_URL?.replace(/\/$/, "");
+const baseApiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
 
 if (!baseApiUrl && typeof window !== "undefined") {
   console.error(
-    "NEXT_PUBLIC_BASE_API_URL is missing. Add it to .env.local and restart the dev server.",
+    "NEXT_PUBLIC_API_URL is missing. Add it to .env.local and restart the dev server.",
   );
 }
 
-const createApi = `${baseApiUrl ?? ""}/api/`;
+const createApi = `${baseApiUrl ?? "/backend-api"}/`;
 
 export const endPoints = {
   getLoginFinYear: `${createApi}Org/GetLoginFinYear`,
